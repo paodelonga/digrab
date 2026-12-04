@@ -71,9 +71,9 @@ if (STRINGS) {
     else if (kind(en[key]) !== kind(pt[key])) fail(`i18n: "${key}" is ${kind(en[key])} in en but ${kind(pt[key])} in pt`);
   }
   for (const key of Object.keys(pt)) if (!(key in en)) fail(`i18n: "${key}" is missing in en`);
-  // Every T.key the code uses must exist (a typo would print "undefined" in the panel).
-  const used = new Set([...SRC.matchAll(/\bT\.(\w+)/g)].map((m) => m[1]));
-  for (const key of used) if (!(key in en)) fail(`i18n: T.${key} is used but not defined`);
+  // Every TEXT.key the code uses must exist (a typo would print "undefined" in the panel).
+  const used = new Set([...SRC.matchAll(/\bTEXT\.(\w+)/g)].map((m) => m[1]));
+  for (const key of used) if (!(key in en)) fail(`i18n: TEXT.${key} is used but not defined`);
   for (const key of Object.keys(en)) if (!used.has(key)) fail(`i18n: "${key}" is defined but never used`);
   console.log(`i18n ok: ${Object.keys(en).length} strings in en and pt, all used`);
 }

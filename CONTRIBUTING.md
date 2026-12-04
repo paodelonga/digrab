@@ -17,7 +17,7 @@ npm run verify
 
 That runs the same checks CI runs (plus `npm run test:unit`, the unit tests of the scripts):
 
-- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `T.key` the code uses exists), and that no file uses the project's old name (the changelog, `tests/legacy-names.mjs` and `assets/` excepted).
+- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `TEXT.key` the code uses exists), and that no file uses the project's old name (the changelog, `tests/legacy-names.mjs` and `assets/` excepted).
 - `npm run lint`: ESLint.
 - `npm test`: Playwright in Chromium and Firefox. The FitGirl paste, a game page and fuckingfast part pages are served from local fixtures (`tests/fixtures.mjs`), so the tests never reach the real sites or Cloudflare. The part pages copy the real flow: the first click opens an ad, the second answers with `HX-Redirect`.
 

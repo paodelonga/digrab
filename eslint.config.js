@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
+import unicorn from 'eslint-plugin-unicorn';
 import globals from 'globals';
 
 export default [
@@ -12,7 +13,7 @@ export default [
       sourceType: 'script',
       globals: { ...globals.browser, GM_info: 'readonly', GM: 'readonly' },
     },
-    plugins: { '@stylistic': stylistic },
+    plugins: { '@stylistic': stylistic, unicorn },
     // The code style in CONTRIBUTING.md, switched on one family at a time as the script meets it.
     rules: {
       // Empty catch blocks are deliberate: storage, clipboard and cross-frame access can throw.
@@ -22,6 +23,9 @@ export default [
       'one-var': ['error', 'never'],
       eqeqeq: ['error', 'always'],
       '@stylistic/max-statements-per-line': ['error', { max: 1 }],
+      // Descriptive names: nothing shorter than three letters except id, no cryptic abbreviations.
+      'id-length': ['error', { min: 3, exceptions: ['id'], properties: 'never' }],
+      'unicorn/name-replacements': 'error',
       // Every number except 0, 1 and -1 is a named constant with its unit.
       'no-magic-numbers': ['error', { ignore: [-1, 0, 1], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
       '@stylistic/max-len': ['error', {
