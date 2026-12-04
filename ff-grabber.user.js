@@ -4,13 +4,13 @@
 // @namespace         https://github.com/paodelonga/ff-grabber
 // @version           2.4.0
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
-// @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das parts listadas na página do jogo ou na paste da FitGirl.
+// @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das partes listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
 // @license           MIT
 // @homepageURL       https://github.com/paodelonga/ff-grabber
 // @supportURL        https://github.com/paodelonga/ff-grabber/issues
-// @updateURL         https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js
-// @downloadURL       https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js
+// @updateURL         https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js
+// @downloadURL       https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js
 // @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE3MWMiLz48cGF0aCBkPSJNMzIgMTJ2MjhtLTEyLTEyIDEyIDEyIDEyLTEyTTE2IDUwaDMyIiBzdHJva2U9IiMzYjgyZjYiIHN0cm9rZS13aWR0aD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+
 // @match             https://fitgirl-repacks.site/*
 // @match             https://paste.fitgirl-repacks.site/*
@@ -59,12 +59,31 @@
     attentionAfter: 15_000, // highlight the frame if a part stalls (likely a captcha)
     backoff429: 15_000,     // first pause after HTTP 429; doubles while it keeps happening
     backoffMax: 120_000,
-    rateRetries: 8,         // times one part may hit the rate limit before it counts as failed
+    rateRetries: 8,         // a part that hits the rate limit this many times counts as failed
+    retryAfterMax: 900_000, // longest pause taken from a Retry-After header
+    attentionTimeout: 300_000, // max time per part while it waits for you (captcha)
+    siteChangedAfter: 3,    // stop after this many parts in a row show an unexpected page
   };
   // Tests shorten the waits through this hook; nothing sets it in normal use.
-  if (window.__ffgrabTestConfig) Object.assign(CFG, window.__ffgrabTestConfig);
+  // Only known keys with sane numbers are taken.
+  // Each key has its own range, so not even a hostile page script can turn this into a
+  // click storm or hundreds of frames.
+  const TEST_CFG = window.__ffgrabTestConfig;
+  const RANGE = { concurrency: [1, 8], retries: [0, 3], maxClicks: [1, 20], rateRetries: [1, 20], siteChangedAfter: [1, 20],
+    clickEvery: [100, 600_000], secondClick: [50, 600_000] };
+  if (TEST_CFG && typeof TEST_CFG === 'object') {
+    for (const [k, v] of Object.entries(TEST_CFG)) {
+      const [lo, hi] = RANGE[k] || [0, 3_600_000];
+      if (k in CFG && Number.isFinite(v) && v >= lo && v <= hi) CFG[k] = v;
+    }
+  }
   const HASH_KEY = 'ffgrab=';
-  const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"'<>\])]+/gi;
+  // Part links: fuckingfast.co/<id>, optionally #<file name>. File names can hold ( ) [ ] ',
+  // so those are allowed inside a link and only trimmed when they trail it unbalanced.
+  const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"<>]+/gi;
+  const PART_PATH_RE = /^\/[A-Za-z0-9]+$/;
+  const MAX_PARTS = 500;
+  const VIEW_W = 640; // width a part page is laid out at before it is scaled into its thumbnail
   const DL_RE = /https:\/\/dl\.fuckingfast\.co\/[^\s"'<>\\]+/;
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
   const SOURCE = `(${ffGrabber.toString()})();`;
@@ -75,46 +94,50 @@
       minimize: 'Minimizar', close: 'Fechar',
       reading: 'Procurando os links...',
       noLinks: 'Nenhum link do fuckingfast.co nesta página.',
-      found: (n) => `${n} partes do FuckingFast. Marque as que você quer baixar.`,
+      found: (n) => `${n} parte${n === 1 ? '' : 's'} do FuckingFast. Marque as que você quer baixar.`,
       filter: 'Filtrar (ex.: part0, optional)',
       all: 'Todas', none: 'Nenhuma',
       go: (n) => `Obter links diretos (${n})`,
       goNone: 'Marque pelo menos uma parte',
       popupBlocked: 'O navegador bloqueou a nova aba. ',
       openHere: 'Abra ela aqui',
-      openedUS: (n) => `A aba do FuckingFast já está aberta e processando ${n} partes, acompanhe por ela.`,
+      openedUS: (n) => `A aba do FuckingFast já está aberta e processando ${n} parte${n === 1 ? '' : 's'}, acompanhe por ela.`,
       consoleStep: 'Na nova aba aperte: F12, aba Console, Ctrl+V e Enter. ',
       scriptCopied: 'O script já foi copiado para a área de transferência, basta colar. ',
       scriptNotCopied: 'Não consegui copiar o Script, use o botão abaixo. ',
       allowPasting: 'Na primeira vez o navegador pede para digitar "allow pasting" e dar Enter.',
-      copyScript: 'Copiar script', copied: 'Copiado', copyFailed: 'Falhou',
+      copyScript: 'Copiar script', copied: 'Copiado', copyFailed: 'Não copiou',
       shiftTip: 'Arraste para marcar várias. Shift+clique marca um intervalo.',
       copyList: 'Copiar lista de partes',
       wrongSite: 'Abra a página de um jogo da FitGirl, uma paste da FitGirl ou uma página do fuckingfast.co.',
       history: 'Recentes',
       historyEmpty: 'Os links que você obtiver aparecem aqui.',
       historyNote: 'Links antigos podem parar de funcionar; se isso acontecer, rode de novo.',
-      historyItem: (ok, total) => `${ok} de ${total} links`,
+      historyItem: (ok, total) => `${ok} de ${total} link${total === 1 ? '' : 's'}`,
       clearHistory: 'Limpar', copyShort: 'Copiar',
       inputHelp: 'Cole os links do fuckingfast.co, um por linha (o texto inteiro da paste também serve).',
       linksCount: (n) => `${n} link${n === 1 ? '' : 's'}`,
-      begin: 'Começar',
+      begin: 'Iniciar',
       queued: 'Na fila', queuedRetry: 'Na fila (nova tentativa)',
       opening: 'Abrindo', checking: 'Verificando',
       retrying: (a, b) => `Nova tentativa (${a}/${b})`,
       requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Parada',
       timeout: 'Tempo esgotado',
-      leftSite: 'A página saiu do fuckingfast',
+      leftSite: 'A página da parte abriu outro site (pode ser o download ou um anúncio). Tente de novo.',
       removed: 'Arquivo removido',
-      noButton: 'Botão de download não encontrado',
+      noButton: 'Página diferente do esperado: abra a parte no navegador para ver.',
+      siteChanged: 'Várias partes seguidas mostraram uma página diferente do esperado, então parei. O site pode ter mudado: abra uma parte no navegador para conferir.',
       cfCheck: 'Cloudflare: clique no quadro',
       stuck: 'Travou, veja se tem algum Captcha no quadro',
       wait429: (s) => `Pausa: ${s}s`,
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
       cooldown: (s, n) => `O FuckingFast limitou as requisições. Aguardando ${s}s para continuar com ${n} parte${n === 1 ? '' : 's'} por vez.`,
       runDone: (ok, total) => `Links prontos: ${ok} de ${total}. `,
+      fromLink: (n) => `Lista recebida pelo link (${n} parte${n === 1 ? '' : 's'}). Confira e clique em Iniciar.`,
+      capped: (n) => ` Só as primeiras ${n} partes foram carregadas.`,
+      noValidLinks: 'O link trouxe uma lista, mas nenhum item é uma página de parte do fuckingfast.co (fuckingfast.co/<id>). Nada foi aberto.',
       demoBadge: 'Demo',
-      demoNote: 'Modo demonstração: links de exemplo, nenhuma página de parte é aberta e nada é baixado. O captcha é o widget real da Cloudflare com a chave de teste oficial.',
+      demoNote: 'Modo demonstração: links de exemplo, nenhuma página de parte é aberta e nada é baixado. Quando carrega, o captcha é o widget real da Cloudflare com a chave de teste oficial.',
       framesHint: 'Se aparecer um Captcha aqui, clique nele.',
       perTime: (n) => `${n} parte${n === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
@@ -122,7 +145,7 @@
       start: 'Iniciar', stop: 'Parar', resume: 'Continuar',
       retryFails: (n) => `Tentar de novo (${n})`,
       copyLinks: (n) => `Copiar ${n} link${n === 1 ? '' : 's'}`,
-      save: 'Salvar .txt',
+      save: 'Salvar como .txt',
       working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
       background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
       retryPass: (n) => `Tentando de novo ${n} parte${n === 1 ? '' : 's'}, uma de cada vez.`,
@@ -130,8 +153,8 @@
       allDone: 'Terminou. ',
       someFailed: (ok, total) => `${ok} de ${total} prontas. `,
       linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copiado${n === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
-      useButtons: 'Use "Copiar" ou "Salvar .txt" para pegar os links.',
-      retryHint: ' As partes que falharam podem ser tentadas de novo pelo botão.',
+      useButtons: 'Use "Copiar" ou "Salvar como .txt" para pegar os links.',
+      retryHint: ' As partes que falharam podem ser tentadas de novo em "Tentar de novo".',
       confirmClose: 'O FF Grabber ainda está rodando. Parar e fechar?',
       linkCopied: 'Link copiado',
       failedLine: 'FALHOU', notProcessed: 'não processada',
@@ -140,26 +163,26 @@
       minimize: 'Minimize', close: 'Close',
       reading: 'Looking for links...',
       noLinks: 'No fuckingfast.co links on this page.',
-      found: (n) => `${n} FuckingFast parts. Tick the ones you want.`,
+      found: (n) => `${n} FuckingFast part${n === 1 ? '' : 's'}. Tick the ones you want.`,
       filter: 'Filter (e.g. part0, optional)',
       all: 'All', none: 'None',
       go: (n) => `Get direct links (${n})`,
       goNone: 'Tick at least one part',
       popupBlocked: 'The browser blocked the new tab. ',
       openHere: 'Open it here',
-      openedUS: (n) => `The fuckingfast tab is open and working on ${n} parts. Follow it there.`,
+      openedUS: (n) => `The fuckingfast tab is open and working on ${n} part${n === 1 ? '' : 's'}. Follow it there.`,
       consoleStep: 'In the new tab: F12, Console tab, Ctrl+V, Enter. ',
       scriptCopied: 'The script is already in your clipboard. ',
       scriptNotCopied: 'Could not copy the script, use the button below. ',
       allowPasting: 'The first time, the browser asks you to type "allow pasting".',
-      copyScript: 'Copy script', copied: 'Copied', copyFailed: 'Failed',
+      copyScript: 'Copy script', copied: 'Copied', copyFailed: 'Couldn’t copy',
       shiftTip: 'Drag to tick several. Shift+click ticks a range.',
       copyList: 'Copy part list',
       wrongSite: 'Open a FitGirl game page, a FitGirl paste or a fuckingfast.co page.',
       history: 'Recent',
       historyEmpty: 'Links you grab show up here.',
       historyNote: 'Old links may stop working; if so, run it again.',
-      historyItem: (ok, total) => `${ok} of ${total} links`,
+      historyItem: (ok, total) => `${ok} of ${total} link${total === 1 ? '' : 's'}`,
       clearHistory: 'Clear', copyShort: 'Copy',
       inputHelp: 'Paste the fuckingfast.co links, one per line (the whole paste text works too).',
       linksCount: (n) => `${n} link${n === 1 ? '' : 's'}`,
@@ -169,17 +192,21 @@
       retrying: (a, b) => `Retrying (${a}/${b})`,
       requesting: 'Asking for the link', ready: 'Done', stopped: 'Stopped',
       timeout: 'Timed out',
-      leftSite: 'The page left fuckingfast',
+      leftSite: 'The part page went to another site (the download or an ad). Try again.',
       removed: 'File removed',
-      noButton: 'Download button not found',
+      noButton: 'Unexpected page: open the part in the browser to check it.',
+      siteChanged: 'Several parts in a row showed an unexpected page, so the run stopped. The site may have changed: open a part in the browser to check.',
       cfCheck: 'Cloudflare: click the frame',
       stuck: 'Stuck, check the frame for a captcha',
       wait429: (s) => `Paused: ${s}s`,
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
       cooldown: (s, n) => `FuckingFast is rate limiting. Waiting ${s}s, then continuing with ${n} part${n === 1 ? '' : 's'} at a time.`,
       runDone: (ok, total) => `Links ready: ${ok} of ${total}. `,
+      fromLink: (n) => `List received from the link (${n} part${n === 1 ? '' : 's'}). Check it and press Start.`,
+      capped: (n) => ` Only the first ${n} parts were loaded.`,
+      noValidLinks: 'The link carried a list, but none of it is a fuckingfast.co part page (fuckingfast.co/<id>). Nothing was opened.',
       demoBadge: 'Demo',
-      demoNote: 'Demo mode: sample links, no part page is opened and nothing is downloaded. The captcha is the real Cloudflare widget with its official test key.',
+      demoNote: 'Demo mode: sample links, no part page is opened and nothing is downloaded. When it loads, the captcha is the real Cloudflare widget with its official test key.',
       framesHint: 'If a captcha shows up here, click it.',
       perTime: (n) => `${n} part${n === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
@@ -187,7 +214,7 @@
       start: 'Start', stop: 'Stop', resume: 'Resume',
       retryFails: (n) => `Retry failed (${n})`,
       copyLinks: (n) => `Copy ${n} link${n === 1 ? '' : 's'}`,
-      save: 'Save .txt',
+      save: 'Save as .txt',
       working: 'Working. Keep this tab open (you can minimize the panel). A purple frame needs a click from you.',
       background: 'This tab is in the background and the browser may slow it down.',
       retryPass: (n) => `Retrying ${n} part${n === 1 ? '' : 's'}, one at a time.`,
@@ -195,8 +222,8 @@
       allDone: 'Finished. ',
       someFailed: (ok, total) => `${ok} of ${total} done. `,
       linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copied, paste ${n === 1 ? 'it' : 'them'} into your download manager.`,
-      useButtons: 'Use "Copy" or "Save .txt" to get the links.',
-      retryHint: ' Failed parts can be retried with the button.',
+      useButtons: 'Use "Copy" or "Save as .txt" to get the links.',
+      retryHint: ' Failed parts can be retried with "Retry failed".',
       confirmClose: 'FF Grabber is still running. Stop and close?',
       linkCopied: 'Link copied',
       failedLine: 'FAILED', notProcessed: 'not processed',
@@ -207,15 +234,44 @@
   // ------------------------------------------------------------------ utils
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // Trailing punctuation from prose ("see https://…/abc)." or "'https://…/abc',") is not part
+  // of the link; a ) or ] is kept when the link itself opened it, as in "Game (v1.2).part01.rar".
+  const trimLink = (u) => {
+    for (;;) {
+      const last = u.slice(-1);
+      const pair = { ')': '(', ']': '[' }[last];
+      if (/[.,;:'!?]/.test(last) || (pair && u.split(pair).length <= u.split(last).length - 1)) u = u.slice(0, -1);
+      else return u;
+    }
+  };
+  // Every way links come in (a FitGirl page, pasted text, the #ffgrab= address) goes through
+  // here: http and www become the canonical https://fuckingfast.co, and only part pages
+  // (fuckingfast.co/<id>) are kept, so a crafted or odd link cannot point the run elsewhere.
   const parseLinks = (input) => {
     const text = Array.isArray(input) ? input.join('\n') : String(input ?? '');
-    return [...new Set((text.match(FF_RE) || []).map((u) => u.replace(/[).,;\]]+$/, '')))];
+    const links = (text.match(FF_RE) || []).map(trimLink).map((u) => u.replace(/^https?:\/\/(?:www\.)?/i, 'https://'));
+    return [...new Set(links.filter((u) => isPartLink(u.split('#')[0])))];
+  };
+  const isPartLink = (u) => {
+    try {
+      const url = new URL(u);
+      return url.protocol === 'https:' && url.hostname === 'fuckingfast.co' && PART_PATH_RE.test(url.pathname);
+    } catch { return false; }
   };
 
+  // Control and bidi characters never belong in a file name. A %0A in a crafted link would
+  // otherwise start a new line in the .txt export (a download manager reads that as input).
+  // eslint-disable-next-line no-control-regex -- matching control characters is the point
+  const CTRL_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+  const clean = (s) => String(s ?? '').replace(CTRL_RE, ' ').replace(/\s+/g, ' ').trim();
   const fileNameOf = (u) => {
     const raw = u.includes('#') ? u.split('#').pop() : u.split('/').pop();
-    try { return decodeURIComponent(raw); } catch { return raw; }
+    let name;
+    try { name = decodeURIComponent(raw); } catch { name = raw; }
+    return clean(name).slice(0, 300) || raw.slice(0, 300);
   };
+  // Safe for a saved file name on every OS, keeping letters of any script (é, ü, 日本).
+  const safeFileName = (s) => clean(s).replace(/[^\p{L}\p{N}._-]+/gu, '_').replace(/^[_.]+|_+$/g, '').slice(0, 80) || 'links';
 
   // Common prefix of the file names, so the list shows just "part01.rar".
   // Optional files (fg-optional-*.bin) don't share it, so the parts decide when present.
@@ -251,8 +307,11 @@
   const HISTORY_KEY = 'ffgrab:history';
   const HISTORY_MAX = 15;
   const recent = {
-    list() {
-      try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; }
+    list() { // storage is shared with the page's own scripts, so every entry is checked on read
+      try {
+        const all = JSON.parse(localStorage.getItem(HISTORY_KEY));
+        return Array.isArray(all) ? all.map(cleanEntry).filter(Boolean).slice(0, HISTORY_MAX) : [];
+      } catch { return []; }
     },
     add(entry) {
       try {
@@ -309,115 +368,191 @@
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 
   // ---------------------------------------------------------------------- UI
+  // Design system: every colour, size, space, radius and duration the panel uses is a token
+  // here; components below only reference tokens. (The demo's drawn part page is the one
+  // exception: it imitates the third-party site, not the panel.)
   const CSS = `
-    :host { all: initial; }
+    :host {
+      all: initial;
+      /* surfaces, from sunken to raised */
+      --surface-0: #0f1115; --surface-1: #15171c; --surface-2: #1e222a; --surface-3: #262b35;
+      /* lines */
+      --line-soft: #1f232a; --line: #2c313a; --line-strong: #677080; /* strong: field borders, >= 3:1 */
+      /* text */
+      --text: #e7e9ee; --text-2: #c9d1e0; --text-muted: #9aa3b2; --text-faint: #8b93a1; --text-off: #6b7280; --text-max: #fff;
+      /* accent and interaction */
+      --accent: #2563eb; --accent-hover: #1d4ed8; --on-accent: #fff; /* 5.2:1 */
+      --focus: #93c5fd; --link: #7fb0ff; --scroll: #4b5361;
+      /* status: the dot/bar colour, plus a background and a foreground for messages */
+      --ok: #22c55e;   --ok-bg: #13281b;   --ok-fg: #b8f0c9;   --ok-flash: rgba(34, 197, 94, .18);
+      --warn: #f59e0b; --warn-bg: #33270f; --warn-fg: #fcd9a0;
+      --err: #ef4444;  --err-bg: #331616;  --err-fg: #ffc9c9;  --err-line: #5b2a2a;
+      --att: #a855f7;  --att-bg: #2a2140;  --att-fg: #c4b5fd;
+      --info-bg: #1e2430; --idle: #6b7280;
+      /* type */
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 14px; --fs-icon: 16px;
+      --lh: 1.45; --fw-medium: 500; --fw-bold: 600;
+      /* space, radius, control heights */
+      --sp-1: 4px; --sp-2: 6px; --sp-3: 8px; --sp-4: 10px; --sp-5: 12px; --sp-6: 16px;
+      --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-full: 999px;
+      --h-sm: 28px; --h-md: 34px; --h-lg: 40px;
+      /* elevation and motion: one easing everywhere, entrance only, no bounce, no blur */
+      --shadow-1: 0 8px 24px rgba(0, 0, 0, .45); --shadow-2: 0 16px 48px rgba(0, 0, 0, .55);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1); --t-fast: .25s; --t: .35s; --t-slow: .8s;
+      --panel-w: 420px; --edge: 16px;
+    }
     * { box-sizing: border-box; }
-    .panel { position: fixed; top: 16px; right: 16px; z-index: 2147483647; width: 420px;
-      max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); display: flex; flex-direction: column;
-      background: #15171c; color: #e7e9ee; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-      border: 1px solid #2c313a; border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.55); overflow: hidden; }
-    .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #2c313a;
-      font-weight: 600; user-select: none; }
+
+    /* ---- panel ---- */
+    .panel { position: fixed; top: var(--edge); right: var(--edge); z-index: 2147483647; width: var(--panel-w);
+      max-width: calc(100vw - 2 * var(--edge)); max-height: calc(100vh - 2 * var(--edge)); display: flex; flex-direction: column;
+      background: var(--surface-1); color: var(--text); font: var(--fs-md)/var(--lh) var(--font);
+      border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-2); overflow: hidden;
+      color-scheme: dark; scrollbar-color: var(--scroll) transparent; }
+    .head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5);
+      border-bottom: 1px solid var(--line); font-weight: var(--fw-bold); user-select: none; }
     .head .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .head .sp { flex: 1; }
-    .badge { font-weight: 500; font-size: 11px; color: #9aa3b2; background: #222730; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
-    .badge:empty { display: none; }
-    .iconbtn { background: none; border: 0; color: #9aa3b2; cursor: pointer; font-size: 16px; line-height: 1;
-      padding: 4px 7px; border-radius: 6px; }
-    .iconbtn:hover { background: #222730; color: #fff; }
-    .body { padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
-    .body.flat { padding: 0; overflow: visible; }
+    .body { padding: var(--sp-5); overflow: auto; display: flex; flex-direction: column; gap: var(--sp-4); }
+    .body.flat { padding: 0; overflow: visible; min-height: 0; }
+    .body.flat > * { flex-shrink: 0; }
+    .body.flat > .list { flex-shrink: 1; min-height: 96px; } /* the list gives way before the panel scrolls */
     .panel.min .body { display: none; }
-    .panel.min { width: auto; }
-    .btn { font: inherit; font-weight: 500; border: 1px solid #2c313a; background: #1e222a; color: #e7e9ee;
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; }
-    .btn:hover:not(:disabled) { background: #262b35; }
-    .btn:disabled { opacity: .45; cursor: default; }
-    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; } /* 5.2:1 with white text */
-    .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
-    .btn.danger { background: #3a1d1d; border-color: #5b2a2a; color: #ffc9c9; }
-    .btn.big { width: 100%; padding: 10px; font-size: 14px; }
+    .panel.min { width: auto; max-width: min(var(--panel-w), calc(100vw - 2 * var(--edge))); }
+    .panel.min .head { cursor: pointer; }
+
+    /* ---- badge ---- */
+    .badge { font-weight: var(--fw-medium); font-size: var(--fs-xs); color: var(--text-muted); background: var(--surface-2);
+      padding: 1px var(--sp-3); border-radius: var(--r-full); white-space: nowrap; }
+    .badge:empty { display: none; }
+    .badge.demo { color: var(--att-fg); background: var(--att-bg); cursor: help; }
+
+    /* ---- buttons: one shape, three sizes (sm, md, lg), variants primary / danger / icon ---- */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+      height: var(--h-md); padding: 0 var(--sp-5); font: var(--fw-medium) var(--fs-md)/1 var(--font); white-space: nowrap;
+      color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+    .btn:hover:not(:disabled) { background: var(--surface-3); }
+    .btn.sm { height: var(--h-sm); padding: 0 var(--sp-4); font-size: var(--fs-sm); border-radius: var(--r-sm); }
+    .btn.big { width: 100%; height: var(--h-lg); font-size: var(--fs-lg); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.danger { background: var(--err-bg); border-color: var(--err-line); color: var(--err-fg); }
+    .btn.danger:hover:not(:disabled) { background: var(--err-line); }
+    /* Disabled looks the same in every variant: neutral, quiet, clearly not clickable. */
+    .btn:disabled { background: var(--surface-1); border-color: var(--line); color: var(--text-off); cursor: not-allowed; }
     .btn[hidden] { display: none; }
-    :is(button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
-    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .row .sp { flex: 1; }
-    .note { background: #1e2430; border-radius: 8px; padding: 8px 10px; color: #c9d1e0; font-size: 12px; }
+    .iconbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--h-sm); height: var(--h-sm);
+      padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--text-muted);
+      font: var(--fs-icon)/1 var(--font); cursor: pointer; }
+    .iconbtn:hover { background: var(--surface-2); color: var(--text-max); }
+    :is(button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .list :focus-visible { outline-offset: -2px; } /* inside a scroll box: keep the ring visible */
+
+    /* ---- rows: wrap as groups; .end sticks to the right and moves down whole ---- */
+    .row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+    .row > .end { margin-left: auto; }
+    .row > span.end { display: flex; gap: var(--sp-2); align-items: center; }
+    .row.split > .btn { flex: 1 1 0; min-width: max-content; }
+
+    /* ---- fields: same height as a md button ---- */
+    input[type=text], select { height: var(--h-md); }
+    input[type=text], textarea, select { font: var(--fs-md)/var(--lh) var(--font); color: var(--text); background: var(--surface-0);
+      border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 0 var(--sp-3); }
+    select:disabled { color: var(--text-off); border-color: var(--line); cursor: not-allowed; }
+    textarea { width: 100%; min-height: 140px; padding: var(--sp-2) var(--sp-3); resize: vertical; font: var(--fs-sm)/1.4 var(--mono); }
+    input[type=text] { flex: 1; min-width: 120px; }
+    ::placeholder { color: var(--text-faint); opacity: 1; }
+    a { color: var(--link); }
+
+    /* ---- notes (status messages) ---- */
+    .note { background: var(--info-bg); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); color: var(--text-2); font-size: var(--fs-sm); }
     .note:empty { display: none; }
-    .note.ok { background: #13281b; color: #b8f0c9; }
-    .note.warn { background: #33270f; color: #fcd9a0; }
-    .note.err { background: #331616; color: #ffc9c9; }
-    .note b { color: #fff; }
-    .bar { height: 6px; background: #2c313a; border-radius: 3px; overflow: hidden; }
-    .bar > i { display: block; height: 100%; width: 0; background: #22c55e; transition: width .3s; }
-    .stats { font-size: 12px; color: #9aa3b2; display: flex; gap: 10px; flex-wrap: wrap; }
-    .stats b { color: #e7e9ee; font-weight: 600; }
-    .list { border: 1px solid #2c313a; border-radius: 8px; max-height: 300px; overflow: auto; }
-    .item { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px solid #1f232a; font-size: 12px; }
+    .note.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .note.warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .note.err { background: var(--err-bg); color: var(--err-fg); }
+    .note b { color: var(--text-max); }
+    .hint { font-size: var(--fs-xs); color: var(--text-muted); }
+
+    /* ---- progress ---- */
+    .bar { height: 6px; background: var(--line); border-radius: var(--r-full); overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width var(--t) var(--ease); }
+    .bar.warn > i { background: var(--warn); }
+    .stats { font-size: var(--fs-sm); color: var(--text-muted); display: flex; gap: var(--sp-4); flex-wrap: wrap; }
+    .stats b { color: var(--text); font-weight: var(--fw-bold); }
+
+    /* ---- lists and rows ---- */
+    .list { border: 1px solid var(--line); border-radius: var(--r-md); max-height: 300px; overflow: auto; }
+    .item { display: flex; gap: var(--sp-3); align-items: center; min-height: var(--h-sm); padding: var(--sp-1) var(--sp-4);
+      border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); }
     .item:last-child { border-bottom: 0; }
     .item.clickable { cursor: pointer; }
-    .item.clickable:hover { background: #1c2028; }
+    .item.clickable:hover { background: var(--surface-2); }
     .item.hide { display: none; }
     label.item { user-select: none; }
     .list.dragging label.item { cursor: grabbing; }
-    .hist { display: flex; flex-direction: column; gap: 6px; }
-    .hist-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .item input { margin: 0; accent-color: var(--accent); }
+    .name { flex: 1 1 0; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st { flex: 0 1 auto; min-width: 0; color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Messages that ask for something (a failure, a captcha) wrap instead of being cut. */
+    .item:has(> .dot.fail) > .st, .item:has(> .dot.att) > .st { white-space: normal; text-align: right; line-height: 1.3; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); flex: none; transition: background-color var(--t) var(--ease); }
+    .dot.run { background: var(--warn); animation: pulse 1s infinite; }
+    .dot.ok { background: var(--ok); }
+    .dot.fail { background: var(--err); }
+    .dot.att { background: var(--att); animation: pulse .6s infinite; }
+
+    /* ---- Recent ---- */
+    .hist { display: flex; flex-direction: column; gap: var(--sp-2); }
+    .hist-head { display: flex; align-items: center; gap: var(--sp-3); font-weight: var(--fw-bold); }
     .hist-head .sp { flex: 1; }
-    .hist .item { gap: 10px; }
-    .hist .stack { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .hist .meta { color: #9aa3b2; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .btn.sm { padding: 3px 9px; font-size: 12px; }
-    details.recent > summary { cursor: pointer; font-weight: 600; color: #c9d1e0; padding: 2px 0; }
-    details.recent[open] > summary { margin-bottom: 6px; }
-    .item input { margin: 0; accent-color: #3b82f6; }
-    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .st { color: #9aa3b2; font-size: 11px; white-space: nowrap; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex: none; }
-    .dot.run { background: #f59e0b; animation: pulse 1s infinite; }
-    .dot.ok { background: #22c55e; }
-    .dot.fail { background: #ef4444; }
-    .dot.att { background: #a855f7; animation: pulse .6s infinite; }
+    .hist .item { gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); }
+    .hist .stack { flex: 1; min-width: 0; display: flex; flex-direction: column; margin-right: var(--sp-2); }
+    .hist .name { flex: none; min-width: 0; font-size: var(--fs-md); } /* stacked over its meta line: keep its own height */
+    .hist .meta { color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    details.recent > summary { cursor: pointer; font-weight: var(--fw-bold); color: var(--text-2); padding: 2px 0; }
+    details.recent[open] > summary { margin-bottom: var(--sp-2); }
+
+    /* ---- frames area: opens and closes smoothly instead of making the panel jump ---- */
+    .framesbox { display: grid; grid-template-rows: 0fr; opacity: 0; margin-bottom: calc(-1 * var(--sp-4));
+      transition: grid-template-rows var(--t) var(--ease), opacity var(--t) var(--ease), margin-bottom var(--t) var(--ease); }
+    .framesbox.open { grid-template-rows: 1fr; opacity: 1; margin-bottom: 0; }
+    .framesbox > .inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--sp-2); }
+    /* Part frames. A part that needs nothing from you shows its page as a thumbnail: laid
+       out at a desktop width and scaled to the box (--s, set from the box width), like
+       zooming out. A part that needs you takes the whole row at real size (1:1), so the
+       captcha is clicked exactly as the site draws it. Frames wrap: none is ever cut. */
+    .frames { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 2px 2px var(--sp-1); min-height: 102px; } /* keeps its height while frames come and go; padding keeps the purple outline visible */
+    .pf { position: relative; flex: 1 1 120px; height: 96px; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden;
+      background: #fff; transition: height var(--t) var(--ease), outline-color var(--t) var(--ease); } /* white: the part page's own background */
+    .pf iframe { position: absolute; left: 0; top: 0; border: 0; background: #fff; width: ${VIEW_W}px;
+      height: calc(96px / var(--s, .3)); transform: scale(var(--s, .3)); transform-origin: 0 0; }
+    .pf.att { flex-basis: 100%; order: -1; height: 300px; outline: 2px solid var(--att); } /* room for a full captcha */
+    .pf.att iframe { width: 100%; height: 100%; transform: none; }
+
+    /* ---- pill (the small button on a plain fuckingfast page) ---- */
+    .pill { position: fixed; right: var(--edge); bottom: var(--edge); z-index: 2147483647; display: inline-flex; align-items: center;
+      height: var(--h-lg); padding: 0 var(--sp-6); font: var(--fw-bold) var(--fs-md)/1 var(--font);
+      background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-full);
+      cursor: pointer; box-shadow: var(--shadow-1); }
+    .pill:hover { background: var(--surface-2); }
+
+    /* ---- motion ---- */
     @keyframes pulse { 50% { opacity: .35; } }
-    /* Motion: one easing everywhere, entrance only, no bounce, no blur. */
-    :host { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes ff-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
     @keyframes ff-note { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    @keyframes ff-done { from { background: rgba(34, 197, 94, .18); } to { background: transparent; } }
-    .panel { animation: ff-in .8s var(--ease) both; }
-    .note.pop { animation: ff-note .4s var(--ease) both; }
-    .item.just-done { animation: ff-done .9s var(--ease); }
-    .btn, .iconbtn, .pill { transition: transform .25s var(--ease), background-color .25s var(--ease), opacity .25s var(--ease); }
+    @keyframes ff-done { from { background: var(--ok-flash); } to { background: transparent; } }
+    .panel { animation: ff-in var(--t-slow) var(--ease) both; }
+    .note.pop { animation: ff-note var(--t) var(--ease) both; }
+    .item.just-done { animation: ff-done var(--t-slow) var(--ease); }
+    details.recent[open] .hist { animation: ff-note var(--t) var(--ease) both; }
+    .btn, .iconbtn, .pill { transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
     .btn:hover:not(:disabled), .pill:hover { transform: scale(1.01); }
     .btn:active:not(:disabled), .pill:active { transform: scale(.99); }
-    .dot { transition: background-color .3s var(--ease); }
-    .frames iframe, .frames .demo-frame { transition: height .3s var(--ease), outline-color .3s var(--ease); }
-    .badge.demo { color: #c4b5fd; background: #2a2140; cursor: help; }
-    details.recent[open] .hist { animation: ff-note .4s var(--ease) both; }
-    /* Demo frames: same box as a real part frame, the part page drawn in an iframe,
-       and the Turnstile widget placed over it when the "captcha" moment comes. */
-    .demo-frame { position: relative; width: 300px; height: 110px; flex: none; border-radius: 6px; overflow: hidden; }
-    .frames .demo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid #2c313a; border-radius: 6px; background: #fff; }
-    .demo-frame.att { outline: 2px solid #a855f7; height: 300px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
-    /* The frames area opens and closes smoothly instead of making the panel jump. */
-    .framesbox { display: grid; grid-template-rows: 0fr; opacity: 0; margin-bottom: -10px;
-      transition: grid-template-rows .35s var(--ease), opacity .35s var(--ease), margin-bottom .35s var(--ease); }
-    .framesbox.open { grid-template-rows: 1fr; opacity: 1; margin-bottom: 0; }
-    .framesbox > .inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
-    .hint { font-size: 11px; color: #9aa3b2; }
-    .frames { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 114px; } /* keeps its height while frames come and go */
-    .frames iframe { width: 300px; height: 110px; border: 1px solid #2c313a; border-radius: 6px; background: #fff; flex: none; }
-    .frames iframe.att { outline: 2px solid #a855f7; height: 300px; } /* room for a full captcha */
-    input[type=text], textarea, select { font: inherit; color: #e7e9ee; background: #0f1115; border: 1px solid #677080;
-      border-radius: 8px; padding: 6px 8px; }
-    textarea { width: 100%; min-height: 140px; resize: vertical; font: 12px/1.4 ui-monospace, monospace; }
-    input[type=text] { flex: 1; min-width: 120px; }
-    a { color: #7fb0ff; }
-    .pill { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; font: 600 13px system-ui, sans-serif;
-      background: #15171c; color: #e7e9ee; border: 1px solid #2c313a; border-radius: 99px; padding: 8px 14px;
-      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
-    .pill:hover { background: #1e222a; }
   `;
 
   // The paste site has a CSP that blocks inline <style>; a constructed sheet is allowed.
@@ -437,18 +572,31 @@
     const body = h('div', { class: 'body' });
     const badge = h('span', { class: 'badge' });
     const title = h('span', { class: 'title' }, 'FF Grabber');
+    // Window/document listeners are tied to the panel: closing it removes them all.
+    const life = new AbortController();
+    let openedAt = 0;
     const api = {
-      body, badge, onclose: null,
+      body, badge, onclose: null, signal: life.signal,
       setTitle(t) { title.textContent = t; title.title = t; },
-      minimize() { panel.classList.add('min'); },
-      close() { if (api.onclose?.() === false) return; host.remove(); delete window.__ffGrabber; },
-      show() { panel.classList.remove('min'); if (!host.isConnected) document.body.append(host); },
+      minimize() { panel.classList.add('min'); minBtn.setAttribute('aria-expanded', 'false'); },
+      isMin: () => panel.classList.contains('min'),
+      restore() { if (!api.isMin()) return; panel.classList.remove('min'); minBtn.setAttribute('aria-expanded', 'true'); openedAt = Date.now(); },
+      close() { if (api.onclose?.() === false) return; life.abort(); host.remove(); delete window.__ffGrabber; },
+      show() { api.restore(); if (!host.isConnected) document.body.append(host); },
     };
+    const toggle = () => (api.isMin() ? api.restore() : api.minimize());
+    const minBtn = h('button', { class: 'iconbtn', title: T.minimize, 'aria-label': T.minimize, 'aria-expanded': 'true', onclick: toggle }, '–');
     const panel = h('div', { class: 'panel', role: 'region', 'aria-label': 'FF Grabber' },
-      h('div', { class: 'head', ondblclick: () => panel.classList.toggle('min') },
+      h('div', {
+        class: 'head',
+        // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
+        // unless that double-click is the one whose first click just opened it.
+        onclick: (e) => { if (api.isMin() && !e.target.closest('button')) api.restore(); },
+        ondblclick: (e) => { if (!e.target.closest('button') && Date.now() - openedAt > 600) api.minimize(); },
+      },
         title, badge, h('span', { class: 'sp' }),
-        h('button', { class: 'iconbtn', title: T.minimize, onclick: () => panel.classList.toggle('min') }, '–'),
-        h('button', { class: 'iconbtn', title: T.close, onclick: () => api.close() }, '×')),
+        minBtn,
+        h('button', { class: 'iconbtn', title: T.close, 'aria-label': T.close, onclick: () => api.close() }, '×')),
       body);
     applyCss(root);
     root.append(panel);
@@ -478,10 +626,10 @@
   const DL_HOST_RE = /^https:\/\/([\w-]+\.)*fuckingfast\.co\//;
   const cleanEntry = (e) => {
     if (!e || typeof e !== 'object' || !Array.isArray(e.links)) return null;
-    const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l)).slice(0, 2000);
+    const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l) && !/\s/.test(l) && clean(l) === l).slice(0, 2000);
     if (!links.length) return null;
-    return { id: Number(e.id) || Date.now(), at: Number(e.at) || Date.now(), game: String(e.game || '').slice(0, 200),
-      total: Number(e.total) || links.length, ok: links.length, links };
+    return { id: Number(e.id) || Date.now(), at: Number(e.at) || Date.now(), game: clean(e.game).slice(0, 200),
+      total: Math.max(links.length, Math.min(Number(e.total) || 0, 2000)), ok: links.length, links };
   };
 
   function recentView({ heading = true } = {}) {
@@ -492,11 +640,15 @@
       const rows = all.map((e) => {
         const copyBtn = h('button', {
           class: 'btn sm',
-          onclick: async () => { copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed; },
+          onclick: async () => {
+            copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed;
+            setTimeout(() => { copyBtn.textContent = T.copyShort; }, 1500);
+          },
         }, T.copyShort);
         const saveBtn = h('button', {
           class: 'btn sm',
-          onclick: () => saveFile(`${(e.game || 'links').replace(/[^\w.-]+/g, '_').slice(0, 80)}_links.txt`, e.links.join('\n') + '\n'),
+          title: T.save, 'aria-label': T.save,
+          onclick: () => saveFile(`${safeFileName(e.game || 'links')}_links.txt`, e.links.join('\n') + '\n'),
         }, '.txt');
         return h('div', { class: 'item' },
           h('div', { class: 'stack' },
@@ -517,14 +669,16 @@
   // `scope`: where to look for links. `minimized`: start as a small bar (game pages,
   // where people are just browsing). `title`: game name when the page has one.
   async function listMode({ scope = document, minimized = false, title = '' } = {}) {
+    const collect = () => parseLinks([...scope.querySelectorAll('a[href*="fuckingfast.co"]')].map((a) => a.href));
+    // A game page is complete at document-idle: no links now means none at all, and no panel.
+    if (minimized && !collect().length) return;
     const ui = createPanel();
     if (minimized) ui.minimize();
     const note = h('div', { class: 'note' }, T.reading);
     ui.body.append(note);
 
     // PrivateBin decrypts the paste after load, so wait for the links to appear.
-    const collect = () => parseLinks([...scope.querySelectorAll('a[href*="fuckingfast.co"]')].map((a) => a.href));
-    const links = await waitFor(() => { const l = collect(); return l.length ? l : null; }, 20_000);
+    const links = await waitFor(() => { const l = collect(); return l.length ? l : null; }, minimized ? 0 : 20_000);
     if (!links) { if (minimized) return ui.close(); return setNote(note, 'warn', T.noLinks); }
 
     const items = links.map((link) => ({ link, file: fileNameOf(link), checked: true }));
@@ -555,11 +709,14 @@
     let drag = null;
     let swallowClick = false;
     const sync = () => { items.forEach((x) => { x.checked = x.box.checked; }); update(); };
-    window.addEventListener('pointerup', () => {
+    const endDrag = () => {
       drag = null;
       list.classList.remove('dragging');
       setTimeout(() => { swallowClick = false; }, 0); // the click (if any) fires before this
-    });
+    };
+    window.addEventListener('pointerup', endDrag, { signal: ui.signal });
+    window.addEventListener('pointercancel', endDrag, { signal: ui.signal });
+    window.addEventListener('blur', endDrag, { signal: ui.signal });
 
     items.forEach((it, idx) => {
       it.box = h('input', { type: 'checkbox', checked: true });
@@ -581,7 +738,8 @@
         last = idx;
         sync();
       });
-      it.row.addEventListener('pointerenter', () => {
+      it.row.addEventListener('pointerenter', (e) => {
+        if (drag && !(e.buttons & 1)) return endDrag(); // released outside the window
         if (!drag || it.box.checked === drag.value) return;
         it.box.checked = drag.value;
         sync();
@@ -603,16 +761,22 @@
     });
 
     go.addEventListener('click', async () => {
+      if (go.dataset.busy) return; // a double click opens one tab, not two
+      go.dataset.busy = '1';
+      setTimeout(() => { delete go.dataset.busy; }, 1500);
       const sel = items.filter((i) => i.checked).map((i) => i.link);
       const target = new URL(sel[0]);
-      target.hash = HASH_KEY + encodeURIComponent(JSON.stringify(sel));
+      // The nonce lets the new tab ask this page "did you send me?" before it starts on its own.
+      const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      sent.add(nonce);
+      target.hash = HASH_KEY + encodeURIComponent(JSON.stringify({ links: sel, nonce }));
 
       // Console mode: copy the script before opening the tab, since the new tab takes focus.
       const copied = IS_USERSCRIPT ? false : await copyText(SOURCE);
       const tab = window.open(target.href, '_blank');
 
       if (!tab) {
-        setNote(help, 'warn', T.popupBlocked, h('a', { href: target.href, target: '_blank' }, T.openHere));
+        setNote(help, 'warn', T.popupBlocked, h('a', { href: target.href, target: '_blank', rel: 'opener' }, T.openHere));
       } else if (IS_USERSCRIPT) {
         setNote(help, 'ok', T.openedUS(sel.length));
       } else {
@@ -624,7 +788,7 @@
     });
 
     const copyList = h('button', {
-      class: 'btn',
+      class: 'btn end',
       onclick: async () => {
         const ok = await copyText(items.filter((i) => i.checked).map((i) => i.link).join('\n'));
         copyList.textContent = ok ? T.copied : T.copyFailed;
@@ -635,8 +799,14 @@
     // Recent (collapsed), filled by the runs the fuckingfast tab sends back.
     const rv = recentView({ heading: false });
     const recentBox = h('details', { class: 'recent' }, h('summary', {}, T.history), rv.el);
+    const sent = new Set();
     window.addEventListener('message', (e) => {
-      if (e.origin !== 'https://fuckingfast.co' || e.data?.type !== 'ffgrab:run') return;
+      if (e.origin !== 'https://fuckingfast.co') return;
+      if (e.data?.type === 'ffgrab:hello') { // the tab we opened checks in before starting
+        if (sent.delete(e.data.nonce)) e.source?.postMessage({ type: 'ffgrab:go', nonce: e.data.nonce }, e.origin);
+        return;
+      }
+      if (e.data?.type !== 'ffgrab:run') return;
       const entry = cleanEntry(e.data.entry);
       if (!entry) return;
       recent.add(entry);
@@ -647,7 +817,7 @@
         onclick: async () => { copyRun.textContent = (await copyText(entry.links.join('\n'))) ? T.copied : T.copyFailed; },
       }, T.copyLinks(entry.ok));
       setNote(help, 'ok', h('b', {}, T.runDone(entry.ok, entry.total)), copyRun);
-    });
+    }, { signal: ui.signal });
 
     setNote(note, '', T.found(links.length));
     ui.body.append(
@@ -655,34 +825,65 @@
         h('button', { class: 'btn', onclick: () => setAll(true) }, T.all),
         h('button', { class: 'btn', onclick: () => setAll(false) }, T.none)),
       list, go, help,
-      h('div', { class: 'row' }, h('span', { class: 'hint' }, T.shiftTip), h('span', { class: 'sp' }), copyList),
+      h('div', { class: 'row' }, h('span', { class: 'hint' }, T.shiftTip), copyList),
       recentBox);
     update();
   }
 
   // ============================================================ one part
+  // The box around a part page (see .pf in the CSS). Returns the box; `release()` stops
+  // sizing it once the part is done.
+  const frameSizer = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+    for (const e of entries) if (e.contentRect.width) e.target.style.setProperty('--s', String(e.contentRect.width / VIEW_W));
+  }) : null;
+  function partFrame(iframe, extraClass = '') {
+    const box = h('div', { class: `pf ${extraClass}`.trim() }, iframe);
+    frameSizer?.observe(box);
+    // No scrollbars drawn over the page (it still scrolls, e.g. to centre a captcha).
+    iframe.addEventListener('load', () => { try { iframe.contentDocument.documentElement.style.scrollbarWidth = 'none'; } catch {} });
+    box.release = () => frameSizer?.unobserve(box);
+    return box;
+  }
+
   function resolvePart(link, { mount, onState }) {
     const page = new URL(link);
     page.hash = '';
     const frame = h('iframe', { title: fileNameOf(link) });
-    let done = false, armed = null, title = '', clicker = 0;
+    const box = partFrame(frame);
+    let done = false, armed = null, title = '', clicker = 0, timer = 0, attn = 0, inFlight = false;
+    const clickTimers = [];
     let resolveP;
     const promise = new Promise((r) => { resolveP = r; });
 
-    const timer = setTimeout(() => finish({ error: T.timeout }), CFG.timeout);
-    const attn = setTimeout(() => {
+    // The time limit runs while the script is working. While a part waits for you
+    // (a captcha) it gets a much longer one, so solving it never races the clock.
+    const limit = (ms) => { clearTimeout(timer); timer = setTimeout(() => finish({ error: T.timeout, code: 'timeout' }), ms); };
+    const needsYou = (text) => {
       if (done) return;
-      frame.classList.add('att');
-      frame.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      onState(T.stuck, 'att');
-    }, CFG.attentionAfter);
+      box.classList.add('att');
+      box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      setTimeout(() => centerCaptcha(frame), 350); // after the frame has grown
+      limit(CFG.attentionTimeout);
+      onState(text, 'att');
+    };
+    const working = () => {
+      if (!box.classList.contains('att')) return;
+      box.classList.remove('att');
+      limit(CFG.timeout);
+      watch(CFG.attentionAfter); // a second check on the same part gets flagged too
+    };
+    // Waiting on the server is not "stuck": check again later instead of asking for a click.
+    const watch = (ms) => { clearTimeout(attn); attn = setTimeout(() => (inFlight ? watch(2_000) : needsYou(T.stuck)), ms); };
+    limit(CFG.timeout);
+    watch(CFG.attentionAfter);
 
     function finish(res) {
       if (done) return;
       done = true;
-      clearInterval(clicker); clearTimeout(timer); clearTimeout(attn);
+      clearInterval(clicker); clearTimeout(timer); clearTimeout(attn); clickTimers.forEach(clearTimeout);
       try { frame.src = 'about:blank'; } catch {}
-      frame.remove();
+      box.release();
+      box.remove();
       resolveP({ title, ...res });
     }
 
@@ -702,17 +903,16 @@
       if (done) return;
       let doc, win;
       try { doc = frame.contentDocument; win = frame.contentWindow; } catch {}
-      if (!doc?.body) return finish({ error: T.leftSite });
+      if (!doc?.body) return finish({ error: T.leftSite, code: 'left' });
       if (doc === armed) return;
       armed = doc;
       clearInterval(clicker);
+      clickTimers.splice(0).forEach(clearTimeout); // a new page: the old page's clicks are void
+      inFlight = false;
 
-      if (/Just a moment/i.test(doc.title)) {
-        frame.classList.add('att');
-        return onState(T.cfCheck, 'att');
-      }
-      frame.classList.remove('att');
-      title = doc.title.trim();
+      if (/Just a moment/i.test(doc.title)) return needsYou(T.cfCheck); // Cloudflare check: yours to solve
+      working();
+      title = clean(doc.title);
 
       // Old page layout: the link is right in the HTML.
       const old = doc.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
@@ -733,15 +933,15 @@
 
       const btn = doc.querySelector('[hx-post$="/go"], a.link-button');
       if (!btn) {
-        const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 80);
+        const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 300);
         // A rate-limited request returns a short "rate limited" text page with HTTP 429.
         if (/rate.?limit|too many requests/i.test(txt + ' ' + doc.title)) return finish({ error: T.rateLimited, status: 429 });
-        return finish({ error: /not found|404|deleted|removed/i.test(txt) ? T.removed : T.noButton });
+        if (/not found|404|deleted|removed/i.test(txt + ' ' + doc.title)) return finish({ error: T.removed, code: 'removed' });
+        return finish({ error: T.noButton, code: 'nobutton' });
       }
 
       // Main path: read the htmx response and cancel the redirect.
-      let inFlight = false;
-      doc.addEventListener('htmx:beforeRequest', () => { inFlight = true; onState(T.requesting, 'run'); }, true);
+      doc.addEventListener('htmx:beforeRequest', () => { inFlight = true; working(); onState(T.requesting, 'run'); }, true);
       doc.addEventListener('htmx:beforeOnLoad', (e) => {
         inFlight = false;
         const xhr = e.detail.xhr;
@@ -750,11 +950,18 @@
         if (take(loc)) { e.preventDefault(); return; }
         if (xhr.status >= 400) {
           e.preventDefault();
-          const msg = (xhr.responseText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
-          finish({ error: `HTTP ${xhr.status}${msg ? ` (${msg})` : ''}`, status: xhr.status });
+          const msg = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, 100);
+          // Retry-After is either seconds or an HTTP date.
+          const ra = xhr.getResponseHeader('Retry-After');
+          const raMs = ra ? (/^\d+$/.test(ra.trim()) ? +ra * 1000 : Date.parse(ra) - Date.now()) : NaN;
+          finish({ error: xhr.status === 429 ? T.rateLimited : `HTTP ${xhr.status}${msg ? ` (${msg})` : ''}`, status: xhr.status,
+            retryAfter: raMs > 0 ? Math.min(raMs, CFG.retryAfterMax) : 0 });
         }
       }, true);
-      doc.addEventListener('htmx:sendError', () => { inFlight = false; }, true);
+      // Every way a request can end (error, timeout, abort) frees the next click.
+      for (const ev of ['htmx:afterRequest', 'htmx:sendError', 'htmx:timeout', 'htmx:sendAbort']) {
+        doc.addEventListener(ev, () => { inFlight = false; }, true);
+      }
 
       // The page says "first click opens ads, second starts the download", so the
       // second click comes right after. After that, click again only if nothing happened.
@@ -765,15 +972,27 @@
         onState(clicks <= 2 ? T.checking : T.retrying(clicks - 2, CFG.maxClicks - 2), 'run');
         btn.click();
       };
-      setTimeout(click, CFG.firstClick);
-      setTimeout(click, CFG.firstClick + CFG.secondClick);
+      clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
       clicker = setInterval(click, CFG.clickEvery);
     });
 
     onState(T.opening, 'run');
     frame.src = page.href;
-    mount.append(frame);
+    mount.append(box);
     return { promise, cancel: () => finish({ error: T.stopped, cancelled: true }) };
+  }
+
+  // Scroll the part page (only the page inside the frame, never the panel or the host page)
+  // so the captcha widget sits in the middle of the frame, whole and visible.
+  function centerCaptcha(iframe) {
+    try {
+      const doc = iframe.contentDocument;
+      const el = doc?.querySelector('#ts, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]');
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const se = doc.scrollingElement || doc.documentElement;
+      se.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - Math.max(box.height, 140)) / 2);
+    } catch {}
   }
 
   // ================================================================== demo
@@ -823,6 +1042,7 @@
       const go = () => {
         try {
           iframe.contentWindow.turnstile.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
+          [0, 400, 1200].forEach((ms) => setTimeout(() => centerCaptcha(iframe), ms)); // the widget sizes itself as it loads
           resolve(true);
         } catch { resolve(false); }
       };
@@ -843,13 +1063,14 @@
     const promise = new Promise((r) => { resolveP = r; });
     const page = h('iframe', { title: fileNameOf(link), srcdoc: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
     page.addEventListener('load', () => drawPartPage(page, fileNameOf(link)), { once: true });
-    const frame = h('div', { class: 'demo-frame' }, page);
+    const frame = partFrame(page, 'demo-frame');
     mount.append(frame);
     const at = (ms, fn) => timers.push(setTimeout(() => { if (!done) fn(); }, ms));
     const finish = (res) => {
       if (done) return;
       done = true;
       timers.forEach(clearTimeout);
+      frame.release();
       frame.remove();
       resolveP(res);
     };
@@ -883,33 +1104,44 @@
   }
 
   // ========================================================= fuckingfast.co
-  function ffMode(initialLinks = [], { demo = false } = {}) {
+  // `autostart`: start at once (a list the FitGirl tab confirmed, or the demo). Otherwise
+  // the list waits for a click on Start, so a link from anywhere cannot start a run by itself.
+  function ffMode(initialLinks = [], { demo = false, autostart = false, waitConfirm = null, capped = 0 } = {}) {
     const ui = createPanel();
-    const S = { jobs: [], running: false, stopReq: false, active: new Set(), times: [], conc: CFG.concurrency, prefix: '', game: '', cooldownUntil: 0, backoff: 0 };
+    const S = { jobs: [], running: false, stopReq: false, closed: false, active: new Set(), times: [], conc: CFG.concurrency,
+      prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false };
     const baseTitle = document.title;
 
     const note = h('div', { class: 'note' });
     const bar = h('i');
+    const progress = h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'FF Grabber', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, bar);
     const stats = h('div', { class: 'stats' });
     const frames = h('div', { class: 'frames' });
     const framesBox = h('div', { class: 'framesbox' }, h('div', { class: 'inner' }, h('div', { class: 'hint' }, T.framesHint), frames));
     const showFrames = (open) => { framesBox.classList.toggle('open', open); framesBox.inert = !open; framesBox.setAttribute('aria-hidden', String(!open)); };
     showFrames(false);
     const list = h('div', { class: 'list' });
-    const conc = h('select', { title: T.perTimeTitle, onchange: () => { S.conc = +conc.value; } },
+    const conc = h('select', { title: T.perTimeTitle, 'aria-label': T.perTimeTitle, onchange: () => { S.conc = +conc.value; } },
       [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
     const btnStart = h('button', { class: 'btn primary', onclick: () => (S.running ? stop() : start()) }, T.start);
     const btnRetry = h('button', { class: 'btn', hidden: true, onclick: () => start(true) });
-    const btnCopy = h('button', { class: 'btn', disabled: true, onclick: async () => flashBtn(btnCopy, (await copyText(okUrls().join('\n'))) ? T.copied : T.copyFailed) });
-    const btnSave = h('button', { class: 'btn', title: T.save, disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, '.txt');
+    const btnCopy = h('button', { class: 'btn', disabled: true, onclick: async () => {
+      btnCopy.textContent = (await copyText(okUrls().join('\n'))) ? T.copied : T.copyFailed;
+      setTimeout(refresh, 1500); // back to the current count, which may have grown meanwhile
+    } });
+    const btnSave = h('button', { class: 'btn', disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, T.save);
+    // Two fixed rows: controls, then what to do with the links. The selector is always
+    // there, so it anchors the left; Start/Stop/Resume and Retry come and go beside it.
+    // Nothing jumps between states, and each row fits the longest Portuguese labels.
     const runView = h('div', { class: 'body flat' },
-      note, h('div', { class: 'bar' }, bar), stats, framesBox, list,
-      h('div', { class: 'row' }, btnStart, btnRetry, conc, h('span', { class: 'sp' }), btnCopy, btnSave));
+      note, progress, stats, framesBox, list,
+      h('div', { class: 'row' }, conc, btnStart, btnRetry),
+      h('div', { class: 'row split' }, btnCopy, btnSave));
 
     // Input view, used when no list came from the paste page.
     const ta = h('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': T.inputHelp });
     const taInfo = h('span', { class: 'hint' }, T.linksCount(0));
-    const btnLoad = h('button', { class: 'btn primary', disabled: true, onclick: () => { setLinks(parseLinks(ta.value)); start(); } }, T.begin);
+    const btnLoad = h('button', { class: 'btn primary end', disabled: true, onclick: () => { setLinks(parseLinks(ta.value).slice(0, MAX_PARTS)); start(); } }, T.begin);
     ta.addEventListener('input', () => {
       const n = parseLinks(ta.value).length;
       taInfo.textContent = T.linksCount(n);
@@ -917,21 +1149,20 @@
     });
     const rv = recentView();
     const inputView = h('div', { class: 'body flat' },
-      h('div', { class: 'note' }, T.inputHelp), ta, h('div', { class: 'row' }, taInfo, h('span', { class: 'sp' }), btnLoad),
+      h('div', { class: 'note' }, T.inputHelp), ta, h('div', { class: 'row' }, taInfo, btnLoad),
       rv.el);
 
     const okUrls = () => S.jobs.filter((j) => j.url).map((j) => j.url);
-    const fileBase = () => {
-      const base = S.game || (S.jobs[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '');
-      return base.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) + '_links';
-    };
-    // Plain list of links; failures go at the end as "#" comments (aria2 and JDownloader skip them).
+    const fileBase = () => safeFileName(S.game || (S.jobs[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '')) + '_links';
+    // Plain list of links; failures go at the end as "#" comments that name the file only.
+    // No link in them, not even one hidden in a file name: some download managers pick up
+    // links from comment lines too.
+    const noLinks = (s) => clean(s).replace(/\b[a-z][\w+.-]*:\/\//gi, '').replace(/\b(?:[\w-]+\.)+(?:co|com|net|org|to|io|site)\/\S*/gi, '…');
     const exportText = () => {
       const fails = S.jobs.filter((j) => !j.url);
       return okUrls().join('\n') + (fails.length
-        ? '\n\n' + fails.map((j) => `# ${T.failedLine}: ${j.file} (${j.link}) ${j.error || T.notProcessed}`).join('\n') : '') + '\n';
+        ? '\n\n' + fails.map((j) => `# ${T.failedLine}: ${noLinks(j.file)}: ${noLinks(j.error || T.notProcessed)}`).join('\n') : '') + '\n';
     };
-    const flashBtn = (b, txt) => { const o = b.textContent; b.textContent = txt; setTimeout(() => { b.textContent = o; }, 1500); };
 
     function setJob(job, kind, text) {
       job.status = kind === 'att' ? 'run' : kind;
@@ -941,6 +1172,7 @@
       job.row.classList.toggle('clickable', !!job.url);
       if (job.url && !job.row.hasAttribute('tabindex')) { job.row.tabIndex = 0; job.row.setAttribute('role', 'button'); }
       if (kind === 'ok' && !job.flashed) { job.flashed = true; job.row.classList.add('just-done'); }
+      if (kind === 'att') ui.restore(); // a captcha needs you: a minimized panel opens by itself
     }
 
     function setLinks(links) {
@@ -971,19 +1203,24 @@
       const ok = S.jobs.filter((j) => j.status === 'ok').length;
       const fail = S.jobs.filter((j) => j.status === 'fail').length;
       const left = total - ok - fail;
-      bar.style.width = `${total ? ((ok + fail) / total) * 100 : 0}%`;
-      bar.style.background = fail && !left ? '#f59e0b' : '#22c55e';
+      const pct = total ? Math.round(((ok + fail) / total) * 100) : 0;
+      bar.style.width = `${pct}%`;
+      progress.setAttribute('aria-valuenow', String(pct));
+      progress.classList.toggle('warn', !!fail && !left); // finished with failures
       const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length : 0;
+      // Parts go in waves of S.conc, so 1 part left still takes a whole part's time.
+      const eta = Math.ceil(left / Math.max(1, S.conc)) * avg + Math.max(0, S.cooldownUntil - Date.now());
       fill(stats, [
         h('span', {}, h('b', {}, ok), ` ${T.statOk}`),
         h('span', {}, h('b', {}, fail), ` ${T.statFail}`),
         h('span', {}, h('b', {}, left), ` ${T.statLeft}`),
-        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc + Math.max(0, S.cooldownUntil - Date.now()))), ` ${T.statEta}`) : null,
+        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime(eta)), ` ${T.statEta}`) : null,
       ]);
       ui.badge.textContent = `${ok}/${total}`;
-      document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
+      if (!S.closed) document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
 
-      btnStart.textContent = S.running ? T.stop : left === total ? T.start : T.resume;
+      btnStart.textContent = S.running ? T.stop : S.started && left ? T.resume : T.start; // the stop note says "Resume"
+      btnStart.disabled = S.stopReq && S.running; // stopping: parts are being cancelled
       btnStart.className = `btn ${S.running ? 'danger' : 'primary'}`;
       btnStart.hidden = !S.running && left === 0;
       btnRetry.hidden = S.running || !fail;
@@ -993,31 +1230,40 @@
       conc.disabled = S.running;
     }
 
+    // One place decides the running message, so the pause, a hidden tab and the normal
+    // message never overwrite each other.
+    function runningNote() {
+      if (!S.running || S.stopReq) return;
+      const left = Math.ceil((S.cooldownUntil - Date.now()) / 1000);
+      if (left > 0) setNote(note, 'warn', T.cooldown(left, S.conc));
+      else if (document.hidden) setNote(note, 'warn', T.background);
+      else setNote(note, '', T.working);
+    }
+
     // Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the
-    // cooldown ends, the pause doubles while it keeps happening, and the number of
-    // parts at a time is halved. A rate-limited part goes back to the queue instead
-    // of failing (up to CFG.rateRetries times).
+    // cooldown ends, the pause doubles while it keeps happening (or follows Retry-After),
+    // and the number of parts at a time is halved. A rate-limited part goes back to the
+    // queue instead of failing (until it has been limited CFG.rateRetries times).
+    // The pause survives Stop/Resume: resuming never cuts it short.
     let cooldownTimer = 0;
-    function coolDown() {
-      const now = Date.now();
-      if (now < S.cooldownUntil) return; // another part already started this cooldown
-      S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
-      S.cooldownUntil = now + S.backoff;
-      if (!S.active.size) showFrames(false); // nothing will run during the pause
-      if (S.conc > 1) { S.conc = Math.max(1, Math.floor(S.conc / 2)); conc.value = String(S.conc); }
+    function cooldownTicker() {
       clearInterval(cooldownTimer);
       const tick = () => {
-        const left = Math.ceil((S.cooldownUntil - Date.now()) / 1000);
-        if (left <= 0 || S.stopReq) {
-          clearInterval(cooldownTimer);
-          if (S.running && !S.stopReq) setNote(note, '', T.working);
-          return;
-        }
-        setNote(note, 'warn', T.cooldown(left, S.conc));
+        if (Date.now() >= S.cooldownUntil || S.stopReq || !S.running) clearInterval(cooldownTimer);
+        runningNote();
         refresh(); // the time left includes the pause
       };
       tick();
       cooldownTimer = setInterval(tick, 1000);
+    }
+    function coolDown(retryAfter = 0) {
+      const now = Date.now();
+      if (now < S.cooldownUntil) return; // another part already started this cooldown
+      S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
+      S.cooldownUntil = now + Math.max(S.backoff, retryAfter);
+      if (!S.active.size) showFrames(false); // nothing will run during the pause
+      if (S.conc > 1) { S.conc = Math.max(1, Math.floor(S.conc / 2)); conc.value = String(S.conc); }
+      cooldownTicker();
     }
 
     // Waits for the cooldown and for a free slot (S.conc can drop while running).
@@ -1055,21 +1301,27 @@
           else setTimeout(() => { if (!S.active.size) showFrames(false); }, 400);
         }
 
-        if (res.title && !job.link.includes('#') && res.status !== 429) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
         if (res.url) {
+          // A link without "#name" gets its name from the part page (only a real part page).
+          if (res.title && !job.link.includes('#')) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
           job.url = res.url; job.error = null;
           S.times.push(performance.now() - t0);
           S.backoff = 0; // things are flowing again
+          S.badPages = 0;
           setJob(job, 'ok', T.ready);
           break;
         }
         job.error = res.error;
+        job.code = res.code || null;
         if (res.cancelled) { setJob(job, 'pending', T.stopped); break; }
-        if (res.status === 429 && !S.stopReq && ++limited <= CFG.rateRetries) {
-          coolDown();
+        if (res.status === 429 && !S.stopReq && ++limited < CFG.rateRetries) {
+          coolDown(res.retryAfter);
           continue;
         }
         setJob(job, 'fail', res.error);
+        // Several unexpected pages in a row: the site probably changed. Stop instead of
+        // burning through the whole list (and looking like a bot doing it).
+        if (res.code === 'nobutton' && ++S.badPages >= CFG.siteChangedAfter && !S.stopReq) { S.siteChanged = true; stop(); }
         break;
       }
       refresh();
@@ -1085,14 +1337,15 @@
       const queue = S.jobs.filter((j) => (onlyFailed ? j.status === 'fail' : j.status !== 'ok'));
       if (!queue.length || S.running) return;
       queue.forEach((j) => setJob(j, 'pending', T.queued));
-      S.running = true; S.stopReq = false;
-      setNote(note, '', T.working);
+      S.running = true; S.started = true; S.stopReq = false; S.siteChanged = false; S.badPages = 0;
+      const run = S.run = (S.run || 0) + 1;
       refresh();
+      if (Date.now() < S.cooldownUntil) cooldownTicker(); // still inside a pause from before Stop
+      else runningNote();
 
-      S.cooldownUntil = 0; S.backoff = 0;
       await runQueue(queue, S.conc);
       for (let k = 0; k < CFG.retries && !S.stopReq && !onlyFailed; k++) {
-        const failed = S.jobs.filter((j) => j.status === 'fail');
+        const failed = S.jobs.filter((j) => j.status === 'fail' && j.code !== 'removed'); // a removed file stays removed
         if (!failed.length) break;
         setNote(note, 'warn', T.retryPass(failed.length));
         failed.forEach((j) => setJob(j, 'pending', T.queuedRetry));
@@ -1101,13 +1354,15 @@
 
       S.running = false;
       refresh();
-      finished();
+      finished(run);
     }
 
     function stop() {
       S.stopReq = true;
       S.active.forEach((a) => a.cancel());
-      setNote(note, 'warn', T.stoppedNote);
+      refresh();
+      if (S.siteChanged) setNote(note, 'err', T.siteChanged);
+      else setNote(note, 'warn', T.stoppedNote);
     }
 
     function remember() {
@@ -1120,36 +1375,55 @@
       try { if (window.opener) OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'ffgrab:run', entry }, o)); } catch {}
     }
 
-    async function finished() {
+    async function finished(run) {
       remember();
       if (S.stopReq) return;
       const ok = okUrls().length, total = S.jobs.length, fail = total - ok;
       const copied = !demo && ok > 0 && await copyText(okUrls().join('\n'));
+      if (S.running || S.run !== run || S.closed) return; // a new run started while copying
       const what = copied ? T.linksCopied(ok) : ok ? T.useButtons : '';
       if (!fail) setNote(note, 'ok', h('b', {}, T.allDone), what);
       else setNote(note, ok ? 'warn' : 'err', h('b', {}, T.someFailed(ok, total)), what, T.retryHint);
     }
 
     const guard = (e) => { if (S.running) { e.preventDefault(); e.returnValue = ''; } };
-    window.addEventListener('beforeunload', guard);
+    window.addEventListener('beforeunload', guard, { signal: ui.signal });
     ui.onclose = () => {
       if (S.running && !confirm(T.confirmClose)) return false;
       if (S.running) stop();
+      S.closed = true;
+      clearInterval(cooldownTimer);
       document.title = baseTitle;
-      window.removeEventListener('beforeunload', guard);
     };
-    document.addEventListener('visibilitychange', () => {
-      if (!S.running) return;
-      if (document.hidden) setNote(note, 'warn', T.background);
-      else setNote(note, '', T.working);
-    });
+    document.addEventListener('visibilitychange', runningNote, { signal: ui.signal });
 
     if (initialLinks.length) {
       setLinks(initialLinks);
       if (demo) ui.badge.after(h('span', { class: 'badge demo', title: T.demoNote }, T.demoBadge));
-      start();
+      if (autostart) start();
+      else {
+        setNote(note, '', T.fromLink(initialLinks.length), capped ? T.capped(capped) : null);
+        // The FitGirl tab that opened this one can still confirm the list; then it starts.
+        waitConfirm?.then((ok) => { if (ok && !S.running && !S.closed && S.jobs.every((j) => j.status === 'pending')) start(); });
+      }
     }
     else ui.body.append(inputView);
+  }
+
+  // The FitGirl tab that opened this one answers for the list it sent (same nonce, checked
+  // origins both ways). Only then the run starts by itself.
+  function askOpener(nonce, wait = 3000) {
+    return new Promise((resolve) => {
+      const opener = window.opener;
+      if (!opener) return resolve(false);
+      const done = (ok) => { window.removeEventListener('message', onMsg); clearTimeout(t); resolve(ok); };
+      const onMsg = (e) => {
+        if (e.source === opener && OPENER_ORIGINS.includes(e.origin) && e.data?.type === 'ffgrab:go' && e.data.nonce === nonce) done(true);
+      };
+      const t = setTimeout(() => done(false), wait);
+      window.addEventListener('message', onMsg);
+      try { OPENER_ORIGINS.forEach((o) => opener.postMessage({ type: 'ffgrab:hello', nonce }, o)); } catch { done(false); }
+    });
   }
 
   // ==================================================================== boot
@@ -1158,7 +1432,7 @@
   if (DEMO) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!window.__ffgrabTestConfig) Object.assign(CFG, { backoff429: 3_000 }); // a short pause reads better in a demo
-    ffMode(DEMO_LINKS, { demo: true });
+    ffMode(DEMO_LINKS, { demo: true, autostart: true });
     return;
   }
   if (host === 'paste.fitgirl-repacks.site') {
@@ -1174,13 +1448,25 @@
       ui.body.append(h('div', { class: 'note warn' }, T.wrongSite));
     }
   } else if (host === 'fuckingfast.co') {
-    let links = [];
+    let links = [], nonce = '', hadList = false, capped = 0;
     if (location.hash.startsWith('#' + HASH_KEY)) {
-      try { links = parseLinks(JSON.parse(decodeURIComponent(location.hash.slice(HASH_KEY.length + 1)))); } catch {}
+      hadList = true;
+      try {
+        const data = JSON.parse(decodeURIComponent(location.hash.slice(HASH_KEY.length + 1)));
+        nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, 64) : '';
+        // Only fuckingfast part pages (parseLinks), and a sane number of them, whoever made the link.
+        const all = parseLinks(Array.isArray(data) ? data : data?.links);
+        if (all.length > MAX_PARTS) capped = MAX_PARTS;
+        links = all.slice(0, MAX_PARTS);
+      } catch {}
       history.replaceState(null, '', location.pathname + location.search); // a reload won't start over
     }
-    if (links.length || !IS_USERSCRIPT) {
-      ffMode(links);
+    if (hadList && !links.length) {
+      // Say so, instead of a silent pill while the FitGirl tab says the run started.
+      const ui = createPanel();
+      ui.body.append(h('div', { class: 'note warn', role: 'status' }, T.noValidLinks));
+    } else if (links.length || !IS_USERSCRIPT) {
+      ffMode(links, { waitConfirm: nonce ? askOpener(nonce) : null, capped });
     } else {
       // Userscript on a regular fuckingfast page: only a small button.
       const pillHost = h('div');

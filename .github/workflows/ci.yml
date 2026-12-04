@@ -1,48 +1,89 @@
 name: CI
 
+# One job, "Checks and tests" (the check main requires). It first decides how much this
+# commit needs (scripts/ci-changes.mjs), then runs only that, cheapest steps first:
+#   verified -> a push to main of a commit that already passed "Checks and tests" (main
+#               fast-forwards to the merge commit CI tested on the pull request): nothing to rerun
+#   docs     -> only documentation or images changed: checks, lint, unit tests
+#   full     -> all of that, then the browser tests in Chromium and Firefox
+# Tags (Release), the weekly run and manual runs are always full. When in doubt: full.
+# One job instead of one per browser: GitHub rounds each job up to a whole minute, so a
+# full run costs about half the minutes for some 40 seconds more of waiting.
+
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-  workflow_call:
-  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'  # Mondays: full run on main, catches runner image or library drift
+  workflow_call:          # the Release workflow runs the full CI on the tag
+  workflow_dispatch:      # by hand, always the full CI
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request cancels the run it replaces. Runs on main, tags and the
+  # weekly run always finish, so each of those commits gets its own verdict.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
+  ci:
     name: Checks and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read        # to see whether this commit already passed "Checks and tests"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: What this commit needs
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-changes.mjs
 
       - uses: actions/setup-node@v7
+        if: steps.mode.outputs.mode != 'verified'
         with:
           node-version: 24
           cache: npm
-
-      - run: npm ci
-
-      - name: Userscript header, version and translations
+      - if: steps.mode.outputs.mode != 'verified'
+        run: npm ci
+      - name: Userscript header, version, translations and design tokens
+        if: steps.mode.outputs.mode != 'verified'
         run: npm run check
-
       - name: Lint
+        if: steps.mode.outputs.mode != 'verified'
         run: npm run lint
+      - name: Unit tests
+        if: steps.mode.outputs.mode != 'verified'
+        run: npm run test:unit
 
+      # Not cached, as Playwright recommends: restoring takes about as long as downloading, and
+      # the system libraries are installed anyway. A stuck download once held a run for 15
+      # minutes, so each attempt gets 4 minutes and there are two.
       - name: Install browsers
-        run: npx playwright install --with-deps chromium firefox
-
+        if: steps.mode.outputs.mode == 'full'
+        timeout-minutes: 9
+        run: timeout 240 npx playwright install --with-deps chromium firefox || timeout 240 npx playwright install --with-deps chromium firefox
       - name: Tests (Chromium and Firefox)
-        run: npm test
+        if: steps.mode.outputs.mode == 'full'
+        run: npx playwright test
 
       - name: Upload test traces
-        if: failure()
+        if: failure() && steps.mode.outputs.mode == 'full'
         uses: actions/upload-artifact@v7
         with:
           name: playwright-traces

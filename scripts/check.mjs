@@ -1,9 +1,11 @@
 // Static checks for ff-grabber.user.js: userscript header, version, i18n parity.
 // Usage: node scripts/check.mjs [--tag vX.Y.Z]
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const SRC = fs.readFileSync(new URL('../ff-grabber.user.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const lock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
@@ -24,12 +26,17 @@ if (!header) {
   const version = meta.version?.[0];
   if (version && !/^\d+\.\d+\.\d+$/.test(version)) fail(`@version "${version}" is not X.Y.Z`);
   if (version && version !== pkg.version) fail(`@version ${version} differs from package.json version ${pkg.version}`);
+  for (const v of [lock.version, lock.packages?.['']?.version]) {
+    if (version && v !== version) fail(`package-lock.json version ${v} differs from @version ${version}`);
+  }
 
   const tagArg = process.argv.indexOf('--tag');
-  const tag = tagArg > 0 ? process.argv[tagArg + 1] : process.env.RELEASE_TAG;
+  const tag = tagArg > 0 ? (process.argv[tagArg + 1] ?? '') : process.env.RELEASE_TAG;
+  if (tagArg > 0 && !tag) fail('--tag needs a value, e.g. --tag v2.5.0');
   if (tag && tag.replace(/^v/, '') !== version) fail(`tag ${tag} does not match @version ${version}`);
 
-  const raw = 'https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js';
+  // Updates come from the latest release, never straight from main (a release has passed CI and the tag checks).
+  const raw = 'https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js';
   for (const key of ['updateURL', 'downloadURL']) {
     if (meta[key]?.[0] !== raw) fail(`@${key} should be ${raw}`);
   }
@@ -37,32 +44,49 @@ if (!header) {
   for (const m of expectedMatches) if (!meta.match?.includes(m)) fail(`@match ${m} is missing`);
   for (const m of meta.match || []) if (!expectedMatches.includes(m)) fail(`unexpected @match ${m}`);
   if (meta.grant?.[0] !== 'none') fail('@grant should be none (the script uses no GM_* APIs)');
-  console.log(`header ok: ${meta.name[0]} ${version}`);
+  // Some managers read @include, others @match: both lists must say the same.
+  if ((meta.include || []).join() !== (meta.match || []).join()) fail('@include and @match should list the same sites');
+  console.log(`header ok: ${meta.name?.[0] ?? '(no @name)'} ${version}`);
 }
 
-// ---- i18n: every key exists in both languages, with the same parameters -------
-const block = SRC.slice(SRC.indexOf('const STRINGS = {'), SRC.indexOf('const T = STRINGS'));
-const section = (lang) => {
-  const start = block.indexOf(`    ${lang}: {`);
-  const end = block.indexOf('\n    },', start);
-  return block.slice(start, end);
-};
-const parse = (text) => {
-  const out = new Map();
-  for (const m of text.matchAll(/(\w+):\s*(\(([^)]*)\)\s*=>|'|`)/g)) {
-    if (!out.has(m[1])) out.set(m[1], m[3] ?? null);
+// ---- i18n: every key exists in both languages, with the same type and parameters ----
+// STRINGS is evaluated for real (in an empty sandbox), so any quoting style or arrow
+// form is read correctly; nothing else of the script runs.
+const start = SRC.indexOf('const STRINGS = {');
+const stop = SRC.indexOf('\n  };', start);
+let STRINGS = null;
+try {
+  STRINGS = vm.runInNewContext(`(${SRC.slice(start + 'const STRINGS = '.length, stop + 4).trim().replace(/;$/, '')})`, {}, { timeout: 1000 });
+} catch (e) { fail(`could not evaluate STRINGS: ${e.message}`); }
+if (STRINGS) {
+  const { en = {}, pt = {} } = STRINGS;
+  const kind = (v) => (typeof v === 'function' ? `function(${v.length})` : typeof v);
+  if (Object.keys(en).length < 10) fail(`could not read the English strings (found ${Object.keys(en).length})`);
+  for (const key of Object.keys(en)) {
+    if (!(key in pt)) fail(`i18n: "${key}" is missing in pt`);
+    else if (kind(en[key]) !== kind(pt[key])) fail(`i18n: "${key}" is ${kind(en[key])} in en but ${kind(pt[key])} in pt`);
   }
-  return out;
-};
-const pt = parse(section('pt'));
-const en = parse(section('en'));
-if (en.size < 10) fail(`could not read the English strings (found ${en.size})`);
-for (const [key, params] of en) {
-  if (!pt.has(key)) fail(`i18n: "${key}" is missing in pt`);
-  else if (pt.get(key) !== params) fail(`i18n: "${key}" takes (${params}) in en but (${pt.get(key)}) in pt`);
+  for (const key of Object.keys(pt)) if (!(key in en)) fail(`i18n: "${key}" is missing in en`);
+  // Every T.key the code uses must exist (a typo would print "undefined" in the panel).
+  const used = new Set([...SRC.matchAll(/\bT\.(\w+)/g)].map((m) => m[1]));
+  for (const key of used) if (!(key in en)) fail(`i18n: T.${key} is used but not defined`);
+  for (const key of Object.keys(en)) if (!used.has(key)) fail(`i18n: "${key}" is defined but never used`);
+  console.log(`i18n ok: ${Object.keys(en).length} strings in en and pt, all used`);
 }
-for (const key of pt.keys()) if (!en.has(key)) fail(`i18n: "${key}" is missing in en`);
-console.log(`i18n ok: ${en.size} strings in en and pt`);
+
+// ---- design system: colours live only in the token block at the top of CSS -------
+{
+  const css = SRC.slice(SRC.indexOf('const CSS = `'), SRC.indexOf('`;', SRC.indexOf('const CSS = `')));
+  const tokensEnd = css.indexOf('\n    }', css.indexOf(':host {'));
+  const rest = css.slice(tokensEnd).split('\n');
+  const raw = rest.filter((l) => /#[0-9a-f]{3,8}\b|rgba?\(/i.test(l) && !/\/\* white: the part page's own background \*\/|\.pf iframe \{/.test(l));
+  for (const l of raw) fail(`design system: raw colour outside the tokens: ${l.trim().slice(0, 100)}`);
+  const js = SRC.slice(SRC.indexOf('`;', SRC.indexOf('const CSS = `')));
+  const drawn = js.slice(js.indexOf('function drawPartPage'), js.indexOf('function renderTurnstileIn'));
+  const jsHex = js.replace(drawn, '').match(/['"`]#[0-9a-f]{3,8}['"`]/gi) || [];
+  for (const h of jsHex) fail(`design system: colour ${h} set from JS; use a class and a token`);
+  console.log('design system ok: colours only in tokens');
+}
 
 // ---- leftovers that should never ship ---------------------------------------
 if (/\bdebugger\b/.test(SRC)) fail('remove the debugger statement');
