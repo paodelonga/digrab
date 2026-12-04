@@ -184,10 +184,7 @@ export async function allPanelText(page) {
 export const hashUrl = (links, extra = {}) =>
   `https://fuckingfast.co/${PARTS[0].id}#digrab=${encodeURIComponent(JSON.stringify(Object.keys(extra).length ? { links, ...extra } : links))}`;
 // Such a list waits for Start (no FitGirl tab confirmed it); tests press it like a user.
-// (Releases before 2.5 started such lists by themselves; with DIGRAB_SCRIPT pointing at one,
-// there is nothing to press and the test goes on, so it fails only on the behaviour it checks.)
 export async function pressStart(page) {
   const btn = page.locator('#digrab').getByRole('button', { name: /^(Start|Iniciar)$/ });
-  if (process.env.DIGRAB_SCRIPT && !(await btn.isVisible().catch(() => false))) return;
   await btn.click();
 }
