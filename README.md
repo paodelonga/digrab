@@ -74,7 +74,7 @@ Updates come through the same link.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save .txt** writes them to a file.
 
-Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#ffgrab-demo` at the end of the address, for example `https://fuckingfast.co/#ffgrab-demo`, and FF Grabber plays a full simulated run: sample links, a captcha moment, a rate-limit pause. Nothing is downloaded and no part page is opened.
+Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#ffgrab-demo` at the end of the address, for example `https://fuckingfast.co/#ffgrab-demo`, and FF Grabber plays a full simulated run with the real panel: sample links, a captcha moment and a rate-limit pause. Nothing is downloaded and no part page is opened. On fuckingfast.co the captcha moment shows Cloudflare's real Turnstile widget with Cloudflare's official test key (it carries Cloudflare's "testing only" mark); on other pages the demo goes on without it.
 
 You can also open any fuckingfast.co page, open the panel (the *FF Grabber* button in the corner, or the console) and paste a list of links by hand.
 

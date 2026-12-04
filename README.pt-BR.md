@@ -74,7 +74,7 @@ As atualizações chegam pelo mesmo link.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar .txt** grava num arquivo.
 
-Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#ffgrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#ffgrab-demo`, e o FF Grabber faz uma execução simulada completa: links de exemplo, um momento de captcha e uma pausa por rate limit. Nada é baixado e nenhuma página de parte é aberta.
+Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#ffgrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#ffgrab-demo`, e o FF Grabber faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma pausa por rate limit. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare); em outras páginas o demo segue sem ele.
 
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *FF Grabber* no canto, ou pelo console) e colar uma lista de links na mão.
 

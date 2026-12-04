@@ -216,14 +216,38 @@ test.describe('demo mode', () => {
     await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo'); // works on any supported page
     await runScript(page, { config: FAST });
     const p = panel(page);
-    await expect(p.locator('.hint.demo')).toContainText('Demo mode');
-    await expect(p.locator('.demo-frame.att')).toBeVisible({ timeout: 15_000 });            // the simulated check (part 4)
+    await expect(p.locator('.badge.demo')).toHaveText('Demo');
+    await expect(p.locator('.demo-frame iframe').first()).toBeVisible(); // part page drawn like the real frames
+    await expect(p.locator('.demo-frame.att')).toBeVisible({ timeout: 15_000 });            // the check moment (part 4); Turnstile is blocked here, so it carries on alone
     await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 15_000 }); // the simulated 429 (part 7)
     await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
     await expect(p.locator('.dot.ok')).toHaveCount(12);
     expect(hits).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull(); // demo runs are not saved
     expect(new URL(page.url()).hash).toBe('');
+  });
+
+  test('the check moment renders Turnstile inside the part page with the official test sitekey', async ({ page }) => {
+    // A local stand-in for Cloudflare's api.js: records the render call and passes on click.
+    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (r) => r.fulfill({
+      contentType: 'text/javascript',
+      body: `window.turnstile = { render(el, o) {
+        parent.__ts = (parent.__ts || []).concat([{ sitekey: o.sitekey, size: o.size, theme: o.theme, inPartPage: el.id === 'ts' }]);
+        el.textContent = 'turnstile widget';
+        el.addEventListener('click', () => o.callback('XXXX.DUMMY.TOKEN.XXXX'));
+        return 'w1';
+      } };`,
+    }));
+    await page.goto('https://fuckingfast.co/#ffgrab-demo');
+    await runScript(page, { config: FAST });
+    const p = panel(page);
+    await expect(p.locator('.demo-frame.att')).toBeVisible({ timeout: 15_000 });
+    const widget = page.frameLocator('#ff-grabber >> .demo-frame.att iframe').locator('#ts');
+    await expect(widget).toHaveText('turnstile widget', { timeout: 10_000 });
+    expect(await page.evaluate(() => window.__ts)).toEqual([{ sitekey: '3x00000000000000000000FF', size: 'compact', theme: 'light', inPartPage: true }]);
+    await widget.click();
+    await expect(p.locator('.demo-frame.att')).toHaveCount(0);
+    await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
   });
 });
 
@@ -235,5 +259,44 @@ test.describe('motion', () => {
     expect(await anim()).toBe('ff-in');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await anim()).toBe('none');
+  });
+});
+
+test.describe('review fixes', () => {
+  test('the pause countdown updates the note without replaying its animation', async ({ page }) => {
+    await mockSites(page, { limited: rateLimiter({ from: 2, count: 3 }) });
+    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(PARTS.slice(0, 3).map(ffLink)))}`);
+    await runScript(page, { userscript: true, config: { ...FAST, backoff429: 3500 } });
+    const p = panel(page);
+    const note = p.locator('.note').first();
+    await expect(note).toContainText('rate limiting', { timeout: 15_000 });
+    await note.evaluate((el) => { window.__starts = 0; el.addEventListener('animationstart', () => { window.__starts++; }); });
+    const first = await note.innerText();
+    await expect(note).not.toHaveText(first, { timeout: 3000 }); // the seconds changed
+    expect(await page.evaluate(() => window.__starts)).toBe(0);
+  });
+
+  test('demo part pages keep their look under a CSP that blocks inline styles', async ({ page }) => {
+    await page.route('https://paste.fitgirl-repacks.site/**', (r) => r.fulfill({
+      contentType: 'text/html',
+      headers: { 'content-security-policy': "default-src 'none'; style-src 'self'; script-src 'self' 'unsafe-eval'" },
+      body: '<!doctype html><html><head><title>paste</title></head><body></body></html>',
+    }));
+    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo');
+    await runScript(page, { config: FAST, viaEvaluate: true });
+    const title = page.frameLocator('#ff-grabber >> .demo-frame iframe').first().getByText('FUCKINGFAST', { exact: true });
+    await expect(title).toHaveCSS('font-size', '30px');
+    await expect(title).toHaveCSS('font-weight', '700');
+  });
+
+  test('a closed frames area is inert and hidden from assistive tech', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo');
+    await runScript(page, { config: FAST });
+    const box = panel(page).locator('.framesbox');
+    await expect(box).toHaveClass(/open/);
+    expect(await box.evaluate((el) => el.inert)).toBe(false);
+    await expect(panel(page).locator('.note')).toContainText('Finished', { timeout: 45_000 });
+    await expect(box).not.toHaveClass(/open/);
+    expect(await box.evaluate((el) => [el.inert, el.getAttribute('aria-hidden')])).toEqual([true, 'true']);
   });
 });

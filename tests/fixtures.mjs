@@ -1,4 +1,5 @@
 // Fake versions of the three sites the script runs on, served through page.route().
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -81,15 +82,19 @@ export async function mockSites(target, { limited = () => false } = {}) {
   // Neither the ad nor the file must ever load.
   await page.route('https://ads.example.com/**', (r) => r.abort());
   await page.route('https://dl.fuckingfast.co/**', (r) => r.abort());
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.abort()); // tests stay offline
 }
 
 // Load the script the way Tampermonkey (userscript: true) or the console would.
 export const FAST = { firstClick: 50, secondClick: 150, backoff429: 600, backoffMax: 1200 };
 
-export async function runScript(page, { userscript = false, config = null } = {}) {
+// `viaEvaluate` runs the script the way a userscript manager does on pages whose CSP
+// forbids inline <script> (addScriptTag would be blocked there).
+export async function runScript(page, { userscript = false, config = null, viaEvaluate = false } = {}) {
   if (userscript) await page.evaluate(() => { window.GM_info = { script: { name: 'FF Grabber' } }; });
   if (config) await page.evaluate((c) => { window.__ffgrabTestConfig = c; }, config);
-  await page.addScriptTag({ path: SCRIPT });
+  if (viaEvaluate) await page.evaluate(fs.readFileSync(SCRIPT, 'utf8'));
+  else await page.addScriptTag({ path: SCRIPT });
 }
 
 export const panel = (page) => page.locator('#ff-grabber');

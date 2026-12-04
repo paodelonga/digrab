@@ -113,8 +113,8 @@
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
       cooldown: (s, n) => `O FuckingFast limitou as requisições. Aguardando ${s}s para continuar com ${n} parte${n === 1 ? '' : 's'} por vez.`,
       runDone: (ok, total) => `Links prontos: ${ok} de ${total}. `,
-      demoNote: 'Modo demonstração: nada é baixado e nenhum site é acessado. Os links são de exemplo.',
-      demoCaptcha: 'Verificação (demo): clique aqui',
+      demoBadge: 'Demo',
+      demoNote: 'Modo demonstração: links de exemplo, nenhuma página de parte é aberta e nada é baixado. O captcha é o widget real da Cloudflare com a chave de teste oficial.',
       framesHint: 'Se aparecer um Captcha aqui, clique nele.',
       perTime: (n) => `${n} parte${n === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
@@ -178,8 +178,8 @@
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
       cooldown: (s, n) => `FuckingFast is rate limiting. Waiting ${s}s, then continuing with ${n} part${n === 1 ? '' : 's'} at a time.`,
       runDone: (ok, total) => `Links ready: ${ok} of ${total}. `,
-      demoNote: 'Demo mode: nothing is downloaded and no site is contacted. The links are samples.',
-      demoCaptcha: 'Check (demo): click here',
+      demoBadge: 'Demo',
+      demoNote: 'Demo mode: sample links, no part page is opened and nothing is downloaded. The captcha is the real Cloudflare widget with its official test key.',
       framesHint: 'If a captcha shows up here, click it.',
       perTime: (n) => `${n} part${n === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
@@ -389,12 +389,13 @@
     .btn:active:not(:disabled), .pill:active { transform: scale(.99); }
     .dot { transition: background-color .3s var(--ease); }
     .frames iframe, .frames .demo-frame { transition: height .3s var(--ease), outline-color .3s var(--ease); }
+    .badge.demo { color: #c4b5fd; background: #2a2140; cursor: help; }
     details.recent[open] .hist { animation: ff-note .4s var(--ease) both; }
-    .demo-frame { width: 300px; height: 110px; flex: none; border: 1px solid #2c313a; border-radius: 6px; background: #fff;
-      color: #111; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; cursor: pointer; }
-    .demo-frame.att { outline: 2px solid #a855f7; height: 140px; }
-    .demo-frame i { width: 18px; height: 18px; border: 2px solid #9ca3af; border-radius: 4px; }
-    .demo-frame .demo-host { font: 700 15px system-ui, sans-serif; letter-spacing: .02em; color: #111; opacity: .8; }
+    /* Demo frames: same box as a real part frame, the part page drawn in an iframe,
+       and the Turnstile widget placed over it when the "captcha" moment comes. */
+    .demo-frame { position: relative; width: 300px; height: 110px; flex: none; border-radius: 6px; overflow: hidden; }
+    .frames .demo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid #2c313a; border-radius: 6px; background: #fff; }
+    .demo-frame.att { outline: 2px solid #a855f7; height: 300px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -406,7 +407,7 @@
     .hint { font-size: 11px; color: #9aa3b2; }
     .frames { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 114px; } /* keeps its height while frames come and go */
     .frames iframe { width: 300px; height: 110px; border: 1px solid #2c313a; border-radius: 6px; background: #fff; flex: none; }
-    .frames iframe.att { outline: 2px solid #a855f7; height: 220px; }
+    .frames iframe.att { outline: 2px solid #a855f7; height: 300px; } /* room for a full captcha */
     input[type=text], textarea, select { font: inherit; color: #e7e9ee; background: #0f1115; border: 1px solid #2c313a;
       border-radius: 8px; padding: 6px 8px; }
     textarea { width: 100%; min-height: 140px; resize: vertical; font: 12px/1.4 ui-monospace, monospace; }
@@ -457,8 +458,11 @@
 
   // Replace the content and style of a message box. No innerHTML anywhere.
   const setNote = (el, kind, ...content) => {
-    el.className = `note ${kind || ''}`;
+    const changed = el.dataset.kind !== (kind || '');
+    el.dataset.kind = kind || '';
     fill(el, ...content);
+    if (!changed) return; // same kind (e.g. a countdown tick): update the text, no animation
+    el.className = `note ${kind || ''}`;
     void el.offsetWidth; // restart the entrance animation
     el.classList.add('pop');
   };
@@ -777,39 +781,96 @@
     return `https://fuckingfast.co/demo${n}aaaaaa#Example_Game_--_fitgirl-repacks.site_--_.part${n}.rar`;
   });
 
+  // What a part frame shows in the real run: the top of the fuckingfast part page. Built with
+  // the DOM and element.style (CSSOM) instead of inline markup, because some hosts' CSP
+  // (paste.fitgirl-repacks.site: style-src 'self') drops inline style attributes.
+  function drawPartPage(iframe, file) {
+    const doc = iframe.contentDocument;
+    if (!doc?.body) return;
+    const el = (tag, css, text) => { const e = doc.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
+    const p = (css, ...kids) => { const e = el('p', `text-align:center;${css}`); e.append(...kids); return e; };
+    const link = (text, css = '') => el('a', `color:#00e;text-decoration:underline;${css}`, text);
+    doc.body.style.cssText = 'margin:8px;padding:6px;font-family:sans-serif;font-size:16px;color:#000;background:#fff';
+    const nav = p('margin:0 0 16px');
+    ['Index', 'Speed', 'Help', 'Privacy', 'Terms', 'Contact', 'Login'].forEach((l, i) => { if (i) nav.append(' | '); nav.append(link(l)); });
+    const slot = el('div', 'display:flex;justify-content:center;margin:0 0 16px');
+    slot.id = 'ts';
+    fill(doc.body,
+      el('div', '', ''),
+      nav, slot,
+      p('font-size:20px;margin:0 0 16px;word-break:break-all', file),
+      p('margin:0', link('DOWNLOAD', 'font-size:36px')));
+    doc.body.firstChild.append(
+      p('font-size:30px;line-height:36px;font-weight:700;margin:4px 0 0', 'FUCKINGFAST'),
+      p('margin:0 0 16px', 'Fucking fast file hosting service'));
+  }
+
+  // The captcha moment uses the real Cloudflare Turnstile widget, inside the part page like
+  // on the real site, with Cloudflare's official test sitekey that always asks for an
+  // interaction (developers.cloudflare.com/turnstile/troubleshooting/testing). If it cannot
+  // load (blocked, offline, CSP), the demo carries on without it.
+  const TS_TEST_SITEKEY = '3x00000000000000000000FF';
+  const TS_API = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  function renderTurnstileIn(iframe, onPass) {
+    return new Promise((resolve) => {
+      const doc = iframe.contentDocument;
+      const slot = doc?.getElementById('ts');
+      if (!slot) return resolve(false);
+      setTimeout(() => resolve(false), 6000); // never wait forever on a blocked or slow script
+      const go = () => {
+        try {
+          iframe.contentWindow.turnstile.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
+          resolve(true);
+        } catch { resolve(false); }
+      };
+      if (iframe.contentWindow.turnstile?.render) return go();
+      const tag = doc.createElement('script');
+      tag.src = TS_API;
+      tag.onload = () => (iframe.contentWindow.turnstile?.render ? go() : resolve(false));
+      tag.onerror = () => resolve(false);
+      doc.head.append(tag);
+    });
+  }
+
   function demoPart(link, { mount, onState }, seq) {
     const id = new URL(link).pathname.slice(1);
     const timers = [];
     let done = false;
     let resolveP;
     const promise = new Promise((r) => { resolveP = r; });
-    // Like the real run, every active part has a frame; the "check" one asks for a click.
-    const frame = h('div', { class: 'demo-frame' }, h('span', { class: 'demo-host' }, 'fuckingfast.co'));
+    const page = h('iframe', { title: fileNameOf(link), srcdoc: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
+    page.addEventListener('load', () => drawPartPage(page, fileNameOf(link)), { once: true });
+    const frame = h('div', { class: 'demo-frame' }, page);
     mount.append(frame);
     const at = (ms, fn) => timers.push(setTimeout(() => { if (!done) fn(); }, ms));
-    const finish = (res) => { if (done) return; done = true; timers.forEach(clearTimeout); frame.remove(); resolveP(res); };
+    const finish = (res) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      frame.remove();
+      resolveP(res);
+    };
     const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
     const jitter = 400 + ((seq * 337) % 700);
     onState(T.opening, 'run');
     if (seq === 6) { // one rate limit, to show the pause
       at(350, () => finish({ error: T.rateLimited, status: 429 }));
-    } else if (seq === 3) { // one part asks for a check
-      let clicked = false;
-      const solve = () => {
-        if (clicked) return;
-        clicked = true;
+    } else if (seq === 3) { // one part asks for a check, like a real Turnstile challenge
+      let passed = false;
+      const pass = () => {
+        if (passed) return;
+        passed = true;
         frame.classList.remove('att');
         onState(T.requesting, 'run');
         at(500, ready);
       };
       at(400, () => onState(T.checking, 'run'));
       at(1400, () => {
-        fill(frame, h('i'), T.demoCaptcha);
         frame.classList.add('att');
-        frame.addEventListener('click', solve);
         onState(T.stuck, 'att');
+        renderTurnstileIn(page, pass).then((shown) => { if (!shown) at(2000, pass); });
       });
-      at(3600, solve); // nobody clicked: carry on so the demo never hangs
+      at(12_000, pass); // nobody clicked: carry on so the demo never hangs
     } else {
       at(250, () => onState(T.checking, 'run'));
       at(250 + jitter, () => onState(T.requesting, 'run'));
@@ -829,6 +890,8 @@
     const stats = h('div', { class: 'stats' });
     const frames = h('div', { class: 'frames' });
     const framesBox = h('div', { class: 'framesbox' }, h('div', { class: 'inner' }, h('div', { class: 'hint' }, T.framesHint), frames));
+    const showFrames = (open) => { framesBox.classList.toggle('open', open); framesBox.inert = !open; framesBox.setAttribute('aria-hidden', String(!open)); };
+    showFrames(false);
     const list = h('div', { class: 'list' });
     const conc = h('select', { title: T.perTimeTitle, onchange: () => { S.conc = +conc.value; } },
       [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
@@ -976,11 +1039,11 @@
         const r = demo ? demoPart(job.link, { mount: frames, onState }, S.jobs.indexOf(job) + attempt * 100)
           : resolvePart(job.link, { mount: frames, onState });
         S.active.add(r);
-        framesBox.classList.add('open');
+        showFrames(true);
         const res = await r.promise;
         S.active.delete(r);
         // Close a moment later, so the next part starting right away doesn't make it blink.
-        if (!S.active.size) setTimeout(() => { if (!S.active.size) framesBox.classList.remove('open'); }, 400);
+        if (!S.active.size) setTimeout(() => { if (!S.active.size) showFrames(false); }, 400);
 
         if (res.title && !job.link.includes('#') && res.status !== 429) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
         if (res.url) {
@@ -1073,7 +1136,7 @@
 
     if (initialLinks.length) {
       setLinks(initialLinks);
-      if (demo) runView.prepend(h('div', { class: 'hint demo' }, T.demoNote));
+      if (demo) ui.badge.after(h('span', { class: 'badge demo', title: T.demoNote }, T.demoBadge));
       start();
     }
     else ui.body.append(inputView);

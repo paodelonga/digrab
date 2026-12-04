@@ -7,9 +7,13 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 ## [2.4.0] - 2026-12-04
 
 ### Added
-- Demo mode: add `#ffgrab-demo` to the address of a supported page to watch a full simulated run (sample links, a captcha moment, a rate-limit pause) without opening any part page. Demo runs are not saved in Recent and nothing is copied.
+- Demo mode: add `#ffgrab-demo` to the address of a supported page to watch a full simulated run with the real panel (sample links, a captcha moment, a rate-limit pause) without opening any part page. Frames show the part page as in a real run; on fuckingfast.co the captcha moment is Cloudflare's real Turnstile widget with its official test key. Demo runs are not saved in Recent and nothing is copied.
 - Motion, with one easing (`cubic-bezier(0.22, 1, 0.36, 1)`) everywhere: the panel slides in, notes fade in when they change, finished parts flash green, buttons react to hover and press, and the captcha area opens and closes smoothly instead of making the panel jump. `prefers-reduced-motion` turns all of it off.
 - `npm run demo-video` records the demo mode to a video, for checking motion or making README media.
+
+### Changed
+- A part that needs a captcha grows to 300 px so the whole widget fits.
+- The frames area is inert and hidden from assistive tech while closed.
 
 ## [2.3.1] - 2026-12-04
 
