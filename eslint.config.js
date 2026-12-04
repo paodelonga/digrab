@@ -22,6 +22,8 @@ export default [
       'one-var': ['error', 'never'],
       eqeqeq: ['error', 'always'],
       '@stylistic/max-statements-per-line': ['error', { max: 1 }],
+      // Every number except 0, 1 and -1 is a named constant with its unit.
+      'no-magic-numbers': ['error', { ignore: [-1, 0, 1], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
       '@stylistic/max-len': ['error', {
         code: 120, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true,
         ignorePattern: '^// @', // userscript header lines (an @icon data URI) cannot wrap

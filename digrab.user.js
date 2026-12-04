@@ -74,18 +74,68 @@
   // click storm or hundreds of frames.
   const TEST_CFG = window.__digrabTestConfig;
   const RANGE = {
-    concurrency: [1, 8], retries: [0, 3], maxClicks: [1, 20], rateRetries: [1, 20], siteChangedAfter: [1, 20],
-    clickEvery: [100, 600_000], secondClick: [50, 600_000],
+    concurrency: { min: 1, max: 8 },
+    retries: { min: 0, max: 3 },
+    maxClicks: { min: 1, max: 20 },
+    rateRetries: { min: 1, max: 20 },
+    siteChangedAfter: { min: 1, max: 20 },
+    clickEvery: { min: 100, max: 600_000 },
+    secondClick: { min: 50, max: 600_000 },
   };
+  const DEFAULT_TEST_RANGE = { min: 0, max: 3_600_000 }; // any other wait: up to an hour
   if (TEST_CFG && typeof TEST_CFG === 'object') {
     for (const [k, v] of Object.entries(TEST_CFG)) {
-      const [lo, hi] = RANGE[k] || [0, 3_600_000];
-      if (k in CFG && Number.isFinite(v) && v >= lo && v <= hi) {
+      const { min, max } = RANGE[k] ?? DEFAULT_TEST_RANGE;
+      if (k in CFG && Number.isFinite(v) && v >= min && v <= max) {
         CFG[k] = v;
       }
     }
   }
   const HASH_KEY = 'digrab=';
+
+  // ------------------------------------------------------------ named values
+  // Every other number the script uses, with its unit. CFG above holds the ones tests shorten.
+  const MS_PER_SECOND = 1_000;
+  const SECONDS_PER_MINUTE = 60;
+  const PERCENT = 100;
+  const HTTP_STATUS = Object.freeze({ FIRST_ERROR: 400, TOO_MANY_REQUESTS: 429 });
+  const TIMING = Object.freeze({
+    LABEL_RESET_MS: 1_500, // a button says "Copied" this long, then shows its label again
+    DOUBLE_CLICK_GUARD_MS: 1_500, // a second click on "Get direct links" this soon is ignored
+    SAVED_FILE_URL_LIFETIME_MS: 5_000, // the blob URL of a saved .txt is released after this
+    REOPEN_DOUBLE_CLICK_GRACE_MS: 600, // a double click right after opening does not minimize again
+    PASTE_DECRYPT_WAIT_MS: 20_000, // PrivateBin decrypts after load: wait this long for the links
+    FRAME_GROW_SETTLE_MS: 350, // the frame grows with a transition; center the captcha after it
+    REQUEST_RECHECK_MS: 2_000, // while a request is in flight, look again this much later
+    TURNSTILE_LOAD_TIMEOUT_MS: 6_000, // never wait forever on a blocked or slow script
+    COOLDOWN_TICK_MS: 1_000, // the pause countdown in the note
+    COOLDOWN_POLL_MS: 250, // how often a waiting part checks for a free slot
+    FRAMES_CLOSE_DELAY_MS: 400, // the next part starting right away should not make the frames blink
+  });
+  // The captcha widget sizes itself as it loads, so it is centered more than once.
+  const CAPTCHA_CENTER_DELAYS_MS = Object.freeze(Object.values({ atOnce: 0, early: 400, late: 1_200 }));
+  const LIMITS = Object.freeze({
+    FILE_NAME_LENGTH: 300,
+    SAVED_FILE_NAME_LENGTH: 80,
+    MIN_FILES_FOR_PREFIX: 2, // a common file-name prefix needs at least two files
+    MIN_PREFIX_LENGTH: 8, // shorter shared starts are coincidence, not a game name
+    RECENT_LINKS_PER_RUN: 2_000,
+    RECENT_GAME_NAME_LENGTH: 200,
+    PAGE_TEXT_SAMPLE_LENGTH: 300, // enough to tell a "File Not Found" page apart
+    ERROR_TEXT_LENGTH: 100,
+    NONCE_BYTES: 16,
+    NONCE_MAX_LENGTH: 64,
+    CLICKS_BEFORE_RETRY_LABEL: 2, // the first two clicks are the normal flow (ad, then the link)
+    MIN_CAPTCHA_HEIGHT_PX: 140, // a Turnstile widget is at least this tall while it loads
+    SEQUENCE_PER_ATTEMPT: 100, // demo: a retried part behaves like a different one
+  });
+  // eslint-disable-next-line no-magic-numbers -- this list is the named constant
+  const CONCURRENCY_CHOICES = Object.freeze([1, 2, 3, 4, 6, 8]);
+  const DOUBLE = 2; // a rate-limit pause doubles while limits keep coming
+  const HALVE = 2; // the number of parts at a time halves on each limit
+  const HEX_RADIX = 16;
+  const TWO_DIGITS = 2; // zero-padded seconds and part numbers
+  const EVENT_HANDLER_PREFIX = 'on'; // h() turns an "onclick" attribute into a listener
   // Part links: fuckingfast.co/<id>, optionally #<file name>. File names can hold ( ) [ ] ',
   // so those are allowed inside a link and only trimmed when they trail it unbalanced.
   const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"<>]+/gi;
@@ -285,17 +335,17 @@
     } catch {
       name = raw;
     }
-    return clean(name).slice(0, 300) || raw.slice(0, 300);
+    return clean(name).slice(0, LIMITS.FILE_NAME_LENGTH) || raw.slice(0, LIMITS.FILE_NAME_LENGTH);
   };
   // Safe for a saved file name on every OS, keeping letters of any script (é, ü, 日本).
-  const safeFileName = (s) => clean(s).replace(/[^\p{L}\p{N}._-]+/gu, '_').replace(/^[_.]+|_+$/g, '').slice(0, 80) || 'links';
+  const safeFileName = (s) => clean(s).replace(/[^\p{L}\p{N}._-]+/gu, '_').replace(/^[_.]+|_+$/g, '').slice(0, LIMITS.SAVED_FILE_NAME_LENGTH) || 'links';
 
   // Common prefix of the file names, so the list shows just "part01.rar".
   // Optional files (fg-optional-*.bin) don't share it, so the parts decide when present.
   const namePrefix = (all) => {
     const parts = all.filter((n) => /\.part\d+\.rar$/i.test(n));
-    const names = parts.length >= 2 ? parts : all;
-    if (names.length < 2) {
+    const names = parts.length >= LIMITS.MIN_FILES_FOR_PREFIX ? parts : all;
+    if (names.length < LIMITS.MIN_FILES_FOR_PREFIX) {
       return '';
     }
     let p = names[0];
@@ -305,15 +355,16 @@
       }
     }
     p = p.replace(/[^._\-\s]*$/, '');
-    return p.length >= 8 ? p : '';
+    return p.length >= LIMITS.MIN_PREFIX_LENGTH ? p : '';
   };
   const shortName = (name, prefix) => (prefix && name.startsWith(prefix) && name.slice(prefix.length)) || name;
   const gameName = (prefix) => prefix
     .replace(/fitgirl-repacks\.site/i, '').replace(/[_.]+/g, ' ').replace(/(\s*-+\s*)+$/, '').trim();
 
   const fmtTime = (ms) => {
-    const s = Math.max(0, Math.round(ms / 1000));
-    return s < 60 ? `${s}s` : `${Math.floor(s / 60)}min ${String(s % 60).padStart(2, '0')}s`;
+    const s = Math.max(0, Math.round(ms / MS_PER_SECOND));
+    return s < SECONDS_PER_MINUTE ? `${s}s`
+      : `${Math.floor(s / SECONDS_PER_MINUTE)}min ${String(s % SECONDS_PER_MINUTE).padStart(TWO_DIGITS, '0')}s`;
   };
 
   const waitFor = async (fn, timeout, every = 300) => {
@@ -386,7 +437,7 @@
     document.body.append(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setTimeout(() => URL.revokeObjectURL(a.href), TIMING.SAVED_FILE_URL_LIFETIME_MS);
   }
 
   // h('div', { class: 'x', onclick }, 'text', child)
@@ -401,7 +452,7 @@
       } else if (k === 'style') {
         el.style.cssText = v;
       } else if (k.startsWith('on')) {
-        el.addEventListener(k.slice(2), v);
+        el.addEventListener(k.slice(EVENT_HANDLER_PREFIX.length), v);
       } else if (k in el) {
         el[k] = v;
       } else {
@@ -676,7 +727,7 @@
           }
         },
         ondblclick: (e) => {
-          if (!e.target.closest('button') && Date.now() - openedAt > 600) {
+          if (!e.target.closest('button') && Date.now() - openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
             api.minimize();
           }
         },
@@ -717,12 +768,18 @@
     if (!e || typeof e !== 'object' || !Array.isArray(e.links)) {
       return null;
     }
-    const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l) && !/\s/.test(l) && clean(l) === l).slice(0, 2000);
+    const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l) && !/\s/.test(l) && clean(l) === l).slice(0, LIMITS.RECENT_LINKS_PER_RUN);
     if (!links.length) {
       return null;
     }
-    return { id: Number(e.id) || Date.now(), at: Number(e.at) || Date.now(), game: clean(e.game).slice(0, 200),
-      total: Math.max(links.length, Math.min(Number(e.total) || 0, 2000)), ok: links.length, links };
+    return {
+      id: Number(e.id) || Date.now(),
+      at: Number(e.at) || Date.now(),
+      game: clean(e.game).slice(0, LIMITS.RECENT_GAME_NAME_LENGTH),
+      total: Math.max(links.length, Math.min(Number(e.total) || 0, LIMITS.RECENT_LINKS_PER_RUN)),
+      ok: links.length,
+      links,
+    };
   };
 
   function recentView({ heading = true } = {}) {
@@ -740,7 +797,7 @@
             copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed;
             setTimeout(() => {
               copyBtn.textContent = T.copyShort;
-            }, 1500);
+            }, TIMING.LABEL_RESET_MS);
           },
         }, T.copyShort);
         const saveBtn = h('button', {
@@ -783,7 +840,7 @@
     const links = await waitFor(() => {
       const l = collect();
       return l.length ? l : null;
-    }, minimized ? 0 : 20_000);
+    }, minimized ? 0 : TIMING.PASTE_DECRYPT_WAIT_MS);
     if (!links) {
       if (minimized) {
         return ui.close();
@@ -906,11 +963,11 @@
       go.dataset.busy = '1';
       setTimeout(() => {
         delete go.dataset.busy;
-      }, 1500);
+      }, TIMING.LABEL_RESET_MS);
       const sel = items.filter((i) => i.checked).map((i) => i.link);
       const target = new URL(sel[0]);
       // The nonce lets the new tab ask this page "did you send me?" before it starts on its own.
-      const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const nonce = [...crypto.getRandomValues(new Uint8Array(LIMITS.NONCE_BYTES))].map((x) => x.toString(HEX_RADIX).padStart(TWO_DIGITS, '0')).join('');
       sent.add(nonce);
       target.hash = HASH_KEY + encodeURIComponent(JSON.stringify({ links: sel, nonce }));
 
@@ -939,7 +996,7 @@
         copyList.textContent = ok ? T.copied : T.copyFailed;
         setTimeout(() => {
           copyList.textContent = T.copyList;
-        }, 1500);
+        }, TIMING.LABEL_RESET_MS);
       },
     }, T.copyList);
 
@@ -1040,7 +1097,7 @@
       }
       box.classList.add('att');
       box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      setTimeout(() => centerCaptcha(frame), 350); // after the frame has grown
+      setTimeout(() => centerCaptcha(frame), TIMING.FRAME_GROW_SETTLE_MS);
       limit(CFG.attentionTimeout);
       onState(text, 'att');
     };
@@ -1055,7 +1112,7 @@
     // Waiting on the server is not "stuck": check again later instead of asking for a click.
     const watch = (ms) => {
       clearTimeout(attn);
-      attn = setTimeout(() => (inFlight ? watch(2_000) : needsYou(T.stuck)), ms);
+      attn = setTimeout(() => (inFlight ? watch(TIMING.REQUEST_RECHECK_MS) : needsYou(T.stuck)), ms);
     };
     limit(CFG.timeout);
     watch(CFG.attentionAfter);
@@ -1150,7 +1207,7 @@
 
       const btn = doc.querySelector('[hx-post$="/go"], a.link-button');
       if (!btn) {
-        const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 300);
+        const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, LIMITS.PAGE_TEXT_SAMPLE_LENGTH);
         // A rate-limited request returns a short "rate limited" text page with HTTP 429.
         if (/rate.?limit|too many requests/i.test(txt + ' ' + doc.title)) {
           return finish({ error: T.rateLimited, status: 429 });
@@ -1176,13 +1233,13 @@
           e.preventDefault();
           return;
         }
-        if (xhr.status >= 400) {
+        if (xhr.status >= HTTP_STATUS.FIRST_ERROR) {
           e.preventDefault();
-          const msg = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, 100);
+          const msg = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, LIMITS.ERROR_TEXT_LENGTH);
           // Retry-After is either seconds or an HTTP date.
           const ra = xhr.getResponseHeader('Retry-After');
-          const raMs = ra ? (/^\d+$/.test(ra.trim()) ? +ra * 1000 : Date.parse(ra) - Date.now()) : NaN;
-          finish({ error: xhr.status === 429 ? T.rateLimited : `HTTP ${xhr.status}${msg ? ` (${msg})` : ''}`, status: xhr.status,
+          const raMs = ra ? (/^\d+$/.test(ra.trim()) ? +ra * MS_PER_SECOND : Date.parse(ra) - Date.now()) : NaN;
+          finish({ error: xhr.status === HTTP_STATUS.TOO_MANY_REQUESTS ? T.rateLimited : `HTTP ${xhr.status}${msg ? ` (${msg})` : ''}`, status: xhr.status,
             retryAfter: raMs > 0 ? Math.min(raMs, CFG.retryAfterMax) : 0 });
         }
       }, true);
@@ -1203,7 +1260,8 @@
         if (++clicks > CFG.maxClicks) {
           return clearInterval(clicker);
         }
-        onState(clicks <= 2 ? T.checking : T.retrying(clicks - 2, CFG.maxClicks - 2), 'run');
+        const retryClicks = clicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
+        onState(retryClicks <= 0 ? T.checking : T.retrying(retryClicks, CFG.maxClicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL), 'run');
         btn.click();
       };
       clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
@@ -1227,15 +1285,33 @@
       }
       const box = el.getBoundingClientRect();
       const se = doc.scrollingElement || doc.documentElement;
-      se.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - Math.max(box.height, 140)) / 2);
+      const widgetHeight = Math.max(box.height, LIMITS.MIN_CAPTCHA_HEIGHT_PX);
+      se.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - widgetHeight) / HALVE);
     } catch {}
   }
 
   // ================================================================== demo
   // digrab demo: the real panel with a simulated run (no network, sample links).
   // Open any supported page with #digrab-demo, or paste the script on a page with that hash.
+  // Times of the simulated run, in ms from the start of each part.
+  const DEMO_TIMING = Object.freeze({
+    CHECKING_AT_MS: 250, // the part page shows "checking"
+    REQUESTING_AT_MS: 250, // then asks for the link (plus jitter)
+    READY_AT_MS: 550, // and gets it (plus jitter)
+    JITTER_BASE_MS: 400,
+    JITTER_SPREAD_MS: 700, // parts finish at different times, as on the real site
+    JITTER_STEP_MS: 337, // a step that spreads consecutive parts across the range
+    RATE_LIMITED_AT_MS: 350,
+    CAPTCHA_CHECKING_AT_MS: 400,
+    CAPTCHA_SHOWN_AT_MS: 1_400,
+    CAPTCHA_FALLBACK_PASS_MS: 2_000, // the widget could not load: carry on by itself
+    CAPTCHA_GIVE_UP_MS: 12_000, // nobody clicked: carry on so the demo never hangs
+    READY_AFTER_PASS_MS: 500,
+  });
+  const DEMO_RATE_LIMITED_PART = 6; // one rate limit, to show the pause
+  const DEMO_CAPTCHA_PART = 3; // one part asks for a check, like a real Turnstile challenge
   const DEMO_LINKS = Array.from({ length: 12 }, (_, i) => {
-    const n = String(i + 1).padStart(2, '0');
+    const n = String(i + 1).padStart(TWO_DIGITS, '0');
     return `https://fuckingfast.co/demo${n}aaaaaa#Example_Game_--_fitgirl-repacks.site_--_.part${n}.rar`;
   });
 
@@ -1294,12 +1370,11 @@
       if (!slot) {
         return resolve(false);
       }
-      setTimeout(() => resolve(false), 6000); // never wait forever on a blocked or slow script
+      setTimeout(() => resolve(false), TIMING.TURNSTILE_LOAD_TIMEOUT_MS);
       const go = () => {
         try {
           iframe.contentWindow.turnstile.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
-          // The widget sizes itself as it loads.
-          [0, 400, 1200].forEach((ms) => setTimeout(() => centerCaptcha(iframe), ms));
+          CAPTCHA_CENTER_DELAYS_MS.forEach((ms) => setTimeout(() => centerCaptcha(iframe), ms));
           resolve(true);
         } catch {
           resolve(false);
@@ -1344,11 +1419,11 @@
       resolveP(res);
     };
     const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
-    const jitter = 400 + ((seq * 337) % 700);
+    const jitter = DEMO_TIMING.JITTER_BASE_MS + ((seq * DEMO_TIMING.JITTER_STEP_MS) % DEMO_TIMING.JITTER_SPREAD_MS);
     onState(T.opening, 'run');
-    if (seq === 6) { // one rate limit, to show the pause
-      at(350, () => finish({ error: T.rateLimited, status: 429 }));
-    } else if (seq === 3) { // one part asks for a check, like a real Turnstile challenge
+    if (seq === DEMO_RATE_LIMITED_PART) {
+      at(DEMO_TIMING.RATE_LIMITED_AT_MS, () => finish({ error: T.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS }));
+    } else if (seq === DEMO_CAPTCHA_PART) {
       let passed = false;
       const pass = () => {
         if (passed) {
@@ -1357,23 +1432,23 @@
         passed = true;
         frame.classList.remove('att');
         onState(T.requesting, 'run');
-        at(500, ready);
+        at(DEMO_TIMING.READY_AFTER_PASS_MS, ready);
       };
-      at(400, () => onState(T.checking, 'run'));
-      at(1400, () => {
+      at(DEMO_TIMING.CAPTCHA_CHECKING_AT_MS, () => onState(T.checking, 'run'));
+      at(DEMO_TIMING.CAPTCHA_SHOWN_AT_MS, () => {
         frame.classList.add('att');
         onState(T.stuck, 'att');
         renderTurnstileIn(page, pass).then((shown) => {
           if (!shown) {
-            at(2000, pass);
+            at(DEMO_TIMING.CAPTCHA_FALLBACK_PASS_MS, pass);
           }
         });
       });
-      at(12_000, pass); // nobody clicked: carry on so the demo never hangs
+      at(DEMO_TIMING.CAPTCHA_GIVE_UP_MS, pass);
     } else {
-      at(250, () => onState(T.checking, 'run'));
-      at(250 + jitter, () => onState(T.requesting, 'run'));
-      at(550 + jitter, ready);
+      at(DEMO_TIMING.CHECKING_AT_MS, () => onState(T.checking, 'run'));
+      at(DEMO_TIMING.REQUESTING_AT_MS + jitter, () => onState(T.requesting, 'run'));
+      at(DEMO_TIMING.READY_AT_MS + jitter, ready);
     }
     return { promise, cancel: () => finish({ error: T.stopped, cancelled: true }) };
   }
@@ -1405,12 +1480,12 @@
     const conc = h('select', { title: T.perTimeTitle, 'aria-label': T.perTimeTitle, onchange: () => {
       S.conc = +conc.value;
     } },
-    [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
+    CONCURRENCY_CHOICES.map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
     const btnStart = h('button', { class: 'btn primary', onclick: () => (S.running ? stop() : start()) }, T.start);
     const btnRetry = h('button', { class: 'btn', hidden: true, onclick: () => start(true) });
     const btnCopy = h('button', { class: 'btn', disabled: true, onclick: async () => {
       btnCopy.textContent = (await copyText(okUrls().join('\n'))) ? T.copied : T.copyFailed;
-      setTimeout(refresh, 1500); // back to the current count, which may have grown meanwhile
+      setTimeout(refresh, TIMING.LABEL_RESET_MS); // back to the current count, which may have grown meanwhile
     } });
     const btnSave = h('button', { class: 'btn', disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, T.save);
     // Two fixed rows: controls, then what to do with the links. The selector is always
@@ -1508,7 +1583,7 @@
       const ok = S.jobs.filter((j) => j.status === 'ok').length;
       const fail = S.jobs.filter((j) => j.status === 'fail').length;
       const left = total - ok - fail;
-      const pct = total ? Math.round(((ok + fail) / total) * 100) : 0;
+      const pct = total ? Math.round(((ok + fail) / total) * PERCENT) : 0;
       bar.style.width = `${pct}%`;
       progress.setAttribute('aria-valuenow', String(pct));
       progress.classList.toggle('warn', !!fail && !left); // finished with failures
@@ -1543,7 +1618,7 @@
       if (!S.running || S.stopReq) {
         return;
       }
-      const left = Math.ceil((S.cooldownUntil - Date.now()) / 1000);
+      const left = Math.ceil((S.cooldownUntil - Date.now()) / MS_PER_SECOND);
       if (left > 0) {
         setNote(note, 'warn', T.cooldown(left, S.conc));
       } else if (document.hidden) {
@@ -1569,20 +1644,20 @@
         refresh(); // the time left includes the pause
       };
       tick();
-      cooldownTimer = setInterval(tick, 1000);
+      cooldownTimer = setInterval(tick, TIMING.COOLDOWN_TICK_MS);
     }
     function coolDown(retryAfter = 0) {
       const now = Date.now();
       if (now < S.cooldownUntil) {
         return;
       } // another part already started this cooldown
-      S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
+      S.backoff = Math.min(S.backoff ? S.backoff * DOUBLE : CFG.backoff429, CFG.backoffMax);
       S.cooldownUntil = now + Math.max(S.backoff, retryAfter);
       if (!S.active.size) {
         showFrames(false);
       } // nothing will run during the pause
       if (S.conc > 1) {
-        S.conc = Math.max(1, Math.floor(S.conc / 2));
+        S.conc = Math.max(1, Math.floor(S.conc / HALVE));
         conc.value = String(S.conc);
       }
       cooldownTicker();
@@ -1593,10 +1668,10 @@
       while (!S.stopReq) {
         const wait = S.cooldownUntil - Date.now();
         if (wait > 0) {
-          setJob(job, 'pending', T.wait429(Math.ceil(wait / 1000)));
-          await sleep(Math.min(wait, 1000));
+          setJob(job, 'pending', T.wait429(Math.ceil(wait / MS_PER_SECOND)));
+          await sleep(Math.min(wait, TIMING.COOLDOWN_TICK_MS));
         } else if (S.active.size >= S.conc) {
-          await sleep(250);
+          await sleep(TIMING.COOLDOWN_POLL_MS);
         } else {
           return true;
         }
@@ -1614,7 +1689,8 @@
         }
         const t0 = performance.now();
         const onState = (txt, kind) => setJob(job, kind, txt);
-        const r = demo ? demoPart(job.link, { mount: frames, onState }, S.jobs.indexOf(job) + attempt * 100)
+        const demoSequence = S.jobs.indexOf(job) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
+        const r = demo ? demoPart(job.link, { mount: frames, onState }, demoSequence)
           : resolvePart(job.link, { mount: frames, onState });
         S.active.add(r);
         showFrames(true);
@@ -1630,7 +1706,7 @@
               if (!S.active.size) {
                 showFrames(false);
               }
-            }, 400);
+            }, TIMING.FRAMES_CLOSE_DELAY_MS);
           }
         }
 
@@ -1654,7 +1730,7 @@
           setJob(job, 'pending', T.stopped);
           break;
         }
-        if (res.status === 429 && !S.stopReq && ++limited < CFG.rateRetries) {
+        if (res.status === HTTP_STATUS.TOO_MANY_REQUESTS && !S.stopReq && ++limited < CFG.rateRetries) {
           coolDown(res.retryAfter);
           continue;
         }
@@ -1864,7 +1940,7 @@
       hadList = true;
       try {
         const data = JSON.parse(decodeURIComponent(location.hash.slice(HASH_KEY.length + 1)));
-        nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, 64) : '';
+        nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, LIMITS.NONCE_MAX_LENGTH) : '';
         // Only fuckingfast part pages (parseLinks), and a sane number of them, whoever made the link.
         const all = parseLinks(Array.isArray(data) ? data : data?.links);
         if (all.length > MAX_PARTS) {
