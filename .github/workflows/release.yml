@@ -18,6 +18,11 @@ concurrency:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+    # What the CI job asks for (it reads checks to skip commits already verified on main;
+    # on a tag it always runs everything). A called workflow gets no more than this.
+    permissions:
+      contents: read
+      checks: read
 
   release:
     name: Publish release

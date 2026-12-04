@@ -15,7 +15,7 @@ npx playwright install chromium firefox
 npm run verify
 ```
 
-That runs three things, the same ones CI runs on every pull request and every push to `main`:
+That runs the same checks CI runs (plus `npm run test:unit`, the unit tests of the scripts):
 
 - `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `T.key` the code uses exists).
 - `npm run lint`: ESLint.
@@ -31,6 +31,14 @@ A test for a fix should fail without the fix. `FFGRAB_SCRIPT` runs the tests aga
 git show v2.4.0:ff-grabber.user.js > /tmp/old.user.js
 FFGRAB_SCRIPT=/tmp/old.user.js npx playwright test tests/review.spec.mjs --project=chromium --retries=0
 ```
+
+CI (`.github/workflows/ci.yml`) is one job, *Checks and tests*, that only runs what a commit needs (`scripts/ci-changes.mjs` decides):
+
+- **docs**: every changed file is Markdown, `docs/`, `assets/`, `LICENSE` or an issue/PR template, so the checks, lint and unit tests run and the browser tests don't. Any other file, or one nobody listed, runs everything.
+- **full**: the checks, then the browser tests in Chromium and Firefox. Tags (releases), the weekly Monday run, manual runs and anything the script can't tell run full.
+- **verified**: a push to `main` of a commit that already passed *Checks and tests* (the merge commit CI checked on the pull request) runs nothing again.
+
+The cheap checks run first, so a lint error stops the job before the browsers are installed. A new push to a pull request cancels the run it replaces.
 
 Interface text lives in `STRINGS` in the script. Add every new string to both `en` and `pt`.
 
