@@ -36,7 +36,7 @@ FF Grabber gets the direct download links (`dl.fuckingfast.co/dl/...`) for every
 It runs in your own browser, as a userscript or pasted into the console. No Python, Selenium or driver.
 
 <p align="center">
-  <img src="assets/paste-panel.en.png" alt="FF Grabber panel on a FitGirl paste, listing 76 parts with checkboxes" width="420">
+  <img src="assets/demo.gif" alt="FF Grabber demo: pick parts on the paste, the fuckingfast tab resolves them and the links get copied" width="100%">
 </p>
 
 ## Install
@@ -50,6 +50,10 @@ It runs in your own browser, as a userscript or pasted into the console. No Pyth
 > On Chrome and other Chromium browsers, Tampermonkey only runs scripts with **Allow User Scripts** turned on. Right-click the Tampermonkey icon, choose *Manage extension* and turn it on. On older Chrome versions, turn on *Developer mode* in `chrome://extensions` instead.
 
 Updates come through the same link.
+
+<p align="center">
+  <img src="assets/install.gif" alt="Installing FF Grabber: open the raw link and click Install in Tampermonkey" width="80%">
+</p>
 
 ### Console (no extension)
 
@@ -86,6 +90,18 @@ Each part loads in a small frame inside the panel. If a part takes more than 15 
 | Save .txt | Saves the links. Failed parts go at the end as `#` comments. |
 
 Clicking a finished part copies its link.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="assets/paste-panel.en.png" alt="Picking parts on the paste"><br><sub>Picking parts on the paste</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolving, 2 at a time"><br><sub>Resolving, 2 at a time</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Done, ready to copy"><br><sub>Done, ready to copy</sub></td>
+  </tr>
+</table>
+
+<sub>Recorded on Firefox with Tampermonkey: 9 parts resolved in about 9 seconds.</sub>
 
 ## What you get
 

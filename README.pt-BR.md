@@ -36,7 +36,7 @@ O FF Grabber pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de t
 Roda no seu próprio navegador, como userscript ou colado no console. Sem Python, Selenium ou driver.
 
 <p align="center">
-  <img src="assets/paste-panel.pt-BR.png" alt="Painel do FF Grabber numa paste da FitGirl, com 76 parts e caixas de seleção" width="420">
+  <img src="assets/demo.gif" alt="Demo do FF Grabber: escolher as parts na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
 </p>
 
 ## Instalação
@@ -50,6 +50,10 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 > No Chrome e nos outros navegadores Chromium, o Tampermonkey só roda scripts com a opção **Permitir scripts de usuário** (*Allow User Scripts*) ligada. Clique com o botão direito no ícone do Tampermonkey, *Gerenciar extensão*, e ative a opção. Em versões mais antigas do Chrome, ative o *Modo do desenvolvedor* em `chrome://extensions`.
 
 As atualizações chegam pelo mesmo link.
+
+<p align="center">
+  <img src="assets/install.gif" alt="Instalando o FF Grabber: abrir o link raw e clicar em Instalar no Tampermonkey" width="80%">
+</p>
 
 ### Console (sem extensão)
 
@@ -86,6 +90,18 @@ Cada part carrega num quadrinho dentro do painel. Se uma part passa de 15 segund
 | Salvar .txt | Salva os links. As falhas vão no fim como comentários `#`. |
 
 Clicar numa part pronta copia o link dela.
+
+## Capturas de tela
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="assets/paste-panel.pt-BR.png" alt="Escolhendo as parts na paste"><br><sub>Escolhendo as parts na paste</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
+  </tr>
+</table>
+
+<sub>Gravado no Firefox com Tampermonkey: 9 parts resolvidas em uns 9 segundos. A interface aparece em inglês porque o navegador estava em inglês.</sub>
 
 ## O que você recebe
 

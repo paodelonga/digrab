@@ -2,7 +2,7 @@
 // @name              FF Grabber
 // @name:pt-BR        FF Grabber
 // @namespace         https://github.com/paodelonga/ff-grabber
-// @version           2.1.0
+// @version           2.1.1
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed in a FitGirl paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das parts listadas numa paste da FitGirl.
 // @author            paodelonga
@@ -658,11 +658,13 @@
       bar.style.width = `${total ? ((ok + fail) / total) * 100 : 0}%`;
       bar.style.background = fail && !left ? '#f59e0b' : '#22c55e';
       const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length : 0;
-      stats.replaceChildren(
+      // replaceChildren turns null into the text "null", so filter the optional ETA out
+      stats.replaceChildren(...[
         h('span', {}, h('b', {}, ok), ` ${T.statOk}`),
         h('span', {}, h('b', {}, fail), ` ${T.statFail}`),
         h('span', {}, h('b', {}, left), ` ${T.statLeft}`),
-        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc)), ` ${T.statEta}`) : null);
+        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc)), ` ${T.statEta}`) : null,
+      ].filter(Boolean));
       ui.badge.textContent = `${ok}/${total}`;
       document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
 
