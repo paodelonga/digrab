@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report security problems privately, through [Report a vulnerability](https://github.com/paodelonga/ff-grabber/security/advisories/new) on this repository, not in a public issue. Say what is affected, how to reproduce it and what an attacker could do. You get an answer within a few days.
+Please report security problems privately, through [Report a vulnerability](https://github.com/paodelonga/digrab/security/advisories/new) on this repository, not in a public issue. Say what is affected, how to reproduce it and what an attacker could do. You get an answer within a few days.
 
 ## Supported versions
 

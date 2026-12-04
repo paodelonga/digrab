@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="FF Grabber" width="100%">
+  <img src="assets/banner.svg" alt="Digrab" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/ff-grabber/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/paodelonga/ff-grabber?style=flat-square&label=vers%C3%A3o&color=22c55e"></a>
-  <a href="https://github.com/paodelonga/ff-grabber/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/ff-grabber/ci.yml?branch=main&style=flat-square&label=CI"></a>
-  <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/paodelonga/ff-grabber?style=flat-square&label=licen%C3%A7a&color=blue"></a>
-  <img alt="Tamanho do script" src="https://img.shields.io/github/size/paodelonga/ff-grabber/ff-grabber.user.js?style=flat-square&label=tamanho">
-  <a href="https://github.com/paodelonga/ff-grabber/commits/main"><img alt="Último commit" src="https://img.shields.io/github/last-commit/paodelonga/ff-grabber?style=flat-square&label=%C3%BAltimo%20commit"></a>
+  <a href="https://github.com/paodelonga/digrab/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/paodelonga/digrab?style=flat-square&label=vers%C3%A3o&color=22c55e"></a>
+  <a href="https://github.com/paodelonga/digrab/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/digrab/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/paodelonga/digrab?style=flat-square&label=licen%C3%A7a&color=blue"></a>
+  <img alt="Tamanho do script" src="https://img.shields.io/github/size/paodelonga/digrab/digrab.user.js?style=flat-square&label=tamanho">
+  <a href="https://github.com/paodelonga/digrab/commits/main"><img alt="Último commit" src="https://img.shields.io/github/last-commit/paodelonga/digrab?style=flat-square&label=%C3%BAltimo%20commit"></a>
   <br>
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-suportado-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox-suportado-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
@@ -32,12 +32,12 @@
 
 ---
 
-O FF Grabber pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas as partes da página de um jogo ou da paste da FitGirl. No fim você tem uma lista pronta para o gerenciador de downloads, em vez de 70 abas e 140 cliques.
+O Digrab pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas as partes da página de um jogo ou da paste da FitGirl. No fim você tem uma lista pronta para o gerenciador de downloads, em vez de 70 abas e 140 cliques.
 
 Roda no seu próprio navegador, como userscript ou colado no console. Sem Python, Selenium ou driver.
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Demo do FF Grabber: escolher as partes na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
+  <img src="assets/demo.gif" alt="Demo do Digrab: escolher as partes na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
 </p>
 
 ## Instalação
@@ -45,7 +45,7 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 ### Userscript (recomendado)
 
 1. Instale um gerenciador de userscripts: [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Brave, Opera, Firefox) ou [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Edge, Firefox).
-2. Abra o **[ff-grabber.user.js](https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js)** (ou clique no badge *instalar userscript* acima). O gerenciador mostra a tela de instalação. Clique em *Instalar*.
+2. Abra o **[digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js)** (ou clique no badge *instalar userscript* acima). O gerenciador mostra a tela de instalação. Clique em *Instalar*.
 
 > [!IMPORTANT]
 > No Chrome e nos outros navegadores Chromium, o Tampermonkey e o Violentmonkey só rodam scripts com a opção **Permitir scripts de usuário** (*Allow User Scripts*) ligada. Clique com o botão direito no ícone da extensão, *Gerenciar extensão*, e ative a opção. Em versões mais antigas do Chrome, ative o *Modo do desenvolvedor* em `chrome://extensions`.
@@ -53,12 +53,12 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 As atualizações chegam pelo mesmo link.
 
 <p align="center">
-  <img src="assets/install.gif" alt="Instalando o FF Grabber: abrir o link de instalação e clicar em Instalar no Tampermonkey" width="80%">
+  <img src="assets/install.gif" alt="Instalando o Digrab: abrir o link de instalação e clicar em Instalar no Tampermonkey" width="80%">
 </p>
 
 ### Console (sem extensão)
 
-1. Baixe o [ff-grabber.user.js](https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js) da última release, abra num editor de texto, selecione tudo e copie.
+1. Baixe o [digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js) da última release, abra num editor de texto, selecione tudo e copie.
 2. Na página do jogo da FitGirl (ou na paste dele), aperte <kbd>F12</kbd>, abra a aba **Console**, cole e aperte <kbd>Enter</kbd>.
 
 > [!NOTE]
@@ -69,16 +69,16 @@ As atualizações chegam pelo mesmo link.
 1. Abra a página do jogo no site da FitGirl. Com o userscript, o painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
 2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre a lista para marcar ou desmarcar várias de uma vez, ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
-   - Userscript: ela começa sozinha (a aba da FitGirl confirma a lista que mandou). Se o navegador bloquear a aba nova, use o link *Abra ela aqui*; essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#ffgrab=` que não veio da sua aba da FitGirl.
+   - Userscript: ela começa sozinha (a aba da FitGirl confirma a lista que mandou). Se o navegador bloquear a aba nova, use o link *Abra ela aqui*; essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#digrab=` que não veio da sua aba da FitGirl.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar como .txt** grava num arquivo.
 
-Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#ffgrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#ffgrab-demo` (se a página já estava aberta, recarregue), e o FF Grabber faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma pausa por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
+Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#digrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#digrab-demo` (se a página já estava aberta, recarregue), e o Digrab faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma pausa por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
 
-Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *FF Grabber* no canto, ou pelo console) e colar uma lista de links na mão.
+Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *Digrab* no canto, ou pelo console) e colar uma lista de links na mão.
 
-As últimas 15 execuções ficam em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Aparecem no painel do fuckingfast aberto sem lista (botão *FF Grabber*) e, nas execuções iniciadas por uma página da FitGirl, também no fim do painel dessa página (a aba do fuckingfast manda o resultado de volta quando termina). Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
+As últimas 15 execuções ficam em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Aparecem no painel do fuckingfast aberto sem lista (botão *Digrab*) e, nas execuções iniciadas por uma página da FitGirl, também no fim do painel dessa página (a aba do fuckingfast manda o resultado de volta quando termina). Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
 
 ### Se um quadro ficar roxo
 
@@ -127,12 +127,12 @@ https://dl.fuckingfast.co/dl/Wc7nE2yB...
 
 A página de cada parte no fuckingfast tem um botão DOWNLOAD que manda `POST /f/<id>/go` pelo htmx, com um token do Cloudflare Turnstile. O servidor responde com um cabeçalho `HX-Redirect` apontando para o arquivo.
 
-O FF Grabber abre a página de cada parte num iframe dentro da própria aba do fuckingfast. A página faz o fluxo dela no seu navegador, Turnstile incluído. O script clica em DOWNLOAD, lê o link do `HX-Redirect` e cancela o redirecionamento, então nenhum download começa. O site abre propaganda no primeiro clique, por isso o script clica duas vezes e bloqueia a janela da propaganda.
+O Digrab abre a página de cada parte num iframe dentro da própria aba do fuckingfast. A página faz o fluxo dela no seu navegador, Turnstile incluído. O script clica em DOWNLOAD, lê o link do `HX-Redirect` e cancela o redirecionamento, então nenhum download começa. O site abre propaganda no primeiro clique, por isso o script clica duas vezes e bloqueia a janela da propaganda.
 
 ```mermaid
 sequenceDiagram
     participant P as Página do jogo ou paste
-    participant G as FF Grabber
+    participant G as Digrab
     participant F as Parte no fuckingfast (iframe)
     participant S as Servidor do fuckingfast
     P->>G: lista de partes do FuckingFast
@@ -178,7 +178,7 @@ O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes
 <details>
 <summary><b>A execução parou: "várias partes seguidas mostraram uma página diferente do esperado"</b></summary>
 
-Três partes seguidas abriram uma página sem o botão DOWNLOAD, então o FF Grabber parou em vez de falhar a lista inteira. Abra uma dessas partes no navegador: se o site estiver fora do ar ou mudou, espere ou veja as issues do projeto; se estiver normal, clique em *Continuar*.
+Três partes seguidas abriram uma página sem o botão DOWNLOAD, então o Digrab parou em vez de falhar a lista inteira. Abra uma dessas partes no navegador: se o site estiver fora do ar ou mudou, espere ou veja as issues do projeto; se estiver normal, clique em *Continuar*.
 </details>
 
 <details>

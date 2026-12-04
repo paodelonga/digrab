@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber.user.js`.
+All notable changes to Digrab (named FF Grabber before 3.0.0). Versions follow the `@version` in `digrab.user.js`.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A clear message when a link carries a list in which nothing is a fuckingfast part page, and when a list is cut at 500 parts.
 
 ### Changed
-- Install and updates now come from the script attached to the latest release instead of the `main` branch, so a change reaches you only once it is released. Installed copies switch over by themselves with this update.
+- **The project is now Digrab.** The script is `digrab.user.js`, the repository is `paodelonga/digrab`, and every name inside changed with it: the address keys (`#digrab=` for a list, `#digrab-demo` for the demo), the storage of Recent, the messages between tabs and the panel. Nothing carries over from FF Grabber: install Digrab, then remove FF Grabber from your userscript manager (both would run on the same pages), and Recent starts empty.
+- Install and updates now come from the script attached to the latest release instead of the `main` branch, so a change reaches you only once it is released. FF Grabber installs do not update to Digrab by themselves: install it again from the link in the README.
 - Part frames show the top of the part page scaled down like a thumbnail, instead of a cut-off slice with scrollbars, and they wrap instead of scrolling sideways. A part that needs you is shown at real size across the whole row, with the Turnstile widget scrolled to the middle (demo included).
 - The rate-limit pause follows the server's `Retry-After` when it sends one (up to 15 minutes). A part counts as failed after being limited 8 times, as documented (it was 9).
 - The automatic retry at the end skips removed files.
@@ -34,7 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 - A crafted file name in a link can no longer add lines to the saved `.txt`, and failed-part comments no longer contain links, so download managers cannot pick anything up from them.
-- A list passed in the address (`#ffgrab=`) only accepts fuckingfast part pages, up to 500 of them. It starts by itself only when the FitGirl tab that opened it confirms it sent that list; otherwise the panel shows the list and waits for **Start**.
+- A list passed in the address (`#digrab=`) only accepts fuckingfast part pages, up to 500 of them. It starts by itself only when the FitGirl tab that opened it confirms it sent that list; otherwise the panel shows the list and waits for **Start**.
 - Recent entries are checked when read, not only when saved.
 
 ## [2.4.0] - 2026-12-04
@@ -102,10 +103,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.4.0...HEAD
-[2.4.0]: https://github.com/paodelonga/ff-grabber/compare/v2.3.1...v2.4.0
-[2.3.1]: https://github.com/paodelonga/ff-grabber/compare/v2.3.0...v2.3.1
-[2.3.0]: https://github.com/paodelonga/ff-grabber/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/paodelonga/ff-grabber/compare/v2.1.1...v2.2.0
-[2.1.1]: https://github.com/paodelonga/ff-grabber/compare/v2.1.0...v2.1.1
-[2.1.0]: https://github.com/paodelonga/ff-grabber/releases/tag/v2.1.0
+[Unreleased]: https://github.com/paodelonga/digrab/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/paodelonga/digrab/compare/v2.3.1...v2.4.0
+[2.3.1]: https://github.com/paodelonga/digrab/compare/v2.3.0...v2.3.1
+[2.3.0]: https://github.com/paodelonga/digrab/compare/v2.2.0...v2.3.0
+[2.2.0]: https://github.com/paodelonga/digrab/compare/v2.1.1...v2.2.0
+[2.1.1]: https://github.com/paodelonga/digrab/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/paodelonga/digrab/releases/tag/v2.1.0

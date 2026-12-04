@@ -1,6 +1,6 @@
 # Contributing
 
-The script is a single file, `ff-grabber.user.js`, with no runtime dependencies. Node is only needed for the checks and tests.
+The script is a single file, `digrab.user.js`, with no runtime dependencies. Node is only needed for the checks and tests.
 
 ## Setup
 
@@ -17,20 +17,22 @@ npm run verify
 
 That runs the same checks CI runs (plus `npm run test:unit`, the unit tests of the scripts):
 
-- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `T.key` the code uses exists).
+- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `T.key` the code uses exists), and that no file uses the project's old name (the changelog, `tests/legacy-names.mjs` and `assets/` excepted).
 - `npm run lint`: ESLint.
 - `npm test`: Playwright in Chromium and Firefox. The FitGirl paste, a game page and fuckingfast part pages are served from local fixtures (`tests/fixtures.mjs`), so the tests never reach the real sites or Cloudflare. The part pages copy the real flow: the first click opens an ad, the second answers with `HX-Redirect`.
 
 Every test also fails if any panel, in any tab, shows `null`, `undefined`, `NaN` or `[object`, hidden parts, tooltips, accessible names and the tab title included. In CI a test that only passes on its retry fails the build.
 
-Before a release, look at the panels too: `npm run screens -- screens pt-BR firefox` (locale `pt-BR` or `en-US`, engine `chromium` or `firefox`) saves a screenshot of each of its 13 states into `screens/`: the minimized bar with a long title, the game page, the paste with Recent, a list waiting for Start, running, stopped and finished with a failure (the widest footer), the rate-limit pause, finished, a Cloudflare check, the demo captcha, the input view with Recent, and a 360 px window. Check both languages in both engines. `npm run demo-video` records the demo mode (`#ffgrab-demo`) to check motion: transitions should be smooth, with no jumps in the panel height.
+Before a release, look at the panels too: `npm run screens -- screens pt-BR firefox` (locale `pt-BR` or `en-US`, engine `chromium` or `firefox`) saves a screenshot of each of its 13 states into `screens/`: the minimized bar with a long title, the game page, the paste with Recent, a list waiting for Start, running, stopped and finished with a failure (the widest footer), the rate-limit pause, finished, a Cloudflare check, the demo captcha, the input view with Recent, and a 360 px window. Check both languages in both engines. `npm run demo-video` records the demo mode (`#digrab-demo`) to check motion: transitions should be smooth, with no jumps in the panel height.
 
-A test for a fix should fail without the fix. `FFGRAB_SCRIPT` runs the tests against another copy of the script, for example the last release:
+A test for a fix should fail without the fix. `DIGRAB_SCRIPT` runs the tests against another copy of the script, for example a release (needs `gh` signed in):
 
 ```bash
-git show v2.4.0:ff-grabber.user.js > /tmp/old.user.js
-FFGRAB_SCRIPT=/tmp/old.user.js npx playwright test tests/review.spec.mjs --project=chromium --retries=0
+gh release download vX.Y.Z --pattern '*.user.js' --output /tmp/old.user.js --clobber
+DIGRAB_SCRIPT=/tmp/old.user.js npx playwright test tests/review.spec.mjs --project=chromium --retries=0
 ```
+
+Releases before 3.0.0 use the project's old element, storage and message names, so against them only the tests that do not depend on those names are a meaningful control. For a change after the rename, compare with a 3.x release.
 
 CI (`.github/workflows/ci.yml`) is one job, *Checks and tests*, that only runs what a commit needs (`scripts/ci-changes.mjs` decides):
 
@@ -130,4 +132,4 @@ git switch main && git merge --ff-only merge/my-branch && git push origin main
    git push origin vX.Y.Z
    ```
 
-The Release workflow runs the checks again, makes sure the tag matches `@version` and sits on `main`, and publishes the GitHub release with the changelog section as notes and `ff-grabber.user.js` attached. Tampermonkey and Violentmonkey users get the update from the script attached to the latest release (`@updateURL`), so nothing reaches them before a release has passed CI and the tag checks.
+The Release workflow runs the checks again, makes sure the tag matches `@version` and sits on `main`, and publishes the GitHub release with the changelog section as notes and `digrab.user.js` attached. Tampermonkey and Violentmonkey users get the update from the script attached to the latest release (`@updateURL`), so nothing reaches them before a release has passed CI and the tag checks.
