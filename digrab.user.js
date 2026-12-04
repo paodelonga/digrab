@@ -136,6 +136,24 @@
   const HEX_RADIX = 16;
   const TWO_DIGITS = 2; // zero-padded seconds and part numbers
   const EVENT_HANDLER_PREFIX = 'on'; // h() turns an "onclick" attribute into a listener
+
+  // The phase of a run on the fuckingfast tab. One value instead of the running, stop-requested
+  // and started flags, whose combinations had to be read together (and some were impossible).
+  const RUN_PHASE = Object.freeze({
+    IDLE: 'idle', // nothing started yet
+    RUNNING: 'running',
+    STOPPING: 'stopping', // Stop was pressed; the parts in progress are being cancelled
+    STOPPED: 'stopped', // stopped by the user (or by a site change); Start resumes
+    FINISHED: 'finished', // every part went through the queue
+  });
+  // The status of one part. The values double as the CSS class of its status dot.
+  const PART_STATUS = Object.freeze({
+    QUEUED: 'pending',
+    WORKING: 'run',
+    NEEDS_YOU: 'att', // a captcha or a check the user has to solve
+    RESOLVED: 'ok',
+    FAILED: 'fail',
+  });
   // Part links: fuckingfast.co/<id>, optionally #<file name>. File names can hold ( ) [ ] ',
   // so those are allowed inside a link and only trimmed when they trail it unbalanced.
   const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"<>]+/gi;
@@ -1107,7 +1125,7 @@
       box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       setTimeout(() => centerCaptcha(frame), TIMING.FRAME_GROW_SETTLE_MS);
       limit(CFG.attentionTimeout);
-      onState(text, 'att');
+      onState(text, PART_STATUS.NEEDS_YOU);
     };
     const working = () => {
       if (!box.classList.contains('att')) {
@@ -1236,7 +1254,7 @@
       partDocument.addEventListener('htmx:beforeRequest', () => {
         inFlight = true;
         working();
-        onState(TEXT.requesting, 'run');
+        onState(TEXT.requesting, PART_STATUS.WORKING);
       }, true);
       partDocument.addEventListener('htmx:beforeOnLoad', (event) => {
         inFlight = false;
@@ -1275,14 +1293,15 @@
           return clearInterval(clicker);
         }
         const retryClicks = clicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
-        onState(retryClicks <= 0 ? TEXT.checking : TEXT.retrying(retryClicks, CFG.maxClicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL), 'run');
+        const maxRetryClicks = CFG.maxClicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
+        onState(retryClicks <= 0 ? TEXT.checking : TEXT.retrying(retryClicks, maxRetryClicks), PART_STATUS.WORKING);
         downloadButton.click();
       };
       clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
       clicker = setInterval(click, CFG.clickEvery);
     });
 
-    onState(TEXT.opening, 'run');
+    onState(TEXT.opening, PART_STATUS.WORKING);
     frame.src = page.href;
     mount.append(box);
     return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
@@ -1436,7 +1455,7 @@
     };
     const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
     const jitter = DEMO_TIMING.JITTER_BASE_MS + ((seq * DEMO_TIMING.JITTER_STEP_MS) % DEMO_TIMING.JITTER_SPREAD_MS);
-    onState(TEXT.opening, 'run');
+    onState(TEXT.opening, PART_STATUS.WORKING);
     if (seq === DEMO_RATE_LIMITED_PART) {
       const rateLimited = { error: TEXT.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS };
       schedule(DEMO_TIMING.RATE_LIMITED_AT_MS, () => finish(rateLimited));
@@ -1448,13 +1467,13 @@
         }
         passed = true;
         frame.classList.remove('att');
-        onState(TEXT.requesting, 'run');
+        onState(TEXT.requesting, PART_STATUS.WORKING);
         schedule(DEMO_TIMING.READY_AFTER_PASS_MS, ready);
       };
-      schedule(DEMO_TIMING.CAPTCHA_CHECKING_AT_MS, () => onState(TEXT.checking, 'run'));
+      schedule(DEMO_TIMING.CAPTCHA_CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
       schedule(DEMO_TIMING.CAPTCHA_SHOWN_AT_MS, () => {
         frame.classList.add('att');
-        onState(TEXT.stuck, 'att');
+        onState(TEXT.stuck, PART_STATUS.NEEDS_YOU);
         renderTurnstileIn(page, pass).then((shown) => {
           if (!shown) {
             schedule(DEMO_TIMING.CAPTCHA_FALLBACK_PASS_MS, pass);
@@ -1463,8 +1482,8 @@
       });
       schedule(DEMO_TIMING.CAPTCHA_GIVE_UP_MS, pass);
     } else {
-      schedule(DEMO_TIMING.CHECKING_AT_MS, () => onState(TEXT.checking, 'run'));
-      schedule(DEMO_TIMING.REQUESTING_AT_MS + jitter, () => onState(TEXT.requesting, 'run'));
+      schedule(DEMO_TIMING.CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
+      schedule(DEMO_TIMING.REQUESTING_AT_MS + jitter, () => onState(TEXT.requesting, PART_STATUS.WORKING));
       schedule(DEMO_TIMING.READY_AT_MS + jitter, ready);
     }
     return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
@@ -1476,10 +1495,12 @@
   function ffMode(initialLinks = [], { demo = false, autostart = false, waitConfirm = null, capped = 0 } = {}) {
     const panel = createPanel();
     const runState = {
-      jobs: [], running: false, stopReq: false, closed: false, active: new Set(), times: [], conc: CFG.concurrency,
+      parts: [], phase: RUN_PHASE.IDLE, isPanelClosed: false, active: new Set(), times: [], conc: CFG.concurrency,
       prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false,
     };
     const baseTitle = document.title;
+    const isRunning = () => runState.phase === RUN_PHASE.RUNNING || runState.phase === RUN_PHASE.STOPPING;
+    const isStopRequested = () => runState.phase === RUN_PHASE.STOPPING || runState.phase === RUN_PHASE.STOPPED;
 
     const note = createElement('div', { class: 'note' });
     const bar = createElement('i');
@@ -1498,7 +1519,7 @@
       runState.conc = +concurrencySelect.value;
     } },
     CONCURRENCY_CHOICES.map((count) => createElement('option', { value: count, selected: count === CFG.concurrency }, TEXT.perTime(count))));
-    const startButton = createElement('button', { class: 'btn primary', onclick: () => (runState.running ? stop() : start()) }, TEXT.start);
+    const startButton = createElement('button', { class: 'btn primary', onclick: () => (isRunning() ? stop() : start()) }, TEXT.start);
     const retryButton = createElement('button', { class: 'btn', hidden: true, onclick: () => start(true) });
     const copyButton = createElement('button', { class: 'btn', disabled: true, onclick: async () => {
       copyButton.textContent = (await copyText(okUrls().join('\n'))) ? TEXT.copied : TEXT.copyFailed;
@@ -1530,35 +1551,39 @@
       createElement('div', { class: 'note' }, TEXT.inputHelp), linksInput, createElement('div', { class: 'row' }, taInfo, loadButton),
       recentList.el);
 
-    const okUrls = () => runState.jobs.filter((job) => job.url).map((job) => job.url);
-    const fileBase = () => safeFileName(runState.game || (runState.jobs[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '')) + '_links';
+    const okUrls = () => runState.parts.filter((part) => part.url).map((part) => part.url);
+    const fileBase = () => safeFileName(runState.game || (runState.parts[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '')) + '_links';
     // Plain list of links; failures go at the end as "#" comments that name the file only.
     // No link in them, not even one hidden in a file name: some download managers pick up
     // links from comment lines too.
     const noLinks = (text) => clean(text).replace(/\b[a-z][\w+.-]*:\/\//gi, '').replace(/\b(?:[\w-]+\.)+(?:co|com|net|org|to|io|site)\/\S*/gi, '…');
     const exportText = () => {
-      const fails = runState.jobs.filter((job) => !job.url);
+      const fails = runState.parts.filter((part) => !part.url);
       return okUrls().join('\n') + (fails.length
-        ? '\n\n' + fails.map((job) => `# ${TEXT.failedLine}: ${noLinks(job.file)}: ${noLinks(job.error || TEXT.notProcessed)}`).join('\n') : '') + '\n';
+        ? '\n\n' + fails.map((part) => `# ${TEXT.failedLine}: ${noLinks(part.file)}: ${noLinks(part.error || TEXT.notProcessed)}`).join('\n') : '') + '\n';
     };
 
-    function setJob(job, kind, text) {
-      job.status = kind === 'att' ? 'run' : kind;
-      job.dot.className = `dot ${kind === 'pending' ? '' : kind}`;
-      job.stEl.textContent = text;
-      job.stEl.title = text;
-      job.row.classList.toggle('clickable', !!job.url);
-      if (job.url && !job.row.hasAttribute('tabindex')) {
-        job.row.tabIndex = 0;
-        job.row.setAttribute('role', 'button');
+    // A part's status changes only here, so its row always shows it.
+    function setPartStatus(part, status, text) {
+      part.status = status;
+      renderPartRow(part, text);
+      if (status === PART_STATUS.NEEDS_YOU) {
+        panel.restore(); // a captcha needs you: a minimized panel opens by itself
       }
-      if (kind === 'ok' && !job.flashed) {
-        job.flashed = true;
-        job.row.classList.add('just-done');
+    }
+
+    function renderPartRow(part, text) {
+      part.dot.className = `dot ${part.status === PART_STATUS.QUEUED ? '' : part.status}`;
+      part.stEl.textContent = text;
+      part.stEl.title = text;
+      part.row.classList.toggle('clickable', !!part.url);
+      if (part.url && !part.row.hasAttribute('tabindex')) {
+        part.row.tabIndex = 0;
+        part.row.setAttribute('role', 'button');
       }
-      if (kind === 'att') {
-        panel.restore();
-      } // a captcha needs you: a minimized panel opens by itself
+      if (part.status === PART_STATUS.RESOLVED) {
+        part.row.classList.add('just-done'); // flashes once: adding the class again does not replay it
+      }
     }
 
     function setLinks(links) {
@@ -1568,37 +1593,37 @@
       if (runState.game) {
         panel.setTitle(runState.game);
       }
-      runState.jobs = links.map((link) => {
-        const job = { link, file: fileNameOf(link), status: 'pending', url: null, error: null };
-        job.dot = createElement('span', { class: 'dot' });
-        job.nameEl = createElement('span', { class: 'name', title: job.file }, shortName(job.file, runState.prefix));
-        job.stEl = createElement('span', { class: 'st' }, TEXT.queued);
-        job.row = createElement('div', {
+      runState.parts = links.map((link) => {
+        const part = { link, file: fileNameOf(link), status: PART_STATUS.QUEUED, url: null, error: null };
+        part.dot = createElement('span', { class: 'dot' });
+        part.nameEl = createElement('span', { class: 'name', title: part.file }, shortName(part.file, runState.prefix));
+        part.stEl = createElement('span', { class: 'st' }, TEXT.queued);
+        part.row = createElement('div', {
           class: 'item',
           onclick: async () => {
-            if (job.url) {
-              setJob(job, 'ok', (await copyText(job.url)) ? TEXT.linkCopied : TEXT.copyFailed);
+            if (part.url) {
+              setPartStatus(part, PART_STATUS.RESOLVED, (await copyText(part.url)) ? TEXT.linkCopied : TEXT.copyFailed);
             }
           },
           onkeydown: (event) => {
-            if (job.url && (event.key === 'Enter' || event.key === ' ')) {
+            if (part.url && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
-              job.row.click();
+              part.row.click();
             }
           },
-        }, job.dot, job.nameEl, job.stEl);
-        return job;
+        }, part.dot, part.nameEl, part.stEl);
+        return part;
       });
-      fill(list, runState.jobs.map((job) => job.row));
+      fill(list, runState.parts.map((part) => part.row));
       inputView.remove();
       panel.body.append(runView);
       refresh();
     }
 
     function refresh() {
-      const total = runState.jobs.length;
-      const resolvedCount = runState.jobs.filter((job) => job.status === 'ok').length;
-      const fail = runState.jobs.filter((job) => job.status === 'fail').length;
+      const total = runState.parts.length;
+      const resolvedCount = runState.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
+      const fail = runState.parts.filter((part) => part.status === PART_STATUS.FAILED).length;
       const left = total - resolvedCount - fail;
       const percentDone = total ? Math.round(((resolvedCount + fail) / total) * PERCENT) : 0;
       bar.style.width = `${percentDone}%`;
@@ -1612,29 +1637,30 @@
         createElement('span', {}, createElement('b', {}, resolvedCount), ` ${TEXT.statOk}`),
         createElement('span', {}, createElement('b', {}, fail), ` ${TEXT.statFail}`),
         createElement('span', {}, createElement('b', {}, left), ` ${TEXT.statLeft}`),
-        runState.running && avg && left ? createElement('span', {}, '~', createElement('b', {}, fmtTime(eta)), ` ${TEXT.statEta}`) : null,
+        isRunning() && avg && left ? createElement('span', {}, '~', createElement('b', {}, fmtTime(eta)), ` ${TEXT.statEta}`) : null,
       ]);
       panel.badge.textContent = `${resolvedCount}/${total}`;
-      if (!runState.closed) {
-        document.title = runState.running ? `(${resolvedCount}/${total}) Digrab` : (resolvedCount || fail ? `${fail ? '!' : '✓'} ${resolvedCount}/${total} Digrab` : baseTitle);
+      if (!runState.isPanelClosed) {
+        document.title = isRunning() ? `(${resolvedCount}/${total}) Digrab` : (resolvedCount || fail ? `${fail ? '!' : '✓'} ${resolvedCount}/${total} Digrab` : baseTitle);
       }
 
       // the stop note says "Resume"
-      startButton.textContent = runState.running ? TEXT.stop : runState.started && left ? TEXT.resume : TEXT.start;
-      startButton.disabled = runState.stopReq && runState.running; // stopping: parts are being cancelled
-      startButton.className = `btn ${runState.running ? 'danger' : 'primary'}`;
-      startButton.hidden = !runState.running && left === 0;
-      retryButton.hidden = runState.running || !fail;
+      const canResume = runState.phase !== RUN_PHASE.IDLE && left > 0;
+      startButton.textContent = isRunning() ? TEXT.stop : canResume ? TEXT.resume : TEXT.start;
+      startButton.disabled = runState.phase === RUN_PHASE.STOPPING; // parts are being cancelled
+      startButton.className = `btn ${isRunning() ? 'danger' : 'primary'}`;
+      startButton.hidden = !isRunning() && left === 0;
+      retryButton.hidden = isRunning() || !fail;
       retryButton.textContent = TEXT.retryFails(fail);
       copyButton.disabled = saveButton.disabled = !resolvedCount;
       copyButton.textContent = TEXT.copyLinks(resolvedCount);
-      concurrencySelect.disabled = runState.running;
+      concurrencySelect.disabled = isRunning();
     }
 
     // One place decides the running message, so the pause, a hidden tab and the normal
     // message never overwrite each other.
     function runningNote() {
-      if (!runState.running || runState.stopReq) {
+      if (!isRunning() || isStopRequested()) {
         return;
       }
       const left = Math.ceil((runState.cooldownUntil - Date.now()) / MS_PER_SECOND);
@@ -1656,7 +1682,7 @@
     function cooldownTicker() {
       clearInterval(cooldownTimer);
       const tick = () => {
-        if (Date.now() >= runState.cooldownUntil || runState.stopReq || !runState.running) {
+        if (Date.now() >= runState.cooldownUntil || isStopRequested() || !isRunning()) {
           clearInterval(cooldownTimer);
         }
         runningNote();
@@ -1683,11 +1709,11 @@
     }
 
     // Waits for the cooldown and for a free slot (S.conc can drop while running).
-    async function waitTurn(job) {
-      while (!runState.stopReq) {
+    async function waitTurn(part) {
+      while (!isStopRequested()) {
         const wait = runState.cooldownUntil - Date.now();
         if (wait > 0) {
-          setJob(job, 'pending', TEXT.wait429(Math.ceil(wait / MS_PER_SECOND)));
+          setPartStatus(part, PART_STATUS.QUEUED, TEXT.wait429(Math.ceil(wait / MS_PER_SECOND)));
           await sleep(Math.min(wait, TIMING.COOLDOWN_TICK_MS));
         } else if (runState.active.size >= runState.conc) {
           await sleep(TIMING.COOLDOWN_POLL_MS);
@@ -1698,19 +1724,19 @@
       return false;
     }
 
-    async function runJob(job) {
-      job.row.scrollIntoView({ block: 'nearest' });
+    async function runJob(part) {
+      part.row.scrollIntoView({ block: 'nearest' });
       let limited = 0;
       for (let attempt = 0; ; attempt++) {
-        if (!(await waitTurn(job))) {
-          setJob(job, 'pending', TEXT.stopped);
+        if (!(await waitTurn(part))) {
+          setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
           break;
         }
         const startedAt = performance.now();
-        const onState = (text, kind) => setJob(job, kind, text);
-        const demoSequence = runState.jobs.indexOf(job) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
-        const attemptHandle = demo ? demoPart(job.link, { mount: frames, onState }, demoSequence)
-          : resolvePart(job.link, { mount: frames, onState });
+        const onState = (text, kind) => setPartStatus(part, kind, text);
+        const demoSequence = runState.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
+        const attemptHandle = demo ? demoPart(part.link, { mount: frames, onState }, demoSequence)
+          : resolvePart(part.link, { mount: frames, onState });
         runState.active.add(attemptHandle);
         showFrames(true);
         const result = await attemptHandle.promise;
@@ -1731,32 +1757,32 @@
 
         if (result.url) {
           // A link without "#name" gets its name from the part page (only a real part page).
-          if (result.title && !job.link.includes('#')) {
-            job.file = result.title;
-            job.nameEl.textContent = job.nameEl.title = result.title;
+          if (result.title && !part.link.includes('#')) {
+            part.file = result.title;
+            part.nameEl.textContent = part.nameEl.title = result.title;
           }
-          job.url = result.url;
-          job.error = null;
+          part.url = result.url;
+          part.error = null;
           runState.times.push(performance.now() - startedAt);
           runState.backoff = 0; // things are flowing again
           runState.badPages = 0;
-          setJob(job, 'ok', TEXT.ready);
+          setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
           break;
         }
-        job.error = result.error;
-        job.code = result.code || null;
+        part.error = result.error;
+        part.code = result.code || null;
         if (result.cancelled) {
-          setJob(job, 'pending', TEXT.stopped);
+          setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
           break;
         }
-        if (result.status === HTTP_STATUS.TOO_MANY_REQUESTS && !runState.stopReq && ++limited < CFG.rateRetries) {
+        if (result.status === HTTP_STATUS.TOO_MANY_REQUESTS && !isStopRequested() && ++limited < CFG.rateRetries) {
           coolDown(result.retryAfter);
           continue;
         }
-        setJob(job, 'fail', result.error);
+        setPartStatus(part, PART_STATUS.FAILED, result.error);
         // Several unexpected pages in a row: the site probably changed. Stop instead of
         // burning through the whole list (and looking like a bot doing it).
-        if (result.code === 'nobutton' && ++runState.badPages >= CFG.siteChangedAfter && !runState.stopReq) {
+        if (result.code === 'nobutton' && ++runState.badPages >= CFG.siteChangedAfter && !isStopRequested()) {
           runState.siteChanged = true;
           stop();
         }
@@ -1768,7 +1794,7 @@
     async function runQueue(queue, workerCount) {
       let next = 0;
       const worker = async () => {
-        while (!runState.stopReq && next < queue.length) {
+        while (!isStopRequested() && next < queue.length) {
           await runJob(queue[next++]);
         }
       };
@@ -1776,14 +1802,15 @@
     }
 
     async function start(onlyFailed = false) {
-      const queue = runState.jobs.filter((job) => (onlyFailed ? job.status === 'fail' : job.status !== 'ok'));
-      if (!queue.length || runState.running) {
+      const needsAnotherGo = (part) => (onlyFailed
+        ? part.status === PART_STATUS.FAILED
+        : part.status !== PART_STATUS.RESOLVED);
+      const queue = runState.parts.filter(needsAnotherGo);
+      if (!queue.length || isRunning()) {
         return;
       }
-      queue.forEach((job) => setJob(job, 'pending', TEXT.queued));
-      runState.running = true;
-      runState.started = true;
-      runState.stopReq = false;
+      queue.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queued));
+      runState.phase = RUN_PHASE.RUNNING;
       runState.siteChanged = false;
       runState.badPages = 0;
       const run = runState.run = (runState.run || 0) + 1;
@@ -1796,23 +1823,23 @@
       }
 
       await runQueue(queue, runState.conc);
-      for (let pass = 0; pass < CFG.retries && !runState.stopReq && !onlyFailed; pass++) {
-        const failed = runState.jobs.filter((job) => job.status === 'fail' && job.code !== 'removed'); // a removed file stays removed
+      for (let pass = 0; pass < CFG.retries && !isStopRequested() && !onlyFailed; pass++) {
+        const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed'); // a removed file stays removed
         if (!failed.length) {
           break;
         }
         setNote(note, 'warn', TEXT.retryPass(failed.length));
-        failed.forEach((job) => setJob(job, 'pending', TEXT.queuedRetry));
+        failed.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queuedRetry));
         await runQueue(failed, 1);
       }
 
-      runState.running = false;
+      runState.phase = isStopRequested() ? RUN_PHASE.STOPPED : RUN_PHASE.FINISHED;
       refresh();
       finished(run);
     }
 
     function stop() {
-      runState.stopReq = true;
+      runState.phase = isRunning() ? RUN_PHASE.STOPPING : RUN_PHASE.STOPPED;
       runState.active.forEach((activeAttempt) => activeAttempt.cancel());
       refresh();
       if (runState.siteChanged) {
@@ -1828,7 +1855,7 @@
         return;
       }
       const entry = { id: runState.runId, at: Date.now(), game: runState.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
-        total: runState.jobs.length, ok: links.length, links };
+        total: runState.parts.length, ok: links.length, links };
       recent.add(entry);
       // Only delivered if the opener really is a FitGirl page (targetOrigin check).
       try {
@@ -1842,14 +1869,14 @@
 
     async function finished(run) {
       remember();
-      if (runState.stopReq) {
+      if (isStopRequested()) {
         return;
       }
       const resolvedCount = okUrls().length;
-      const total = runState.jobs.length;
+      const total = runState.parts.length;
       const fail = total - resolvedCount;
       const copied = !demo && resolvedCount > 0 && await copyText(okUrls().join('\n'));
-      if (runState.running || runState.run !== run || runState.closed) {
+      if (isRunning() || runState.run !== run || runState.isPanelClosed) {
         return;
       } // a new run started while copying
       const what = copied ? TEXT.linksCopied(resolvedCount) : resolvedCount ? TEXT.useButtons : '';
@@ -1861,20 +1888,20 @@
     }
 
     const guard = (event) => {
-      if (runState.running) {
+      if (isRunning()) {
         event.preventDefault();
         event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', guard, { signal: panel.signal });
     panel.onclose = () => {
-      if (runState.running && !confirm(TEXT.confirmClose)) {
+      if (isRunning() && !confirm(TEXT.confirmClose)) {
         return false;
       }
-      if (runState.running) {
+      if (isRunning()) {
         stop();
       }
-      runState.closed = true;
+      runState.isPanelClosed = true;
       clearInterval(cooldownTimer);
       document.title = baseTitle;
     };
@@ -1891,7 +1918,8 @@
         setNote(note, '', TEXT.fromLink(initialLinks.length), capped ? TEXT.capped(capped) : null);
         // The FitGirl tab that opened this one can still confirm the list; then it starts.
         waitConfirm?.then((confirmed) => {
-          if (confirmed && !runState.running && !runState.closed && runState.jobs.every((job) => job.status === 'pending')) {
+          const untouched = runState.parts.every((part) => part.status === PART_STATUS.QUEUED);
+          if (confirmed && !isRunning() && !runState.isPanelClosed && untouched) {
             start();
           }
         });
