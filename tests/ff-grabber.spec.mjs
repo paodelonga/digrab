@@ -158,7 +158,7 @@ test('Portuguese interface follows the browser language', async ({ browser }) =>
   await context.close();
 });
 
-test('Recent also shows up on the FitGirl page that started the run', async ({ page, context }) => {
+test('Recent also shows up on the FitGirl page that started the run', async ({ page }) => {
   await page.goto('https://fitgirl-repacks.site/example-game/');
   await runScript(page, { config: FAST });
   const p = panel(page);
