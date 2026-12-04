@@ -13,12 +13,17 @@
     "bump": "node scripts/bump.mjs",
     "screens": "node scripts/screens.mjs",
     "demo-video": "node scripts/demo-video.mjs",
-    "test:unit": "node --test \"scripts/*.test.mjs\""
+    "test:unit": "node --test \"scripts/*.test.mjs\"",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
+    "@stylistic/eslint-plugin": "6.0.1",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "eslint-plugin-jsdoc": "65.5.6",
+    "eslint-plugin-unicorn": "80.0.0",
+    "globals": "^17.15.0",
+    "typescript": "7.0.2"
   }
 }
