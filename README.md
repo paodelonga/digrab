@@ -1,81 +1,170 @@
-# FF Grabber
+<p align="center">
+  <img src="assets/banner.svg" alt="FF Grabber" width="100%">
+</p>
 
-[Português](README.pt-BR.md)
+<p align="center">
+  <a href="https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+</p>
 
-Gets the direct download links (`dl.fuckingfast.co/dl/...`) for every part listed in a FitGirl paste, so you can drop them into a download manager instead of opening 70 tabs by hand.
+<p align="center">
+  <a href="https://github.com/paodelonga/ff-grabber/releases"><img alt="Version" src="https://img.shields.io/github/v/release/paodelonga/ff-grabber?style=flat-square&label=version&color=22c55e"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/paodelonga/ff-grabber?style=flat-square&color=blue"></a>
+  <img alt="Script size" src="https://img.shields.io/github/size/paodelonga/ff-grabber/ff-grabber.user.js?style=flat-square&label=size">
+  <a href="https://github.com/paodelonga/ff-grabber/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/paodelonga/ff-grabber?style=flat-square"></a>
+  <br>
+  <img alt="Chrome" src="https://img.shields.io/badge/Chrome-supported-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
+  <img alt="Firefox" src="https://img.shields.io/badge/Firefox-supported-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
+  <img alt="Edge" src="https://img.shields.io/badge/Edge-supported-0078D7?style=flat-square&logo=microsoftedge&logoColor=white">
+  <img alt="Brave" src="https://img.shields.io/badge/Brave-supported-FB542B?style=flat-square&logo=brave&logoColor=white">
+  <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-ready-00485B?style=flat-square&logo=tampermonkey&logoColor=white">
+  <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-ready-4b5260?style=flat-square">
+</p>
 
-It runs in your own browser, either as a userscript or pasted into the console. There is nothing to install besides a userscript manager, and no Python, Selenium or driver.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#what-you-get">Output</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="README.pt-BR.md">Português</a>
+</p>
+
+---
+
+FF Grabber gets the direct download links (`dl.fuckingfast.co/dl/...`) for every part listed in a FitGirl paste. You end up with a plain list for your download manager instead of 70 tabs and 140 clicks.
+
+It runs in your own browser, as a userscript or pasted into the console. No Python, Selenium or driver.
+
+<p align="center">
+  <img src="assets/paste-panel.en.png" alt="FF Grabber panel on a FitGirl paste, listing 76 parts with checkboxes" width="420">
+</p>
 
 ## Install
 
 ### Userscript (recommended)
 
-1. Install a userscript manager:
-   - [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Brave, Opera, Firefox)
-   - [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Firefox)
-2. Open this link: **[ff-grabber.user.js](https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js)**. The manager shows an install page. Click *Install*.
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Brave, Opera, Firefox) or [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Firefox).
+2. Open **[ff-grabber.user.js](https://raw.githubusercontent.com/paodelonga/ff-grabber/main/ff-grabber.user.js)** (or click the *Install userscript* badge above). The manager shows an install page. Click *Install*.
 
-On Chrome and other Chromium browsers, Tampermonkey needs the **Allow User Scripts** switch on (right-click the Tampermonkey icon, *Manage extension*, then turn on *Allow User Scripts*; on older Chrome versions, turn on *Developer mode* in `chrome://extensions`). If scripts don't run at all, this is usually the reason.
+> [!IMPORTANT]
+> On Chrome and other Chromium browsers, Tampermonkey only runs scripts with **Allow User Scripts** turned on. Right-click the Tampermonkey icon, choose *Manage extension* and turn it on. On older Chrome versions, turn on *Developer mode* in `chrome://extensions` instead.
 
-The script updates itself through the same link.
+Updates come through the same link.
 
 ### Console (no extension)
 
 1. Open [ff-grabber.user.js](ff-grabber.user.js), select everything and copy.
-2. On the FitGirl paste page, press `F12`, go to the **Console** tab, paste and press `Enter`.
-   The first time, Chrome and Firefox ask you to type `allow pasting` before they let you paste.
+2. On the FitGirl paste page, press <kbd>F12</kbd>, open the **Console** tab, paste and press <kbd>Enter</kbd>.
+
+> [!NOTE]
+> The first time, Chrome and Firefox ask you to type `allow pasting` before they accept pasted code.
 
 ## Usage
 
 1. Open the FitGirl paste with the links (`paste.fitgirl-repacks.site/?...#...`).
-2. A panel lists the parts. Untick the ones you don't want. The filter box and Shift+click help with long lists.
+2. The panel lists the parts. Untick the ones you don't want. The filter box and <kbd>Shift</kbd>+click help with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own.
-   - Console: the script is already in your clipboard. In the new tab press `F12`, Console, `Ctrl+V`, `Enter`.
-4. Wait. Each part shows its status, and the panel shows the progress and an estimate of the time left.
-5. When it finishes, the links are copied to the clipboard. **Save .txt** saves them to a file.
+   - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
+4. Wait. Each part shows its status, and the panel shows progress and the time left.
+5. When it finishes, the links are in your clipboard. **Save .txt** writes them to a file.
 
 You can also open any fuckingfast.co page, open the panel (the *FF Grabber* button in the corner, or the console) and paste a list of links by hand.
 
 ### If a frame turns purple
 
-Each part is loaded in a small frame inside the panel. If a part takes more than 15 seconds, its frame turns purple and gets bigger. That usually means Cloudflare wants a click on the captcha. Click it and the script carries on.
+Each part loads in a small frame inside the panel. If a part takes more than 15 seconds, its frame turns purple and grows. That usually means Cloudflare wants a click on the captcha. Click it and the script carries on.
 
 ### Panel buttons
 
 | Button | What it does |
 | --- | --- |
-| Stop / Resume | Stops the queue. Resume continues with the parts that are still missing. |
+| Stop / Resume | Stops the queue. Resume continues with the parts still missing. |
 | Retry failed | Runs only the parts that failed. |
-| 1 to 4 at a time | How many parts are resolved in parallel. 2 is the default. Going higher may hit rate limits. |
+| 1 to 4 at a time | Parts resolved in parallel. Default is 2. Higher values may hit rate limits. |
 | Copy links | Copies only the links that worked. |
-| Save .txt | Saves the links. Failed parts go at the end as `#` comments, which aria2 and JDownloader ignore. |
+| Save .txt | Saves the links. Failed parts go at the end as `#` comments. |
 
 Clicking a finished part copies its link.
 
+## What you get
+
+One link per line, in the same order as the paste. Failed parts, if any, go at the end as comments, which aria2 and JDownloader skip.
+
+```text
+https://dl.fuckingfast.co/dl/k3Jq8vXa...
+https://dl.fuckingfast.co/dl/Pz0r4LmT...
+https://dl.fuckingfast.co/dl/Wc7nE2yB...
+...
+
+# FAILED: Game_--_fitgirl-repacks.site_--_.part17.rar (https://fuckingfast.co/abc123def456) Timed out
+```
+
+<sub>Tokens shortened here. The real ones are long, and they work in any download manager or with `aria2c -i links.txt`.</sub>
+
 ## How it works
 
-The fuckingfast part page has a DOWNLOAD button that sends `POST /f/<id>/go` (htmx) with a Cloudflare Turnstile token. The server replies with an `HX-Redirect` header pointing to the file.
+The part page on fuckingfast has a DOWNLOAD button that sends `POST /f/<id>/go` through htmx, with a Cloudflare Turnstile token. The server answers with an `HX-Redirect` header that points to the file.
 
-FF Grabber opens each part page in an iframe on the same fuckingfast tab. The page runs its own flow, Turnstile included, in your browser. The script clicks DOWNLOAD, reads the link from `HX-Redirect` and cancels the redirect, so no download starts. The site opens an ad on the first click, so the script clicks twice and blocks the ad popup.
+FF Grabber opens each part page in an iframe on the same fuckingfast tab. The page runs its own flow in your browser, Turnstile included. The script clicks DOWNLOAD, reads the link from `HX-Redirect` and cancels the redirect, so no download starts. The site opens an ad on the first click, so the script clicks twice and blocks the ad popup.
 
-The paste is read straight from the page after PrivateBin decrypts it. Nothing is sent anywhere else.
+```mermaid
+sequenceDiagram
+    participant P as FitGirl paste
+    participant G as FF Grabber
+    participant F as fuckingfast part (iframe)
+    participant S as fuckingfast server
+    P->>G: part list (read after PrivateBin decrypts it)
+    G->>F: open part page
+    F->>S: POST /f/<id>/go + Turnstile token
+    S-->>F: HX-Redirect: dl.fuckingfast.co/dl/...
+    G-->>F: read header, cancel redirect
+    G->>G: collect link, next part
+```
+
+The paste is read from the page after PrivateBin decrypts it. Nothing is sent anywhere else.
 
 ## Compatibility
 
-- Chrome, Edge, Brave, Opera and other Chromium browsers.
-- Firefox.
-- Tampermonkey and Violentmonkey. Greasemonkey 4 should work in console mode.
+| | Userscript | Console |
+| --- | --- | --- |
+| Chrome, Edge, Brave, Opera | Tampermonkey, Violentmonkey | yes |
+| Firefox | Tampermonkey, Violentmonkey | yes |
+| Greasemonkey 4 | not tested | yes |
 
-The interface is in Portuguese when the browser language is Portuguese, and in English otherwise.
+The interface follows the browser language: Portuguese for `pt-*`, English for everything else.
 
 ## Troubleshooting
 
-- **The panel doesn't show up on the paste.** Wait for the paste to decrypt. If you use the userscript, check that it is enabled and, on Chromium, that *Allow User Scripts* is on.
-- **Every part times out.** Open one part page by hand and see whether Cloudflare shows a challenge. Pass it, then click *Retry failed*.
-- **HTTP 429.** The server is rate limiting. The script waits 10 s and tries once more. Use 1 or 2 at a time.
-- **The page freezes with DevTools open.** fuckingfast has an anti-debugger script. Close DevTools after pasting the script.
-- **The links weren't copied at the end.** Browsers only allow clipboard access while the tab has focus. Use **Copy links**.
+<details>
+<summary><b>The panel doesn't show up on the paste</b></summary>
+
+Wait for the paste to decrypt. With the userscript, check that it is enabled and, on Chromium, that *Allow User Scripts* is on.
+</details>
+
+<details>
+<summary><b>Every part times out</b></summary>
+
+Open one part page by hand and see whether Cloudflare shows a challenge. Pass it, then click *Retry failed*.
+</details>
+
+<details>
+<summary><b>HTTP 429</b></summary>
+
+The server is rate limiting. The script waits 10 seconds and tries once more. Use 1 or 2 at a time.
+</details>
+
+<details>
+<summary><b>The page freezes with DevTools open</b></summary>
+
+fuckingfast has an anti-debugger script. Close DevTools after pasting the script.
+</details>
+
+<details>
+<summary><b>The links weren't copied at the end</b></summary>
+
+Browsers only allow clipboard access while the tab has focus. Use **Copy links**.
+</details>
 
 ## Credits
 
