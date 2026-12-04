@@ -26,6 +26,12 @@ export default [
       // Descriptive names: nothing shorter than three letters except id, no cryptic abbreviations.
       'id-length': ['error', { min: 3, exceptions: ['id'], properties: 'never' }],
       'unicorn/name-replacements': 'error',
+      // Small functions: shallow nesting, few parameters, no nested ternaries. The size and
+      // complexity limits (50 lines, complexity 10) wait for the split of the big mode functions
+      // (listMode, resolvePart, ffMode), which hold their helpers as closures.
+      'max-depth': ['error', 3],
+      'max-params': ['error', 3],
+      'no-nested-ternary': 'error',
       // Every number except 0, 1 and -1 is a named constant with its unit.
       'no-magic-numbers': ['error', { ignore: [-1, 0, 1], ignoreArrayIndexes: true, ignoreDefaultValues: true, enforceConst: true }],
       '@stylistic/max-len': ['error', {

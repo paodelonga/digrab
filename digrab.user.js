@@ -83,14 +83,18 @@
     secondClick: { min: 50, max: 600_000 },
   };
   const DEFAULT_TEST_RANGE = { min: 0, max: 3_600_000 }; // any other wait: up to an hour
-  if (TEST_CFG && typeof TEST_CFG === 'object') {
-    for (const [key, value] of Object.entries(TEST_CFG)) {
+  function applyTestConfig(testConfig) {
+    if (!testConfig || typeof testConfig !== 'object') {
+      return;
+    }
+    for (const [key, value] of Object.entries(testConfig)) {
       const { min, max } = RANGE[key] ?? DEFAULT_TEST_RANGE;
       if (key in CFG && Number.isFinite(value) && value >= min && value <= max) {
         CFG[key] = value;
       }
     }
   }
+  applyTestConfig(TEST_CFG);
   const HASH_KEY = 'digrab=';
 
   // ------------------------------------------------------------ named values
@@ -135,6 +139,8 @@
   const HALVE = 2; // the number of parts at a time halves on each limit
   const HEX_RADIX = 16;
   const TWO_DIGITS = 2; // zero-padded seconds and part numbers
+  // The htmx events that end a request, however it ends.
+  const HTMX_REQUEST_END_EVENTS = Object.freeze(['htmx:afterRequest', 'htmx:sendError', 'htmx:timeout', 'htmx:sendAbort']);
   const EVENT_HANDLER_PREFIX = 'on'; // h() turns an "onclick" attribute into a listener
 
   // The phase of a run on the fuckingfast tab. One value instead of the running, stop-requested
@@ -468,33 +474,39 @@
   function createElement(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
     for (const [key, value] of Object.entries(attributes)) {
-      if (value === null || value === undefined || value === false) {
-        continue;
-      }
-      if (key === 'class') {
-        element.className = value;
-      } else if (key === 'style') {
-        element.style.cssText = value;
-      } else if (key.startsWith('on')) {
-        element.addEventListener(key.slice(EVENT_HANDLER_PREFIX.length), value);
-      } else if (key in element) {
-        element[key] = value;
-      } else {
-        element.setAttribute(key, value);
+      if (isShown(value)) {
+        applyAttribute(element, key, value);
       }
     }
     for (const child of children.flat()) {
-      if (child !== null && child !== undefined && child !== false) {
+      if (isShown(child)) {
         element.append(child instanceof Node ? child : String(child));
       }
     }
     return element;
   }
 
+  // null, undefined and false mean "nothing here" (handy in conditional lists).
+  function isShown(value) {
+    return value !== null && value !== undefined && value !== false;
+  }
+
+  function applyAttribute(element, key, value) {
+    if (key === 'class') {
+      element.className = value;
+    } else if (key === 'style') {
+      element.style.cssText = value;
+    } else if (key.startsWith(EVENT_HANDLER_PREFIX)) {
+      element.addEventListener(key.slice(EVENT_HANDLER_PREFIX.length), value);
+    } else if (key in element) {
+      element[key] = value;
+    } else {
+      element.setAttribute(key, value);
+    }
+  }
+
   // replaceChildren() turns null/false into the text "null"/"false"; this skips them.
-  const fill = (element, ...children) => element.replaceChildren(
-    ...children.flat().filter((child) => child !== null && child !== undefined && child !== false),
-  );
+  const fill = (element, ...children) => element.replaceChildren(...children.flat().filter(isShown));
 
   // ---------------------------------------------------------------------- UI
   // Design system: every colour, size, space, radius and duration the panel uses is a token
@@ -1184,43 +1196,56 @@
       return true;
     };
 
-    frame.addEventListener('load', () => {
+    // A new page in the frame: tell what it is, then watch it and click its download button.
+    function onPartPageLoad() {
       if (done) {
         return;
       }
-      let partDocument;
-      let partWindow;
-      try {
-        partDocument = frame.contentDocument;
-        partWindow = frame.contentWindow;
-      } catch {
-        // Ignored: the part page went to another origin: handled right below as a page without a body.
-      }
+      const partDocument = readFrameDocument(frame);
       if (!partDocument?.body) {
-        return finish({ error: TEXT.leftSite, code: 'left' });
+        finish({ error: TEXT.leftSite, code: 'left' });
+        return;
       }
       if (partDocument === armed) {
         return;
       }
+      armForNewPage(partDocument);
+      if (/Just a moment/i.test(partDocument.title)) {
+        needsYou(TEXT.cfCheck); // Cloudflare check: yours to solve
+        return;
+      }
+      working();
+      title = clean(partDocument.title);
+      if (takeOldLayoutLink(partDocument)) {
+        return;
+      }
+      installSafetyNet();
+      const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
+      if (!downloadButton) {
+        finish(classifyPageWithoutButton(partDocument));
+        return;
+      }
+      listenToHtmx(partDocument);
+      scheduleClicks(downloadButton);
+    }
+
+    function armForNewPage(partDocument) {
       armed = partDocument;
       clearInterval(clicker);
       clickTimers.splice(0).forEach(clearTimeout); // a new page: the old page's clicks are void
       inFlight = false;
+    }
 
-      if (/Just a moment/i.test(partDocument.title)) {
-        return needsYou(TEXT.cfCheck);
-      } // Cloudflare check: yours to solve
-      working();
-      title = clean(partDocument.title);
+    // Old page layout: the link is right in the HTML.
+    function takeOldLayoutLink(partDocument) {
+      const oldLayoutLink = partDocument.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
+      return Boolean(oldLayoutLink && take(oldLayoutLink[1]));
+    }
 
-      // Old page layout: the link is right in the HTML.
-      const old = partDocument.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
-      if (old && take(old[1])) {
-        return;
-      }
-
-      // Safety net: catch window.open and fetch inside the page.
+    // Safety net: catch window.open and fetch inside the page.
+    function installSafetyNet() {
       try {
+        const partWindow = frame.contentWindow;
         partWindow.open = (url) => {
           take(String(url));
           return null;
@@ -1236,61 +1261,50 @@
       } catch {
         // Ignored: the part page is on another origin: the htmx header path below still applies.
       }
+    }
 
-      const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
-      if (!downloadButton) {
-        const pageText = partDocument.body.innerText.replace(/\s+/g, ' ').trim().slice(0, LIMITS.PAGE_TEXT_SAMPLE_LENGTH);
-        // A rate-limited request returns a short "rate limited" text page with HTTP 429.
-        if (/rate.?limit|too many requests/i.test(pageText + ' ' + partDocument.title)) {
-          return finish({ error: TEXT.rateLimited, status: 429 });
-        }
-        if (/not found|404|deleted|removed/i.test(pageText + ' ' + partDocument.title)) {
-          return finish({ error: TEXT.removed, code: 'removed' });
-        }
-        return finish({ error: TEXT.noButton, code: 'nobutton' });
-      }
-
-      // Main path: read the htmx response and cancel the redirect.
+    function listenToHtmx(partDocument) {
       partDocument.addEventListener('htmx:beforeRequest', () => {
         inFlight = true;
         working();
         onState(TEXT.requesting, PART_STATUS.WORKING);
       }, true);
-      partDocument.addEventListener('htmx:beforeOnLoad', (event) => {
-        inFlight = false;
-        const xhr = event.detail.xhr;
-        const loc = xhr.getResponseHeader('HX-Redirect') || xhr.getResponseHeader('HX-Location')
-          || (xhr.responseText || '').match(DL_RE)?.[0];
-        if (take(loc)) {
-          event.preventDefault();
-          return;
-        }
-        if (xhr.status >= HTTP_STATUS.FIRST_ERROR) {
-          event.preventDefault();
-          const errorText = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, LIMITS.ERROR_TEXT_LENGTH);
-          // Retry-After is either seconds or an HTTP date.
-          const retryAfterHeader = xhr.getResponseHeader('Retry-After');
-          const retryAfterMs = retryAfterHeader ? (/^\d+$/.test(retryAfterHeader.trim()) ? +retryAfterHeader * MS_PER_SECOND : Date.parse(retryAfterHeader) - Date.now()) : NaN;
-          finish({ error: xhr.status === HTTP_STATUS.TOO_MANY_REQUESTS ? TEXT.rateLimited : `HTTP ${xhr.status}${errorText ? ` (${errorText})` : ''}`, status: xhr.status,
-            retryAfter: retryAfterMs > 0 ? Math.min(retryAfterMs, CFG.retryAfterMax) : 0 });
-        }
-      }, true);
+      partDocument.addEventListener('htmx:beforeOnLoad', onHtmxResponse, true);
       // Every way a request can end (error, timeout, abort) frees the next click.
-      for (const eventName of ['htmx:afterRequest', 'htmx:sendError', 'htmx:timeout', 'htmx:sendAbort']) {
+      for (const eventName of HTMX_REQUEST_END_EVENTS) {
         partDocument.addEventListener(eventName, () => {
           inFlight = false;
         }, true);
       }
+    }
 
-      // The page says "first click opens ads, second starts the download", so the
-      // second click comes right after. After that, click again only if nothing happened.
+    // Main path: read the htmx response and cancel the redirect.
+    function onHtmxResponse(event) {
+      inFlight = false;
+      const xhr = event.detail.xhr;
+      const directLink = xhr.getResponseHeader('HX-Redirect') || xhr.getResponseHeader('HX-Location')
+        || (xhr.responseText || '').match(DL_RE)?.[0];
+      if (take(directLink)) {
+        event.preventDefault();
+        return;
+      }
+      if (xhr.status >= HTTP_STATUS.FIRST_ERROR) {
+        event.preventDefault();
+        finish(describeHttpFailure(xhr));
+      }
+    }
+
+    // The page says "first click opens ads, second starts the download", so the
+    // second click comes right after. After that, click again only if nothing happened.
+    function scheduleClicks(downloadButton) {
       let clicks = 0;
       const click = () => {
         if (done || inFlight) {
           return;
         }
         if (++clicks > CFG.maxClicks) {
-          return clearInterval(clicker);
+          clearInterval(clicker);
+          return;
         }
         const retryClicks = clicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
         const maxRetryClicks = CFG.maxClicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
@@ -1299,12 +1313,60 @@
       };
       clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
       clicker = setInterval(click, CFG.clickEvery);
-    });
+    }
+
+    frame.addEventListener('load', onPartPageLoad);
 
     onState(TEXT.opening, PART_STATUS.WORKING);
     frame.src = page.href;
     mount.append(box);
     return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
+  }
+
+  // The document of a same-origin frame, or null once it shows a page from another origin.
+  function readFrameDocument(iframe) {
+    try {
+      return iframe.contentDocument;
+    } catch {
+      return null; // another origin: the caller treats it as a page that left the site
+    }
+  }
+
+  // A part page without the download button: rate limited, removed, or something unexpected.
+  function classifyPageWithoutButton(partDocument) {
+    const pageText = partDocument.body.innerText.replace(/\s+/g, ' ').trim().slice(0, LIMITS.PAGE_TEXT_SAMPLE_LENGTH);
+    const visibleText = `${pageText} ${partDocument.title}`;
+    // A rate-limited request returns a short "rate limited" text page with HTTP 429.
+    if (/rate.?limit|too many requests/i.test(visibleText)) {
+      return { error: TEXT.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS };
+    }
+    if (/not found|404|deleted|removed/i.test(visibleText)) {
+      return { error: TEXT.removed, code: 'removed' };
+    }
+    return { error: TEXT.noButton, code: 'nobutton' };
+  }
+
+  // The result for a request the server refused: the error to show and how long to pause.
+  function describeHttpFailure(xhr) {
+    const errorText = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, LIMITS.ERROR_TEXT_LENGTH);
+    const detail = errorText ? ` (${errorText})` : '';
+    const retryAfterMs = parseRetryAfter(xhr.getResponseHeader('Retry-After'));
+    return {
+      error: xhr.status === HTTP_STATUS.TOO_MANY_REQUESTS ? TEXT.rateLimited : `HTTP ${xhr.status}${detail}`,
+      status: xhr.status,
+      retryAfter: retryAfterMs > 0 ? Math.min(retryAfterMs, CFG.retryAfterMax) : 0,
+    };
+  }
+
+  // Retry-After is either seconds or an HTTP date. NaN when there is none.
+  function parseRetryAfter(header) {
+    if (!header) {
+      return NaN;
+    }
+    if (/^\d+$/.test(header.trim())) {
+      return +header * MS_PER_SECOND;
+    }
+    return Date.parse(header) - Date.now();
   }
 
   // Scroll the part page (only the page inside the frame, never the panel or the host page)
@@ -1342,6 +1404,7 @@
     CAPTCHA_FALLBACK_PASS_MS: 2_000, // the widget could not load: carry on by itself
     CAPTCHA_GIVE_UP_MS: 12_000, // nobody clicked: carry on so the demo never hangs
     READY_AFTER_PASS_MS: 500,
+    RATE_LIMIT_PAUSE_MS: 3_000, // the first rate-limit pause, shorter than in a real run
   });
   const DEMO_RATE_LIMITED_PART = 6; // one rate limit, to show the pause
   const DEMO_CAPTCHA_PART = 3; // one part asks for a check, like a real Turnstile challenge
@@ -1621,40 +1684,81 @@
     }
 
     function refresh() {
+      const counts = countParts();
+      renderProgress(counts);
+      renderStats(counts);
+      renderTabTitle(counts);
+      renderControls(counts);
+    }
+
+    // How many parts are resolved, failed and still to go.
+    function countParts() {
       const total = runState.parts.length;
-      const resolvedCount = runState.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
-      const fail = runState.parts.filter((part) => part.status === PART_STATUS.FAILED).length;
-      const left = total - resolvedCount - fail;
-      const percentDone = total ? Math.round(((resolvedCount + fail) / total) * PERCENT) : 0;
+      const resolved = runState.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
+      const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED).length;
+      return { total, resolved, failed, left: total - resolved - failed };
+    }
+
+    function renderProgress({ total, resolved, failed, left }) {
+      const percentDone = total ? Math.round(((resolved + failed) / total) * PERCENT) : 0;
       bar.style.width = `${percentDone}%`;
       progress.setAttribute('aria-valuenow', String(percentDone));
-      progress.classList.toggle('warn', !!fail && !left); // finished with failures
-      const totalTime = runState.times.reduce((sum, time) => sum + time, 0);
-      const avg = runState.times.length ? totalTime / runState.times.length : 0;
-      // Parts go in waves of S.conc, so 1 part left still takes a whole part's time.
-      const eta = Math.ceil(left / Math.max(1, runState.conc)) * avg + Math.max(0, runState.cooldownUntil - Date.now());
-      fill(stats, [
-        createElement('span', {}, createElement('b', {}, resolvedCount), ` ${TEXT.statOk}`),
-        createElement('span', {}, createElement('b', {}, fail), ` ${TEXT.statFail}`),
-        createElement('span', {}, createElement('b', {}, left), ` ${TEXT.statLeft}`),
-        isRunning() && avg && left ? createElement('span', {}, '~', createElement('b', {}, fmtTime(eta)), ` ${TEXT.statEta}`) : null,
-      ]);
-      panel.badge.textContent = `${resolvedCount}/${total}`;
-      if (!runState.isPanelClosed) {
-        document.title = isRunning() ? `(${resolvedCount}/${total}) Digrab` : (resolvedCount || fail ? `${fail ? '!' : '✓'} ${resolvedCount}/${total} Digrab` : baseTitle);
-      }
+      progress.classList.toggle('warn', !!failed && !left); // finished with failures
+    }
 
-      // the stop note says "Resume"
-      const canResume = runState.phase !== RUN_PHASE.IDLE && left > 0;
-      startButton.textContent = isRunning() ? TEXT.stop : canResume ? TEXT.resume : TEXT.start;
+    // Average time per part so far, and the time left: parts go in waves of runState.conc,
+    // so 1 part left still takes a whole part's time, plus any pause still running.
+    function estimateTimeLeft(left) {
+      const totalTime = runState.times.reduce((sum, time) => sum + time, 0);
+      const average = runState.times.length ? totalTime / runState.times.length : 0;
+      const pauseLeft = Math.max(0, runState.cooldownUntil - Date.now());
+      return { average, timeLeft: Math.ceil(left / Math.max(1, runState.conc)) * average + pauseLeft };
+    }
+
+    function renderStats({ total, resolved, failed, left }) {
+      const { average, timeLeft } = estimateTimeLeft(left);
+      const showTimeLeft = isRunning() && average && left;
+      fill(stats, [
+        createElement('span', {}, createElement('b', {}, resolved), ` ${TEXT.statOk}`),
+        createElement('span', {}, createElement('b', {}, failed), ` ${TEXT.statFail}`),
+        createElement('span', {}, createElement('b', {}, left), ` ${TEXT.statLeft}`),
+        showTimeLeft ? createElement('span', {}, '~', createElement('b', {}, fmtTime(timeLeft)), ` ${TEXT.statEta}`) : null,
+      ]);
+      panel.badge.textContent = `${resolved}/${total}`;
+    }
+
+    function renderTabTitle({ total, resolved, failed }) {
+      if (runState.isPanelClosed) {
+        return;
+      }
+      const count = `${resolved}/${total}`;
+      if (isRunning()) {
+        document.title = `(${count}) Digrab`;
+      } else if (resolved || failed) {
+        document.title = `${failed ? '!' : '✓'} ${count} Digrab`;
+      } else {
+        document.title = baseTitle;
+      }
+    }
+
+    function renderControls({ resolved, failed, left }) {
+      startButton.textContent = startButtonLabel(left);
       startButton.disabled = runState.phase === RUN_PHASE.STOPPING; // parts are being cancelled
       startButton.className = `btn ${isRunning() ? 'danger' : 'primary'}`;
       startButton.hidden = !isRunning() && left === 0;
-      retryButton.hidden = isRunning() || !fail;
-      retryButton.textContent = TEXT.retryFails(fail);
-      copyButton.disabled = saveButton.disabled = !resolvedCount;
-      copyButton.textContent = TEXT.copyLinks(resolvedCount);
+      retryButton.hidden = isRunning() || !failed;
+      retryButton.textContent = TEXT.retryFails(failed);
+      copyButton.disabled = saveButton.disabled = !resolved;
+      copyButton.textContent = TEXT.copyLinks(resolved);
       concurrencySelect.disabled = isRunning();
+    }
+
+    // Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
+    function startButtonLabel(left) {
+      if (isRunning()) {
+        return TEXT.stop;
+      }
+      return runState.phase !== RUN_PHASE.IDLE && left > 0 ? TEXT.resume : TEXT.start;
     }
 
     // One place decides the running message, so the pause, a hidden tab and the normal
@@ -1724,6 +1828,60 @@
       return false;
     }
 
+    // One try at a part, in a frame (or simulated in the demo).
+    async function runAttempt(part, attempt) {
+      const onState = (text, status) => setPartStatus(part, status, text);
+      const demoSequence = runState.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
+      const attemptHandle = demo ? demoPart(part.link, { mount: frames, onState }, demoSequence)
+        : resolvePart(part.link, { mount: frames, onState });
+      runState.active.add(attemptHandle);
+      showFrames(true);
+      const result = await attemptHandle.promise;
+      runState.active.delete(attemptHandle);
+      closeFramesWhenIdle();
+      return result;
+    }
+
+    // Close a moment later, so the next part starting right away doesn't make it blink.
+    function closeFramesWhenIdle() {
+      if (runState.active.size) {
+        return;
+      }
+      if (Date.now() < runState.cooldownUntil) {
+        showFrames(false); // paused: nothing will start soon
+        return;
+      }
+      setTimeout(() => {
+        if (!runState.active.size) {
+          showFrames(false);
+        }
+      }, TIMING.FRAMES_CLOSE_DELAY_MS);
+    }
+
+    function markResolved(part, result, startedAt) {
+      // A link without "#name" gets its name from the part page (only a real part page).
+      if (result.title && !part.link.includes('#')) {
+        part.file = result.title;
+        part.nameEl.textContent = part.nameEl.title = result.title;
+      }
+      part.url = result.url;
+      part.error = null;
+      runState.times.push(performance.now() - startedAt);
+      runState.backoff = 0; // things are flowing again
+      runState.badPages = 0;
+      setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
+    }
+
+    function markFailed(part, result) {
+      setPartStatus(part, PART_STATUS.FAILED, result.error);
+      // Several unexpected pages in a row: the site probably changed. Stop instead of
+      // burning through the whole list (and looking like a bot doing it).
+      if (result.code === 'nobutton' && ++runState.badPages >= CFG.siteChangedAfter && !isStopRequested()) {
+        runState.siteChanged = true;
+        stop();
+      }
+    }
+
     async function runJob(part) {
       part.row.scrollIntoView({ block: 'nearest' });
       let limited = 0;
@@ -1733,40 +1891,9 @@
           break;
         }
         const startedAt = performance.now();
-        const onState = (text, kind) => setPartStatus(part, kind, text);
-        const demoSequence = runState.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
-        const attemptHandle = demo ? demoPart(part.link, { mount: frames, onState }, demoSequence)
-          : resolvePart(part.link, { mount: frames, onState });
-        runState.active.add(attemptHandle);
-        showFrames(true);
-        const result = await attemptHandle.promise;
-        runState.active.delete(attemptHandle);
-        // Close a moment later, so the next part starting right away doesn't make it blink.
-        if (!runState.active.size) {
-          if (Date.now() < runState.cooldownUntil) {
-            showFrames(false);
-          } // paused: nothing will start soon
-          else {
-            setTimeout(() => {
-              if (!runState.active.size) {
-                showFrames(false);
-              }
-            }, TIMING.FRAMES_CLOSE_DELAY_MS);
-          }
-        }
-
+        const result = await runAttempt(part, attempt);
         if (result.url) {
-          // A link without "#name" gets its name from the part page (only a real part page).
-          if (result.title && !part.link.includes('#')) {
-            part.file = result.title;
-            part.nameEl.textContent = part.nameEl.title = result.title;
-          }
-          part.url = result.url;
-          part.error = null;
-          runState.times.push(performance.now() - startedAt);
-          runState.backoff = 0; // things are flowing again
-          runState.badPages = 0;
-          setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
+          markResolved(part, result, startedAt);
           break;
         }
         part.error = result.error;
@@ -1779,13 +1906,7 @@
           coolDown(result.retryAfter);
           continue;
         }
-        setPartStatus(part, PART_STATUS.FAILED, result.error);
-        // Several unexpected pages in a row: the site probably changed. Stop instead of
-        // burning through the whole list (and looking like a bot doing it).
-        if (result.code === 'nobutton' && ++runState.badPages >= CFG.siteChangedAfter && !isStopRequested()) {
-          runState.siteChanged = true;
-          stop();
-        }
+        markFailed(part, result);
         break;
       }
       refresh();
@@ -1816,26 +1937,32 @@
       const run = runState.run = (runState.run || 0) + 1;
       refresh();
       if (Date.now() < runState.cooldownUntil) {
-        cooldownTicker();
-      } // still inside a pause from before Stop
-      else {
+        cooldownTicker(); // still inside a pause from before Stop
+      } else {
         runningNote();
       }
 
       await runQueue(queue, runState.conc);
-      for (let pass = 0; pass < CFG.retries && !isStopRequested() && !onlyFailed; pass++) {
-        const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed'); // a removed file stays removed
-        if (!failed.length) {
-          break;
-        }
-        setNote(note, 'warn', TEXT.retryPass(failed.length));
-        failed.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queuedRetry));
-        await runQueue(failed, 1);
+      if (!onlyFailed) {
+        await retryFailedParts();
       }
 
       runState.phase = isStopRequested() ? RUN_PHASE.STOPPED : RUN_PHASE.FINISHED;
       refresh();
       finished(run);
+    }
+
+    // Automatic retries at the end, one part at a time. A removed file stays removed.
+    async function retryFailedParts() {
+      for (let pass = 0; pass < CFG.retries && !isStopRequested(); pass++) {
+        const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed');
+        if (!failed.length) {
+          return;
+        }
+        setNote(note, 'warn', TEXT.retryPass(failed.length));
+        failed.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queuedRetry));
+        await runQueue(failed, 1);
+      }
     }
 
     function stop() {
@@ -1867,6 +1994,13 @@
       }
     }
 
+    function howToGetTheLinks(copied, resolvedCount) {
+      if (copied) {
+        return TEXT.linksCopied(resolvedCount);
+      }
+      return resolvedCount ? TEXT.useButtons : '';
+    }
+
     async function finished(run) {
       remember();
       if (isStopRequested()) {
@@ -1877,13 +2011,14 @@
       const fail = total - resolvedCount;
       const copied = !demo && resolvedCount > 0 && await copyText(okUrls().join('\n'));
       if (isRunning() || runState.run !== run || runState.isPanelClosed) {
-        return;
-      } // a new run started while copying
-      const what = copied ? TEXT.linksCopied(resolvedCount) : resolvedCount ? TEXT.useButtons : '';
+        return; // a new run started while copying
+      }
+      const what = howToGetTheLinks(copied, resolvedCount);
       if (!fail) {
         setNote(note, 'ok', createElement('b', {}, TEXT.allDone), what);
       } else {
-        setNote(note, resolvedCount ? 'warn' : 'err', createElement('b', {}, TEXT.someFailed(resolvedCount, total)), what, TEXT.retryHint);
+        const summary = createElement('b', {}, TEXT.someFailed(resolvedCount, total));
+        setNote(note, resolvedCount ? 'warn' : 'err', summary, what, TEXT.retryHint);
       }
     }
 
@@ -1958,49 +2093,49 @@
   }
 
   // ==================================================================== boot
-  const host = location.hostname;
-  const DEMO = location.hash === '#digrab-demo';
-  if (DEMO) {
+  const FITGIRL_GAME_HOSTS = Object.freeze(['fitgirl-repacks.site', 'www.fitgirl-repacks.site']);
+
+  // Which panel to show depends on the site and on what the address carries.
+  function boot() {
+    if (location.hash === '#digrab-demo') {
+      startDemo();
+    } else if (location.hostname === 'paste.fitgirl-repacks.site') {
+      listMode();
+    } else if (FITGIRL_GAME_HOSTS.includes(location.hostname)) {
+      bootGamePage();
+    } else if (location.hostname === 'fuckingfast.co') {
+      bootFuckingfastPage();
+    } else {
+      showWrongSite();
+    }
+  }
+
+  function startDemo() {
     history.replaceState(null, '', location.pathname + location.search);
     if (!window.__digrabTestConfig) {
-      Object.assign(CFG, { backoff429: 3_000 });
-    } // a short pause reads better in a demo
+      Object.assign(CFG, { backoff429: DEMO_TIMING.RATE_LIMIT_PAUSE_MS }); // a short pause reads better in a demo
+    }
     ffMode(DEMO_LINKS, { demo: true, autostart: true });
-    return;
   }
-  if (host === 'paste.fitgirl-repacks.site') {
-    listMode();
-  } else if (host === 'fitgirl-repacks.site' || host === 'www.fitgirl-repacks.site') {
-    // Game pages only (one post). The FuckingFast spoiler already holds every part link.
+
+  // Game pages only (one post). The FuckingFast spoiler already holds every part link.
+  function bootGamePage() {
     const posts = document.querySelectorAll('article');
     if (posts.length === 1) {
       const titleElement = posts[0].querySelector('.entry-title');
       listMode({ scope: posts[0], minimized: IS_USERSCRIPT, title: titleElement ? titleElement.textContent.trim() : '' });
     } else if (!IS_USERSCRIPT) {
-      const panel = createPanel();
-      panel.body.append(createElement('div', { class: 'note warn' }, TEXT.wrongSite));
+      showWrongSite();
     }
-  } else if (host === 'fuckingfast.co') {
-    let links = [];
-    let nonce = '';
-    let hadList = false;
-    let capped = 0;
-    if (location.hash.startsWith('#' + HASH_KEY)) {
-      hadList = true;
-      try {
-        const data = JSON.parse(decodeURIComponent(location.hash.slice(HASH_KEY.length + 1)));
-        nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, LIMITS.NONCE_MAX_LENGTH) : '';
-        // Only fuckingfast part pages (parseLinks), and a sane number of them, whoever made the link.
-        const all = parseLinks(Array.isArray(data) ? data : data?.links);
-        if (all.length > MAX_PARTS) {
-          capped = MAX_PARTS;
-        }
-        links = all.slice(0, MAX_PARTS);
-      } catch {
-        // Ignored: a malformed list in the address: treated as no list (the panel says so).
-      }
-      history.replaceState(null, '', location.pathname + location.search); // a reload won't start over
-    }
+  }
+
+  function showWrongSite() {
+    const panel = createPanel();
+    panel.body.append(createElement('div', { class: 'note warn' }, TEXT.wrongSite));
+  }
+
+  function bootFuckingfastPage() {
+    const { hadList, links, nonce, capped } = readListFromAddress();
     if (hadList && !links.length) {
       // Say so, instead of a silent pill while the FitGirl tab says the run started.
       const panel = createPanel();
@@ -2008,20 +2143,46 @@
     } else if (links.length || !IS_USERSCRIPT) {
       ffMode(links, { waitConfirm: nonce ? askOpener(nonce) : null, capped });
     } else {
-      // Userscript on a regular fuckingfast page: only a small button.
-      const pillHost = createElement('div');
-      const root = pillHost.attachShadow({ mode: 'open' });
-      const open = () => {
-        pillHost.remove();
-        ffMode();
-      };
-      applyCss(root);
-      root.append(createElement('button', { class: 'pill', onclick: open }, 'Digrab'));
-      document.body.append(pillHost);
-      window.__digrab = { show: open };
+      showPill();
     }
-  } else {
-    const panel = createPanel();
-    panel.body.append(createElement('div', { class: 'note warn' }, TEXT.wrongSite));
   }
+
+  // A list passed in the address (#digrab=...): only fuckingfast part pages, and a sane number
+  // of them, whoever made the link. The list leaves the address so a reload won't start over.
+  function readListFromAddress() {
+    const list = { hadList: false, links: [], nonce: '', capped: 0 };
+    if (!location.hash.startsWith('#' + HASH_KEY)) {
+      return list;
+    }
+    list.hadList = true;
+    try {
+      const data = JSON.parse(decodeURIComponent(location.hash.slice(HASH_KEY.length + 1)));
+      list.nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, LIMITS.NONCE_MAX_LENGTH) : '';
+      const all = parseLinks(Array.isArray(data) ? data : data?.links);
+      if (all.length > MAX_PARTS) {
+        list.capped = MAX_PARTS;
+      }
+      list.links = all.slice(0, MAX_PARTS);
+    } catch {
+      // Ignored: a malformed list in the address is treated as no list (the panel says so).
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+    return list;
+  }
+
+  // Userscript on a regular fuckingfast page: only a small button.
+  function showPill() {
+    const pillHost = createElement('div');
+    const root = pillHost.attachShadow({ mode: 'open' });
+    const open = () => {
+      pillHost.remove();
+      ffMode();
+    };
+    applyCss(root);
+    root.append(createElement('button', { class: 'pill', onclick: open }, 'Digrab'));
+    document.body.append(pillHost);
+    window.__digrab = { show: open };
+  }
+
+  boot();
 })();
