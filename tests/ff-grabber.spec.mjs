@@ -208,3 +208,32 @@ test.describe('Recent on FitGirl pages', () => {
     await expect(p.locator('details.recent').getByRole('button', { name: 'Clear' })).toBeVisible();
   });
 });
+
+test.describe('demo mode', () => {
+  test('#ffgrab-demo runs a full simulated run without touching any site', async ({ page }) => {
+    const hits = [];
+    page.on('request', (r) => { if (/fuckingfast\.co\/demo|dl\.fuckingfast/.test(r.url())) hits.push(r.url()); });
+    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo'); // works on any supported page
+    await runScript(page, { config: FAST });
+    const p = panel(page);
+    await expect(p.locator('.hint.demo')).toContainText('Demo mode');
+    await expect(p.locator('.demo-frame.att')).toBeVisible({ timeout: 15_000 });            // the simulated check (part 4)
+    await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 15_000 }); // the simulated 429 (part 7)
+    await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
+    await expect(p.locator('.dot.ok')).toHaveCount(12);
+    expect(hits).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull(); // demo runs are not saved
+    expect(new URL(page.url()).hash).toBe('');
+  });
+});
+
+test.describe('motion', () => {
+  test('panel enters with the shared easing; reduced motion turns animations off', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    const anim = () => panel(page).locator('.panel').evaluate((el) => getComputedStyle(el).animationName);
+    expect(await anim()).toBe('ff-in');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await anim()).toBe('none');
+  });
+});

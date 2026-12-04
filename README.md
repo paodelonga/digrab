@@ -74,6 +74,8 @@ Updates come through the same link.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save .txt** writes them to a file.
 
+Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#ffgrab-demo` at the end of the address, for example `https://fuckingfast.co/#ffgrab-demo`, and FF Grabber plays a full simulated run: sample links, a captcha moment, a rate-limit pause. Nothing is downloaded and no part page is opened.
+
 You can also open any fuckingfast.co page, open the panel (the *FF Grabber* button in the corner, or the console) and paste a list of links by hand.
 
 Your last 15 runs are kept under **Recent**, to copy the links or save the `.txt` again later. It shows up in the fuckingfast panel and, for runs you started from a FitGirl page, at the bottom of that page's panel too (the fuckingfast tab sends the result back when it finishes). They stay in your browser only. Old links can expire; if one stops working, run that game again.

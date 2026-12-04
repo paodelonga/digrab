@@ -21,7 +21,7 @@ That runs three things, the same ones CI runs on every push and pull request:
 - `npm run lint`: ESLint.
 - `npm test`: Playwright in Chromium and Firefox. The FitGirl paste, a game page and fuckingfast part pages are served from local fixtures (`tests/fixtures.mjs`), so the tests never reach the real sites or Cloudflare. The part pages copy the real flow: the first click opens an ad, the second answers with `HX-Redirect`.
 
-Every test also fails if a panel shows `null`, `undefined`, `NaN` or `[object`. Before a release, look at the panels too: `npm run screens -- screens pt-BR` (or `en-US`) saves a screenshot of each state (part list, Recent, rate-limit pause, finished) into `screens/`.
+Every test also fails if a panel shows `null`, `undefined`, `NaN` or `[object`. Before a release, look at the panels too: `npm run screens -- screens pt-BR` (or `en-US`) saves a screenshot of each state (part list, Recent, rate-limit pause, finished) into `screens/`, and `npm run demo-video` records the demo mode (`#ffgrab-demo`) to check motion: transitions should be smooth, with no jumps in the panel height.
 
 Interface text lives in `STRINGS` in the script. Add every new string to both `en` and `pt`.
 

@@ -2,7 +2,7 @@
 // @name              FF Grabber
 // @name:pt-BR        FF Grabber
 // @namespace         https://github.com/paodelonga/ff-grabber
-// @version           2.3.1
+// @version           2.4.0
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das parts listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
@@ -113,6 +113,8 @@
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
       cooldown: (s, n) => `O FuckingFast limitou as requisições. Aguardando ${s}s para continuar com ${n} parte${n === 1 ? '' : 's'} por vez.`,
       runDone: (ok, total) => `Links prontos: ${ok} de ${total}. `,
+      demoNote: 'Modo demonstração: nada é baixado e nenhum site é acessado. Os links são de exemplo.',
+      demoCaptcha: 'Verificação (demo): clique aqui',
       framesHint: 'Se aparecer um Captcha aqui, clique nele.',
       perTime: (n) => `${n} parte${n === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
@@ -176,6 +178,8 @@
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
       cooldown: (s, n) => `FuckingFast is rate limiting. Waiting ${s}s, then continuing with ${n} part${n === 1 ? '' : 's'} at a time.`,
       runDone: (ok, total) => `Links ready: ${ok} of ${total}. `,
+      demoNote: 'Demo mode: nothing is downloaded and no site is contacted. The links are samples.',
+      demoCaptcha: 'Check (demo): click here',
       framesHint: 'If a captcha shows up here, click it.',
       perTime: (n) => `${n} part${n === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
@@ -372,10 +376,35 @@
     .dot.fail { background: #ef4444; }
     .dot.att { background: #a855f7; animation: pulse .6s infinite; }
     @keyframes pulse { 50% { opacity: .35; } }
-    .framesbox { display: flex; flex-direction: column; gap: 6px; }
-    .framesbox[hidden] { display: none; }
+    /* Motion: one easing everywhere, entrance only, no bounce, no blur. */
+    :host { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes ff-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes ff-note { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @keyframes ff-done { from { background: rgba(34, 197, 94, .18); } to { background: transparent; } }
+    .panel { animation: ff-in .8s var(--ease) both; }
+    .note.pop { animation: ff-note .4s var(--ease) both; }
+    .item.just-done { animation: ff-done .9s var(--ease); }
+    .btn, .iconbtn, .pill { transition: transform .25s var(--ease), background-color .25s var(--ease), opacity .25s var(--ease); }
+    .btn:hover:not(:disabled), .pill:hover { transform: scale(1.01); }
+    .btn:active:not(:disabled), .pill:active { transform: scale(.99); }
+    .dot { transition: background-color .3s var(--ease); }
+    .frames iframe, .frames .demo-frame { transition: height .3s var(--ease), outline-color .3s var(--ease); }
+    details.recent[open] .hist { animation: ff-note .4s var(--ease) both; }
+    .demo-frame { width: 300px; height: 110px; flex: none; border: 1px solid #2c313a; border-radius: 6px; background: #fff;
+      color: #111; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; cursor: pointer; }
+    .demo-frame.att { outline: 2px solid #a855f7; height: 140px; }
+    .demo-frame i { width: 18px; height: 18px; border: 2px solid #9ca3af; border-radius: 4px; }
+    .demo-frame .demo-host { font: 700 15px system-ui, sans-serif; letter-spacing: .02em; color: #111; opacity: .8; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    /* The frames area opens and closes smoothly instead of making the panel jump. */
+    .framesbox { display: grid; grid-template-rows: 0fr; opacity: 0; margin-bottom: -10px;
+      transition: grid-template-rows .35s var(--ease), opacity .35s var(--ease), margin-bottom .35s var(--ease); }
+    .framesbox.open { grid-template-rows: 1fr; opacity: 1; margin-bottom: 0; }
+    .framesbox > .inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
     .hint { font-size: 11px; color: #9aa3b2; }
-    .frames { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .frames { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 114px; } /* keeps its height while frames come and go */
     .frames iframe { width: 300px; height: 110px; border: 1px solid #2c313a; border-radius: 6px; background: #fff; flex: none; }
     .frames iframe.att { outline: 2px solid #a855f7; height: 220px; }
     input[type=text], textarea, select { font: inherit; color: #e7e9ee; background: #0f1115; border: 1px solid #2c313a;
@@ -427,7 +456,12 @@
   }
 
   // Replace the content and style of a message box. No innerHTML anywhere.
-  const setNote = (el, kind, ...content) => { el.className = `note ${kind || ''}`; fill(el, ...content); };
+  const setNote = (el, kind, ...content) => {
+    el.className = `note ${kind || ''}`;
+    fill(el, ...content);
+    void el.offsetWidth; // restart the entrance animation
+    el.classList.add('pop');
+  };
 
   // ---------------------------------------------------------------- Recent
   // The list of past runs. The fuckingfast tab saves each run and also sends it to the
@@ -735,8 +769,57 @@
     return { promise, cancel: () => finish({ error: T.stopped, cancelled: true }) };
   }
 
+  // ================================================================== demo
+  // ffgrab demo: the real panel with a simulated run (no network, sample links).
+  // Open any supported page with #ffgrab-demo, or paste the script on a page with that hash.
+  const DEMO_LINKS = Array.from({ length: 12 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    return `https://fuckingfast.co/demo${n}aaaaaa#Example_Game_--_fitgirl-repacks.site_--_.part${n}.rar`;
+  });
+
+  function demoPart(link, { mount, onState }, seq) {
+    const id = new URL(link).pathname.slice(1);
+    const timers = [];
+    let done = false;
+    let resolveP;
+    const promise = new Promise((r) => { resolveP = r; });
+    // Like the real run, every active part has a frame; the "check" one asks for a click.
+    const frame = h('div', { class: 'demo-frame' }, h('span', { class: 'demo-host' }, 'fuckingfast.co'));
+    mount.append(frame);
+    const at = (ms, fn) => timers.push(setTimeout(() => { if (!done) fn(); }, ms));
+    const finish = (res) => { if (done) return; done = true; timers.forEach(clearTimeout); frame.remove(); resolveP(res); };
+    const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
+    const jitter = 400 + ((seq * 337) % 700);
+    onState(T.opening, 'run');
+    if (seq === 6) { // one rate limit, to show the pause
+      at(350, () => finish({ error: T.rateLimited, status: 429 }));
+    } else if (seq === 3) { // one part asks for a check
+      let clicked = false;
+      const solve = () => {
+        if (clicked) return;
+        clicked = true;
+        frame.classList.remove('att');
+        onState(T.requesting, 'run');
+        at(500, ready);
+      };
+      at(400, () => onState(T.checking, 'run'));
+      at(1400, () => {
+        fill(frame, h('i'), T.demoCaptcha);
+        frame.classList.add('att');
+        frame.addEventListener('click', solve);
+        onState(T.stuck, 'att');
+      });
+      at(3600, solve); // nobody clicked: carry on so the demo never hangs
+    } else {
+      at(250, () => onState(T.checking, 'run'));
+      at(250 + jitter, () => onState(T.requesting, 'run'));
+      at(550 + jitter, ready);
+    }
+    return { promise, cancel: () => finish({ error: T.stopped, cancelled: true }) };
+  }
+
   // ========================================================= fuckingfast.co
-  function ffMode(initialLinks = []) {
+  function ffMode(initialLinks = [], { demo = false } = {}) {
     const ui = createPanel();
     const S = { jobs: [], running: false, stopReq: false, active: new Set(), times: [], conc: CFG.concurrency, prefix: '', game: '', cooldownUntil: 0, backoff: 0 };
     const baseTitle = document.title;
@@ -745,7 +828,7 @@
     const bar = h('i');
     const stats = h('div', { class: 'stats' });
     const frames = h('div', { class: 'frames' });
-    const framesBox = h('div', { class: 'framesbox', hidden: true }, h('div', { class: 'hint' }, T.framesHint), frames);
+    const framesBox = h('div', { class: 'framesbox' }, h('div', { class: 'inner' }, h('div', { class: 'hint' }, T.framesHint), frames));
     const list = h('div', { class: 'list' });
     const conc = h('select', { title: T.perTimeTitle, onchange: () => { S.conc = +conc.value; } },
       [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
@@ -790,6 +873,7 @@
       job.stEl.textContent = text;
       job.stEl.title = text;
       job.row.classList.toggle('clickable', !!job.url);
+      if (kind === 'ok' && !job.flashed) { job.flashed = true; job.row.classList.add('just-done'); }
     }
 
     function setLinks(links) {
@@ -888,12 +972,15 @@
       for (let attempt = 0; ; attempt++) {
         if (!(await waitTurn(job))) { setJob(job, 'pending', T.stopped); break; }
         const t0 = performance.now();
-        const r = resolvePart(job.link, { mount: frames, onState: (txt, kind) => setJob(job, kind, txt) });
+        const onState = (txt, kind) => setJob(job, kind, txt);
+        const r = demo ? demoPart(job.link, { mount: frames, onState }, S.jobs.indexOf(job) + attempt * 100)
+          : resolvePart(job.link, { mount: frames, onState });
         S.active.add(r);
-        framesBox.hidden = false;
+        framesBox.classList.add('open');
         const res = await r.promise;
         S.active.delete(r);
-        if (!S.active.size) framesBox.hidden = true;
+        // Close a moment later, so the next part starting right away doesn't make it blink.
+        if (!S.active.size) setTimeout(() => { if (!S.active.size) framesBox.classList.remove('open'); }, 400);
 
         if (res.title && !job.link.includes('#') && res.status !== 429) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
         if (res.url) {
@@ -952,7 +1039,7 @@
 
     function remember() {
       const links = okUrls();
-      if (!links.length) return;
+      if (!links.length || demo) return;
       const entry = { id: S.runId, at: Date.now(), game: S.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
         total: S.jobs.length, ok: links.length, links };
       recent.add(entry);
@@ -964,7 +1051,7 @@
       remember();
       if (S.stopReq) return;
       const ok = okUrls().length, total = S.jobs.length, fail = total - ok;
-      const copied = ok > 0 && await copyText(okUrls().join('\n'));
+      const copied = !demo && ok > 0 && await copyText(okUrls().join('\n'));
       const what = copied ? T.linksCopied(ok) : ok ? T.useButtons : '';
       if (!fail) setNote(note, 'ok', h('b', {}, T.allDone), what);
       else setNote(note, ok ? 'warn' : 'err', h('b', {}, T.someFailed(ok, total)), what, T.retryHint);
@@ -984,12 +1071,23 @@
       else setNote(note, '', T.working);
     });
 
-    if (initialLinks.length) { setLinks(initialLinks); start(); }
+    if (initialLinks.length) {
+      setLinks(initialLinks);
+      if (demo) runView.prepend(h('div', { class: 'hint demo' }, T.demoNote));
+      start();
+    }
     else ui.body.append(inputView);
   }
 
   // ==================================================================== boot
   const host = location.hostname;
+  const DEMO = location.hash === '#ffgrab-demo';
+  if (DEMO) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!window.__ffgrabTestConfig) Object.assign(CFG, { backoff429: 3_000 }); // a short pause reads better in a demo
+    ffMode(DEMO_LINKS, { demo: true });
+    return;
+  }
   if (host === 'paste.fitgirl-repacks.site') {
     listMode();
   } else if (host === 'fitgirl-repacks.site' || host === 'www.fitgirl-repacks.site') {

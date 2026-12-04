@@ -74,6 +74,8 @@ As atualizações chegam pelo mesmo link.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar .txt** grava num arquivo.
 
+Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#ffgrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#ffgrab-demo`, e o FF Grabber faz uma execução simulada completa: links de exemplo, um momento de captcha e uma pausa por rate limit. Nada é baixado e nenhuma página de parte é aberta.
+
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *FF Grabber* no canto, ou pelo console) e colar uma lista de links na mão.
 
 As últimas 15 execuções ficam em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Aparecem no painel do fuckingfast e, nas execuções iniciadas por uma página da FitGirl, também no fim do painel dessa página (a aba do fuckingfast manda o resultado de volta quando termina). Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
