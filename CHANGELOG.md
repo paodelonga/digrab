@@ -4,9 +4,19 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-04
+
 ### Added
+- Recent also appears on the FitGirl page or paste that started the run: the fuckingfast tab sends the result back when it finishes, and the page shows "Links ready" with a copy button.
 - CI on every push and pull request: header and translation checks, lint, and browser tests in Chromium and Firefox against local copies of the sites.
 - Releases are published by GitHub Actions when a version tag is pushed.
+
+### Fixed
+- Rate limit (HTTP 429): the run no longer fails every remaining part with "Download button not found". It pauses (15 s, doubling while it continues), halves the parts at a time and carries on; a part only fails after being limited 8 times.
+- Clicking, dragging and Shift+click now work on the whole row, not only on the checkbox.
+
+### Changed
+- Portuguese texts reviewed ("Obter links diretos", "Obtendo o link" and others).
 
 ## [2.2.0] - 2026-12-04
 
@@ -33,7 +43,8 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/paodelonga/ff-grabber/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/paodelonga/ff-grabber/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/paodelonga/ff-grabber/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/paodelonga/ff-grabber/releases/tag/v2.1.0

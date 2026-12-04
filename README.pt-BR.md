@@ -67,7 +67,7 @@ As atualizações chegam pelo mesmo link.
 ## Como usar
 
 1. Abra a página do jogo no site da FitGirl. O painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
-2. O painel lista as partes. Desmarque as que você não quer. Arraste sobre a lista para marcar ou desmarcar várias de uma vez; o filtro e o <kbd>Shift</kbd>+clique também ajudam.
+2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre a lista para marcar ou desmarcar várias de uma vez, ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
 3. Clique em **Pegar links diretos**. Uma aba do fuckingfast abre.
    - Userscript: ela começa sozinha.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
@@ -76,7 +76,7 @@ As atualizações chegam pelo mesmo link.
 
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *FF Grabber* no canto, ou pelo console) e colar uma lista de links na mão.
 
-Esse mesmo painel guarda as últimas 15 execuções em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
+As últimas 15 execuções ficam em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Aparecem no painel do fuckingfast e, nas execuções iniciadas por uma página da FitGirl, também no fim do painel dessa página (a aba do fuckingfast manda o resultado de volta quando termina). Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
 
 ### Se um quadro ficar roxo
 
@@ -170,7 +170,7 @@ Abra uma parte na mão e veja se o Cloudflare mostra um desafio. Passe por ele e
 <details>
 <summary><b>HTTP 429</b></summary>
 
-O servidor está limitando as requisições. O script espera 10 segundos e tenta mais uma vez. Use 1 ou 2 por vez.
+O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes depois de umas 100 partes). Quando isso acontece, o painel avisa, todas as partes esperam (15 s, e mais se continuar acontecendo), o número de partes por vez cai pela metade e a fila continua sozinha. Nenhuma parte é marcada como falha por isso, a não ser que seja limitada 8 vezes. Em jogos grandes, começar com 2 por vez evita a maior parte.
 </details>
 
 <details>

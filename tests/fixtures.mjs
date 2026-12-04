@@ -57,7 +57,15 @@ const partPage = (id, file) => html(file, `
 const removedPage = html('File not found', '<h1>404</h1><p>File not found or deleted.</p>');
 const blankFF = html('FUCKINGFAST', '<h1>FUCKINGFAST</h1>');
 
-export async function mockSites(page) {
+// Every N-th..M-th request to a part page answers HTTP 429 "rate limited", like the real site.
+export function rateLimiter({ from = 3, count = 3 } = {}) {
+  let n = 0;
+  return () => { n++; return n >= from && n < from + count; };
+}
+
+// `target` can be a page or a whole browser context (then new tabs are mocked too).
+export async function mockSites(target, { limited = () => false } = {}) {
+  const page = target;
   await page.route('https://paste.fitgirl-repacks.site/**', (r) => r.fulfill({ contentType: 'text/html', body: pastePage }));
   await page.route('https://fitgirl-repacks.site/**', (r) => {
     const url = new URL(r.request().url());
@@ -66,6 +74,7 @@ export async function mockSites(page) {
   await page.route('https://fuckingfast.co/**', (r) => {
     const id = new URL(r.request().url()).pathname.slice(1);
     if (id === REMOVED_ID) return r.fulfill({ status: 404, contentType: 'text/html', body: removedPage });
+    if (id && limited()) return r.fulfill({ status: 429, contentType: 'text/plain', body: 'rate limited' });
     const part = [...PARTS, ...OPTIONAL].find((p) => p.id === id);
     r.fulfill({ contentType: 'text/html', body: part ? partPage(part.id, part.file) : blankFF });
   });
@@ -75,8 +84,11 @@ export async function mockSites(page) {
 }
 
 // Load the script the way Tampermonkey (userscript: true) or the console would.
-export async function runScript(page, { userscript = false } = {}) {
+export const FAST = { firstClick: 50, secondClick: 150, backoff429: 600, backoffMax: 1200 };
+
+export async function runScript(page, { userscript = false, config = null } = {}) {
   if (userscript) await page.evaluate(() => { window.GM_info = { script: { name: 'FF Grabber' } }; });
+  if (config) await page.evaluate((c) => { window.__ffgrabTestConfig = c; }, config);
   await page.addScriptTag({ path: SCRIPT });
 }
 

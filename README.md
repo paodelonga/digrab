@@ -67,7 +67,7 @@ Updates come through the same link.
 ## Usage
 
 1. Open the game page on FitGirl's site. The panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
-2. The panel lists the parts. Untick the ones you don't want. Drag over the list to tick or untick several at once; the filter box and <kbd>Shift</kbd>+click help too.
+2. The panel lists the parts. Untick the ones you don't want. Click anywhere on a row, drag over the list to tick or untick several at once, or <kbd>Shift</kbd>+click to tick a range. The filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
@@ -76,7 +76,7 @@ Updates come through the same link.
 
 You can also open any fuckingfast.co page, open the panel (the *FF Grabber* button in the corner, or the console) and paste a list of links by hand.
 
-That same panel keeps your last 15 runs under **Recent**, so you can copy the links or save the `.txt` again later. They stay in your browser only. Old links can expire; if one stops working, run that game again.
+Your last 15 runs are kept under **Recent**, to copy the links or save the `.txt` again later. It shows up in the fuckingfast panel and, for runs you started from a FitGirl page, at the bottom of that page's panel too (the fuckingfast tab sends the result back when it finishes). They stay in your browser only. Old links can expire; if one stops working, run that game again.
 
 ### If a frame turns purple
 
@@ -170,7 +170,7 @@ Open one part page by hand and see whether Cloudflare shows a challenge. Pass it
 <details>
 <summary><b>HTTP 429</b></summary>
 
-The server is rate limiting. The script waits 10 seconds and tries once more. Use 1 or 2 at a time.
+FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, then longer if it keeps happening), the number of parts at a time is halved, and the run continues on its own. Nothing is marked as failed because of it unless a part is limited 8 times. For big games, starting with 2 at a time avoids most of it.
 </details>
 
 <details>

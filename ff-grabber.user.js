@@ -2,7 +2,7 @@
 // @name              FF Grabber
 // @name:pt-BR        FF Grabber
 // @namespace         https://github.com/paodelonga/ff-grabber
-// @version           2.2.0
+// @version           2.3.0
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das parts listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
@@ -57,8 +57,12 @@
     clickEvery: 8_000,      // click again if nothing happened
     maxClicks: 6,
     attentionAfter: 15_000, // highlight the frame if a part stalls (likely a captcha)
-    backoff429: 10_000,
+    backoff429: 15_000,     // first pause after HTTP 429; doubles while it keeps happening
+    backoffMax: 120_000,
+    rateRetries: 8,         // times one part may hit the rate limit before it counts as failed
   };
+  // Tests shorten the waits through this hook; nothing sets it in normal use.
+  if (window.__ffgrabTestConfig) Object.assign(CFG, window.__ffgrabTestConfig);
   const HASH_KEY = 'ffgrab=';
   const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"'<>\])]+/gi;
   const DL_RE = /https:\/\/dl\.fuckingfast\.co\/[^\s"'<>\\]+/;
@@ -74,21 +78,21 @@
       found: (n) => `${n} partes do FuckingFast. Marque as que você quer baixar.`,
       filter: 'Filtrar (ex.: part0, optional)',
       all: 'Todas', none: 'Nenhuma',
-      go: (n) => `Pegar links diretos (${n})`,
+      go: (n) => `Obter links diretos (${n})`,
       goNone: 'Marque pelo menos uma parte',
       popupBlocked: 'O navegador bloqueou a nova aba. ',
-      openHere: 'Abrir aqui',
-      openedUS: (n) => `A aba do fuckingfast abriu e já está processando ${n} partes. Acompanhe por lá.`,
-      consoleStep: 'Na aba nova: F12, aba Console, Ctrl+V e Enter. ',
-      scriptCopied: 'O script já está na área de transferência. ',
-      scriptNotCopied: 'Não deu para copiar o script, use o botão abaixo. ',
-      allowPasting: 'Na primeira vez o navegador pede para digitar "allow pasting".',
+      openHere: 'Abra ela aqui',
+      openedUS: (n) => `A aba do FuckingFast já está aberta e processando ${n} partes, acompanhe por ela.`,
+      consoleStep: 'Na nova aba aperte: F12, aba Console, Ctrl+V e Enter. ',
+      scriptCopied: 'O script já foi copiado para a área de transferência, basta colar. ',
+      scriptNotCopied: 'Não consegui copiar o Script, use o botão abaixo. ',
+      allowPasting: 'Na primeira vez o navegador pede para digitar "allow pasting" e dar Enter.',
       copyScript: 'Copiar script', copied: 'Copiado', copyFailed: 'Falhou',
       shiftTip: 'Arraste para marcar várias. Shift+clique marca um intervalo.',
       copyList: 'Copiar lista de partes',
       wrongSite: 'Abra a página de um jogo da FitGirl, uma paste da FitGirl ou uma página do fuckingfast.co.',
       history: 'Recentes',
-      historyEmpty: 'Os links que você pegar aparecem aqui.',
+      historyEmpty: 'Os links que você obtiver aparecem aqui.',
       historyNote: 'Links antigos podem parar de funcionar; se isso acontecer, rode de novo.',
       historyItem: (ok, total) => `${ok} de ${total} links`,
       clearHistory: 'Limpar', copyShort: 'Copiar',
@@ -98,15 +102,18 @@
       queued: 'Na fila', queuedRetry: 'Na fila (nova tentativa)',
       opening: 'Abrindo', checking: 'Verificando',
       retrying: (a, b) => `Nova tentativa (${a}/${b})`,
-      requesting: 'Pedindo o link', ready: 'Pronta', stopped: 'Parada',
+      requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Parada',
       timeout: 'Tempo esgotado',
       leftSite: 'A página saiu do fuckingfast',
       removed: 'Arquivo removido',
       noButton: 'Botão de download não encontrado',
       cfCheck: 'Cloudflare: clique no quadro',
-      stuck: 'Travou, veja se tem captcha no quadro',
+      stuck: 'Travou, veja se tem algum Captcha no quadro',
       wait429: (s) => `Servidor pediu pausa, aguardando ${s}s`,
-      framesHint: 'Se aparecer um captcha aqui, clique nele.',
+      rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
+      cooldown: (s, n) => `O FuckingFast limitou as requisições. Aguardando ${s}s para continuar com ${n} parte${n === 1 ? '' : 's'} por vez.`,
+      runDone: (ok, total) => `Links prontos: ${ok} de ${total}. `,
+      framesHint: 'Se aparecer um Captcha aqui, clique nele.',
       perTime: (n) => `${n} parte${n === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
       statOk: 'prontas', statFail: 'falhas', statLeft: 'restantes', statEta: 'faltando',
@@ -115,14 +122,14 @@
       copyLinks: (n) => `Copiar ${n} link${n === 1 ? '' : 's'}`,
       save: 'Salvar .txt',
       working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
-      background: 'A aba está em segundo plano e o navegador pode deixar tudo mais lento.',
+      background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
       retryPass: (n) => `Tentando de novo ${n} parte${n === 1 ? '' : 's'}, uma de cada vez.`,
       stoppedNote: 'Parado. "Continuar" retoma de onde parou.',
       allDone: 'Terminou. ',
       someFailed: (ok, total) => `${ok} de ${total} prontas. `,
-      linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copiado${n === 1 ? '' : 's'}, é só colar no gerenciador de downloads.`,
+      linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copiado${n === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
       useButtons: 'Use "Copiar" ou "Salvar .txt" para pegar os links.',
-      retryHint: ' As que falharam podem ser tentadas de novo pelo botão.',
+      retryHint: ' As partes que falharam podem ser tentadas de novo pelo botão.',
       confirmClose: 'O FF Grabber ainda está rodando. Parar e fechar?',
       linkCopied: 'Link copiado',
       failedLine: 'FALHOU', notProcessed: 'não processada',
@@ -166,6 +173,9 @@
       cfCheck: 'Cloudflare: click the frame',
       stuck: 'Stuck, check the frame for a captcha',
       wait429: (s) => `Rate limited, waiting ${s}s`,
+      rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
+      cooldown: (s, n) => `FuckingFast is rate limiting. Waiting ${s}s, then continuing with ${n} part${n === 1 ? '' : 's'} at a time.`,
+      runDone: (ok, total) => `Links ready: ${ok} of ${total}. `,
       framesHint: 'If a captcha shows up here, click it.',
       perTime: (n) => `${n} part${n === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
@@ -348,6 +358,8 @@
     .hist .stack { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .hist .meta { color: #9aa3b2; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .btn.sm { padding: 3px 9px; font-size: 12px; }
+    details.recent > summary { cursor: pointer; font-weight: 600; color: #c9d1e0; padding: 2px 0; }
+    details.recent[open] > summary { margin-bottom: 6px; }
     .item input { margin: 0; accent-color: #3b82f6; }
     .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .st { color: #9aa3b2; font-size: 11px; white-space: nowrap; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
@@ -414,6 +426,49 @@
   // Replace the content and style of a message box. No innerHTML anywhere.
   const setNote = (el, kind, ...content) => { el.className = `note ${kind || ''}`; el.replaceChildren(...content); };
 
+  // ---------------------------------------------------------------- Recent
+  // The list of past runs. The fuckingfast tab saves each run and also sends it to the
+  // FitGirl tab that opened it (postMessage), which keeps its own copy, so Recent works
+  // on both sites even though each site has its own storage.
+  const OPENER_ORIGINS = ['https://fitgirl-repacks.site', 'https://paste.fitgirl-repacks.site'];
+  const DL_HOST_RE = /^https:\/\/([\w-]+\.)*fuckingfast\.co\//;
+  const cleanEntry = (e) => {
+    if (!e || typeof e !== 'object' || !Array.isArray(e.links)) return null;
+    const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l)).slice(0, 2000);
+    if (!links.length) return null;
+    return { id: Number(e.id) || Date.now(), at: Number(e.at) || Date.now(), game: String(e.game || '').slice(0, 200),
+      total: Number(e.total) || links.length, ok: links.length, links };
+  };
+
+  function recentView() {
+    const el = h('div', { class: 'hist' });
+    const render = () => {
+      const all = recent.list();
+      const clear = h('button', { class: 'btn sm', onclick: () => { recent.clear(); render(); } }, T.clearHistory);
+      const rows = all.map((e) => {
+        const copyBtn = h('button', {
+          class: 'btn sm',
+          onclick: async () => { copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed; },
+        }, T.copyShort);
+        const saveBtn = h('button', {
+          class: 'btn sm',
+          onclick: () => saveFile(`${(e.game || 'links').replace(/[^\w.-]+/g, '_').slice(0, 80)}_links.txt`, e.links.join('\n') + '\n'),
+        }, '.txt');
+        return h('div', { class: 'item' },
+          h('div', { class: 'stack' },
+            h('span', { class: 'name', title: e.game }, e.game || '—'),
+            h('span', { class: 'meta' }, `${T.historyItem(e.ok, e.total)} · ${fmtDate(e.at)}`)),
+          copyBtn, saveBtn);
+      });
+      el.replaceChildren(
+        h('div', { class: 'hist-head' }, T.history, h('span', { class: 'sp' }), all.length ? clear : null),
+        all.length ? h('div', { class: 'list' }, rows) : h('div', { class: 'hint' }, T.historyEmpty),
+        all.length ? h('div', { class: 'hint' }, T.historyNote) : null);
+    };
+    render();
+    return { el, render };
+  }
+
   // ================================================ part list (paste or game page)
   // `scope`: where to look for links. `minimized`: start as a small bar (game pages,
   // where people are just browsing). `title`: game name when the page has one.
@@ -448,8 +503,11 @@
     const visible = () => items.filter((i) => !i.row.classList.contains('hide'));
     const setAll = (v) => { visible().forEach((i) => { i.checked = i.box.checked = v; }); update(); };
 
-    // Drag over rows to tick/untick several: the first row decides the value.
-    // The mouse path sets the state itself, so the click that follows is swallowed.
+    // Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every
+    // row it passes (the first row decides which), Shift+click applies a range.
+    // The mouse path sets the state itself and swallows the click that follows, because
+    // the click a <label> forwards to its box can lose the Shift key in some browsers.
+    // Touch and keyboard keep the native checkbox behaviour.
     let drag = null;
     let swallowClick = false;
     const sync = () => { items.forEach((x) => { x.checked = x.box.checked; }); update(); };
@@ -464,13 +522,19 @@
       it.row = h('label', { class: 'item clickable', title: it.file },
         it.box, h('span', { class: 'name' }, shortName(it.file, prefix)));
       it.row.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.shiftKey || e.pointerType === 'touch') return;
+        if (e.button !== 0 || e.pointerType === 'touch') return;
         e.preventDefault();
-        drag = { value: !it.box.checked };
         swallowClick = true;
-        it.box.checked = drag.value;
+        const value = !it.box.checked;
+        if (e.shiftKey && last >= 0) {
+          const [a, b] = [Math.min(last, idx), Math.max(last, idx)];
+          for (let k = a; k <= b; k++) if (!items[k].row.classList.contains('hide')) items[k].box.checked = value;
+        } else {
+          it.box.checked = value;
+          drag = { value };
+          list.classList.add('dragging');
+        }
         last = idx;
-        list.classList.add('dragging');
         sync();
       });
       it.row.addEventListener('pointerenter', () => {
@@ -479,15 +543,11 @@
         sync();
       });
       it.row.addEventListener('click', (e) => {
-        if (swallowClick && !e.shiftKey) e.preventDefault(); // stops the label from toggling the box
+        if (swallowClick) e.preventDefault(); // stops the label from toggling the box again
       });
       it.box.addEventListener('click', (e) => {
-        if (swallowClick && !e.shiftKey) { e.preventDefault(); return; }
-        if (e.shiftKey && last >= 0) {
-          const [a, b] = [Math.min(last, idx), Math.max(last, idx)];
-          for (let k = a; k <= b; k++) if (!items[k].row.classList.contains('hide')) items[k].box.checked = it.box.checked;
-        }
-        last = idx;
+        if (swallowClick) { e.preventDefault(); return; }
+        last = idx; // keyboard (Space) or touch: the box already toggled itself
         sync();
       });
       list.append(it.row);
@@ -528,13 +588,31 @@
       },
     }, T.copyList);
 
+    // Recent (collapsed), filled by the runs the fuckingfast tab sends back.
+    const rv = recentView();
+    const recentBox = h('details', { class: 'recent' }, h('summary', {}, T.history), rv.el);
+    window.addEventListener('message', (e) => {
+      if (e.origin !== 'https://fuckingfast.co' || e.data?.type !== 'ffgrab:run') return;
+      const entry = cleanEntry(e.data.entry);
+      if (!entry) return;
+      recent.add(entry);
+      rv.render();
+      recentBox.open = true;
+      const copyRun = h('button', {
+        class: 'btn sm',
+        onclick: async () => { copyRun.textContent = (await copyText(entry.links.join('\n'))) ? T.copied : T.copyFailed; },
+      }, T.copyLinks(entry.ok));
+      setNote(help, 'ok', h('b', {}, T.runDone(entry.ok, entry.total)), copyRun);
+    });
+
     setNote(note, '', T.found(links.length));
     ui.body.append(
       h('div', { class: 'row' }, filter,
         h('button', { class: 'btn', onclick: () => setAll(true) }, T.all),
         h('button', { class: 'btn', onclick: () => setAll(false) }, T.none)),
       list, go, help,
-      h('div', { class: 'row' }, h('span', { class: 'hint' }, T.shiftTip), h('span', { class: 'sp' }), copyList));
+      h('div', { class: 'row' }, h('span', { class: 'hint' }, T.shiftTip), h('span', { class: 'sp' }), copyList),
+      recentBox);
     update();
   }
 
@@ -612,6 +690,8 @@
       const btn = doc.querySelector('[hx-post$="/go"], a.link-button');
       if (!btn) {
         const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 80);
+        // A rate-limited request returns a short "rate limited" text page with HTTP 429.
+        if (/rate.?limit|too many requests/i.test(txt + ' ' + doc.title)) return finish({ error: T.rateLimited, status: 429 });
         return finish({ error: /not found|404|deleted|removed/i.test(txt) ? T.removed : T.noButton });
       }
 
@@ -655,7 +735,7 @@
   // ========================================================= fuckingfast.co
   function ffMode(initialLinks = []) {
     const ui = createPanel();
-    const S = { jobs: [], running: false, stopReq: false, active: new Set(), times: [], conc: CFG.concurrency, prefix: '', game: '' };
+    const S = { jobs: [], running: false, stopReq: false, active: new Set(), times: [], conc: CFG.concurrency, prefix: '', game: '', cooldownUntil: 0, backoff: 0 };
     const baseTitle = document.title;
 
     const note = h('div', { class: 'note' });
@@ -683,34 +763,10 @@
       taInfo.textContent = T.linksCount(n);
       btnLoad.disabled = !n;
     });
-    const histBox = h('div', { class: 'hist' });
-    const renderHistory = () => {
-      const all = recent.list();
-      const clear = h('button', { class: 'btn sm', onclick: () => { recent.clear(); renderHistory(); } }, T.clearHistory);
-      const rows = all.map((e) => {
-        const copyBtn = h('button', {
-          class: 'btn sm',
-          onclick: async () => { copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed; },
-        }, T.copyShort);
-        const saveBtn = h('button', {
-          class: 'btn sm',
-          onclick: () => saveFile(`${(e.game || 'links').replace(/[^\w.-]+/g, '_').slice(0, 80)}_links.txt`, e.links.join('\n') + '\n'),
-        }, '.txt');
-        return h('div', { class: 'item' },
-          h('div', { class: 'stack' },
-            h('span', { class: 'name', title: e.game }, e.game || '—'),
-            h('span', { class: 'meta' }, `${T.historyItem(e.ok, e.total)} · ${fmtDate(e.at)}`)),
-          copyBtn, saveBtn);
-      });
-      histBox.replaceChildren(
-        h('div', { class: 'hist-head' }, T.history, h('span', { class: 'sp' }), all.length ? clear : null),
-        all.length ? h('div', { class: 'list' }, rows) : h('div', { class: 'hint' }, T.historyEmpty),
-        all.length ? h('div', { class: 'hint' }, T.historyNote) : null);
-    };
-    renderHistory();
+    const rv = recentView();
     const inputView = h('div', { class: 'body flat' },
       h('div', { class: 'note' }, T.inputHelp), ta, h('div', { class: 'row' }, taInfo, h('span', { class: 'sp' }), btnLoad),
-      histBox);
+      rv.el);
 
     const okUrls = () => S.jobs.filter((j) => j.url).map((j) => j.url);
     const fileBase = () => {
@@ -783,9 +839,52 @@
       conc.disabled = S.running;
     }
 
+    // Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the
+    // cooldown ends, the pause doubles while it keeps happening, and the number of
+    // parts at a time is halved. A rate-limited part goes back to the queue instead
+    // of failing (up to CFG.rateRetries times).
+    let cooldownTimer = 0;
+    function coolDown() {
+      const now = Date.now();
+      if (now < S.cooldownUntil) return; // another part already started this cooldown
+      S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
+      S.cooldownUntil = now + S.backoff;
+      if (S.conc > 1) { S.conc = Math.max(1, Math.floor(S.conc / 2)); conc.value = String(S.conc); }
+      clearInterval(cooldownTimer);
+      const tick = () => {
+        const left = Math.ceil((S.cooldownUntil - Date.now()) / 1000);
+        if (left <= 0 || S.stopReq) {
+          clearInterval(cooldownTimer);
+          if (S.running && !S.stopReq) setNote(note, '', T.working);
+          return;
+        }
+        setNote(note, 'warn', T.cooldown(left, S.conc));
+      };
+      tick();
+      cooldownTimer = setInterval(tick, 1000);
+    }
+
+    // Waits for the cooldown and for a free slot (S.conc can drop while running).
+    async function waitTurn(job) {
+      while (!S.stopReq) {
+        const wait = S.cooldownUntil - Date.now();
+        if (wait > 0) {
+          setJob(job, 'pending', T.wait429(Math.ceil(wait / 1000)));
+          await sleep(Math.min(wait, 1000));
+        } else if (S.active.size >= S.conc) {
+          await sleep(250);
+        } else {
+          return true;
+        }
+      }
+      return false;
+    }
+
     async function runJob(job) {
       job.row.scrollIntoView({ block: 'nearest' });
-      for (let attempt = 0; attempt < 2; attempt++) {
+      let limited = 0;
+      for (let attempt = 0; ; attempt++) {
+        if (!(await waitTurn(job))) { setJob(job, 'pending', T.stopped); break; }
         const t0 = performance.now();
         const r = resolvePart(job.link, { mount: frames, onState: (txt, kind) => setJob(job, kind, txt) });
         S.active.add(r);
@@ -794,18 +893,18 @@
         S.active.delete(r);
         if (!S.active.size) framesBox.hidden = true;
 
-        if (res.title && !job.link.includes('#')) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
+        if (res.title && !job.link.includes('#') && res.status !== 429) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
         if (res.url) {
           job.url = res.url; job.error = null;
           S.times.push(performance.now() - t0);
+          S.backoff = 0; // things are flowing again
           setJob(job, 'ok', T.ready);
           break;
         }
         job.error = res.error;
         if (res.cancelled) { setJob(job, 'pending', T.stopped); break; }
-        if (res.status === 429 && attempt === 0 && !S.stopReq) {
-          setJob(job, 'run', T.wait429(CFG.backoff429 / 1000));
-          await sleep(CFG.backoff429);
+        if (res.status === 429 && !S.stopReq && ++limited <= CFG.rateRetries) {
+          coolDown();
           continue;
         }
         setJob(job, 'fail', res.error);
@@ -828,6 +927,7 @@
       setNote(note, '', T.working);
       refresh();
 
+      S.cooldownUntil = 0; S.backoff = 0;
       await runQueue(queue, S.conc);
       for (let k = 0; k < CFG.retries && !S.stopReq && !onlyFailed; k++) {
         const failed = S.jobs.filter((j) => j.status === 'fail');
@@ -851,8 +951,11 @@
     function remember() {
       const links = okUrls();
       if (!links.length) return;
-      recent.add({ id: S.runId, at: Date.now(), game: S.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
-        total: S.jobs.length, ok: links.length, links });
+      const entry = { id: S.runId, at: Date.now(), game: S.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
+        total: S.jobs.length, ok: links.length, links };
+      recent.add(entry);
+      // Only delivered if the opener really is a FitGirl page (targetOrigin check).
+      try { if (window.opener) OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'ffgrab:run', entry }, o)); } catch {}
     }
 
     async function finished() {

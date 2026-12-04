@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { mockSites, runScript, panel, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
+import { mockSites, runScript, panel, rateLimiter, FAST, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
 
-test.beforeEach(async ({ page }) => { await mockSites(page); });
+// Context-wide: every tab, including ones the script opens, stays on the local fixtures.
+test.beforeEach(async ({ context }) => { await mockSites(context); });
 
 test.describe('part list', () => {
   test('paste page lists the parts with short names', async ({ page }) => {
@@ -61,12 +62,27 @@ test.describe('part list', () => {
     await rows.nth(1).click();
     expect(await state()).toBe('001101');
 
-    // shift+click: everything between the last clicked row and this one follows this row
+    // shift+click on the box: everything between the last clicked row and this one
     await p.getByRole('button', { name: 'None', exact: true }).click();
     await rows.nth(0).click();
     await rows.nth(3).locator('input').click({ modifiers: ['Shift'] });
     expect(await state()).toBe('111100');
     await expect(p.getByRole('button', { name: 'Get direct links (4)' })).toBeVisible();
+
+    // shift+click on the name works the same (the label must not lose the Shift key)
+    await p.getByRole('button', { name: 'None', exact: true }).click();
+    await rows.nth(1).locator('.name').click();
+    await rows.nth(4).locator('.name').click({ modifiers: ['Shift'] });
+    expect(await state()).toBe('011110');
+
+    // and dragging that starts on a name
+    await p.getByRole('button', { name: 'None', exact: true }).click();
+    const n2 = await rows.nth(2).locator('.name').boundingBox(), n5 = await rows.nth(5).locator('.name').boundingBox();
+    await page.mouse.move(n2.x + n2.width / 2, n2.y + n2.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(n5.x + n5.width / 2, n5.y + n5.height / 2, { steps: 10 });
+    await page.mouse.up();
+    expect(await state()).toBe('001111');
   });
 
   test('"Get direct links" opens fuckingfast with the selected parts', async ({ page }) => {
@@ -104,6 +120,19 @@ test.describe('fuckingfast side', () => {
     expect(new URL(page.url()).hash).toBe(''); // the list is removed from the address bar
   });
 
+  test('rate limit (HTTP 429): pauses, halves the parts at a time and still finishes', async ({ page }) => {
+    await mockSites(page, { limited: rateLimiter({ from: 3, count: 3 }) });
+    const parts = PARTS.slice(0, 5);
+    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(parts.map(ffLink)))}`);
+    await runScript(page, { userscript: true, config: { ...FAST, concurrency: 4 } });
+    const p = panel(page);
+    await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 20_000 });
+    await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
+    await expect(p.locator('.dot.ok')).toHaveCount(parts.length);
+    await expect(p.locator('.dot.fail')).toHaveCount(0);
+    expect(Number(await p.locator('select').inputValue())).toBeLessThan(4);
+  });
+
   test('Recent lists earlier runs and can be cleared', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
     await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
@@ -127,4 +156,26 @@ test('Portuguese interface follows the browser language', async ({ browser }) =>
   await runScript(page);
   await expect(panel(page).locator('.note').first()).toHaveText(`${PARTS.length} partes do FuckingFast. Marque as que você quer baixar.`);
   await context.close();
+});
+
+test('Recent also shows up on the FitGirl page that started the run', async ({ page, context }) => {
+  await page.goto('https://fitgirl-repacks.site/example-game/');
+  await runScript(page, { config: FAST });
+  const p = panel(page);
+  await p.getByRole('button', { name: 'None', exact: true }).click();
+  await p.locator('label.item').nth(0).click();
+  await p.locator('label.item').nth(1).click();
+
+  const popupPromise = page.waitForEvent('popup');
+  await p.getByRole('button', { name: 'Get direct links (2)' }).click();
+  const ff = await popupPromise;
+  await ff.waitForLoadState('domcontentloaded');
+  await runScript(ff, { userscript: true, config: FAST });
+  await expect(panel(ff).locator('.note')).toContainText('Finished', { timeout: 30_000 });
+
+  await expect(p.locator('.note.ok').last()).toContainText('Links ready: 2 of 2');
+  await expect(p.locator('details.recent')).toHaveAttribute('open', '');
+  await expect(p.locator('details.recent .hist .item')).toHaveCount(1);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ffgrab:history')));
+  expect(saved[0].links).toEqual([dlLink(PARTS[0].id), dlLink(PARTS[1].id)]);
 });
