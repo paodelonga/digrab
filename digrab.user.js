@@ -395,12 +395,16 @@
       try {
         const all = [entry, ...this.list().filter((savedEntry) => savedEntry.id !== entry.id)].slice(0, HISTORY_MAX);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
-      } catch {}
+      } catch {
+        // Ignored: storage full or blocked (private mode): Recent is a convenience, the run itself is unaffected.
+      }
     },
     clear() {
       try {
         localStorage.removeItem(HISTORY_KEY);
-      } catch {}
+      } catch {
+        // Ignored: storage blocked: there is nothing to clear.
+      }
     },
   };
   const fmtDate = (timestamp) => {
@@ -415,7 +419,9 @@
     try {
       await navigator.clipboard.writeText(text);
       return true;
-    } catch {}
+    } catch {
+      // Ignored: no clipboard permission or the tab has no focus: try the textarea fallback below.
+    }
     try { // fallback for Firefox without focus / older browsers
       const textArea = document.createElement('textarea');
       textArea.value = text;
@@ -1061,7 +1067,9 @@
     iframe.addEventListener('load', () => {
       try {
         iframe.contentDocument.documentElement.style.scrollbarWidth = 'none';
-      } catch {}
+      } catch {
+        // Ignored: the part page navigated to another origin (an ad): its scrollbars are not ours to hide.
+      }
     });
     box.release = () => frameSizer?.unobserve(box);
     return box;
@@ -1128,7 +1136,9 @@
       clickTimers.forEach(clearTimeout);
       try {
         frame.src = 'about:blank';
-      } catch {}
+      } catch {
+        // Ignored: the frame is already gone or on another origin: nothing left to stop.
+      }
       box.release();
       box.remove();
       resolveP({ title, ...result });
@@ -1165,7 +1175,9 @@
       try {
         partDocument = frame.contentDocument;
         partWindow = frame.contentWindow;
-      } catch {}
+      } catch {
+        // Ignored: the part page went to another origin: handled right below as a page without a body.
+      }
       if (!partDocument?.body) {
         return finish({ error: TEXT.leftSite, code: 'left' });
       }
@@ -1203,7 +1215,9 @@
           }
           return response;
         };
-      } catch {}
+      } catch {
+        // Ignored: the part page is on another origin: the htmx header path below still applies.
+      }
 
       const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
       if (!downloadButton) {
@@ -1287,7 +1301,9 @@
       const scroller = partDocument.scrollingElement || partDocument.documentElement;
       const widgetHeight = Math.max(box.height, LIMITS.MIN_CAPTCHA_HEIGHT_PX);
       scroller.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - widgetHeight) / HALVE);
-    } catch {}
+    } catch {
+      // Ignored: the frame left the page or changed origin while centring: the captcha stays where it is.
+    }
   }
 
   // ================================================================== demo
@@ -1819,7 +1835,9 @@
         if (window.opener) {
           OPENER_ORIGINS.forEach((origin) => window.opener.postMessage({ type: 'digrab:run', entry }, origin));
         }
-      } catch {}
+      } catch {
+        // Ignored: the opener closed or changed origin: the run is still saved in this tab's Recent.
+      }
     }
 
     async function finished(run) {
@@ -1950,7 +1968,9 @@
           capped = MAX_PARTS;
         }
         links = all.slice(0, MAX_PARTS);
-      } catch {}
+      } catch {
+        // Ignored: a malformed list in the address: treated as no list (the panel says so).
+      }
       history.replaceState(null, '', location.pathname + location.search); // a reload won't start over
     }
     if (hadList && !links.length) {

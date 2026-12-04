@@ -16,8 +16,8 @@ export default [
     plugins: { '@stylistic': stylistic, unicorn },
     // The code style in CONTRIBUTING.md, switched on one family at a time as the script meets it.
     rules: {
-      // Empty catch blocks are deliberate: storage, clipboard and cross-frame access can throw.
-      'no-empty': ['error', { allowEmptyCatch: true }],
+      // A catch that ignores an error says why in a comment (storage, clipboard, frames can throw).
+      'no-empty': ['error', { allowEmptyCatch: false }],
       // Layout: braces on every block, one statement and one declaration per line, strict equality.
       curly: ['error', 'all'],
       'one-var': ['error', 'never'],
