@@ -93,3 +93,11 @@ export async function runScript(page, { userscript = false, config = null } = {}
 }
 
 export const panel = (page) => page.locator('#ff-grabber');
+
+// The visible text of every FF Grabber panel on the page must never show JS leftovers
+// such as "null", "undefined", "NaN" or "[object Object]".
+export async function panelText(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#ff-grabber')]
+    .map((h) => h.shadowRoot.querySelector('.panel')?.innerText || '').join('\n'));
+}
+export const LEAK_RE = /\b(null|undefined|NaN)\b|\[object /;

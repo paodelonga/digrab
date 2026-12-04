@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 .claude/
 video/*/out/
+screens/

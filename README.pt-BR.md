@@ -58,7 +58,7 @@ As atualizações chegam pelo mesmo link.
 
 ### Console (sem extensão)
 
-1. Abra o [ff-grabber.user.js](ff-grabber.user.js), selecione tudo e copie.
+1. Baixe o [ff-grabber.user.js](https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js) da última release, abra num editor de texto, selecione tudo e copie.
 2. Na página do jogo da FitGirl (ou na paste dele), aperte <kbd>F12</kbd>, abra a aba **Console**, cole e aperte <kbd>Enter</kbd>.
 
 > [!NOTE]

@@ -4,6 +4,19 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-04
+
+### Fixed
+- Recent on FitGirl pages showed a stray "null" and the title "Recent" twice.
+- While paused by the rate limit, each part now shows "Paused: 12s" instead of a cut-off sentence.
+- The bottom buttons fit on one line while running (the save button reads ".txt").
+
+### Changed
+- The console install link in the README points to the script attached to the latest release.
+
+### Added
+- Tests fail if any panel shows "null", "undefined", "NaN" or "[object"; `npm run screens` captures every panel state for a visual check.
+
 ## [2.3.0] - 2026-12-04
 
 ### Added
@@ -43,7 +56,8 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/paodelonga/ff-grabber/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/paodelonga/ff-grabber/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/paodelonga/ff-grabber/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/paodelonga/ff-grabber/compare/v2.1.0...v2.1.1

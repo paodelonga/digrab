@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { mockSites, runScript, panel, rateLimiter, FAST, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
+import { mockSites, runScript, panel, panelText, LEAK_RE, rateLimiter, FAST, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
+
+// After every test, whatever state the panel ended in must read cleanly.
+test.afterEach(async ({ page }) => {
+  if (page.isClosed()) return;
+  expect(await panelText(page)).not.toMatch(LEAK_RE);
+});
 
 // Context-wide: every tab, including ones the script opens, stays on the local fixtures.
 test.beforeEach(async ({ context }) => { await mockSites(context); });
@@ -178,4 +184,27 @@ test('Recent also shows up on the FitGirl page that started the run', async ({ p
   await expect(p.locator('details.recent .hist .item')).toHaveCount(1);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ffgrab:history')));
   expect(saved[0].links).toEqual([dlLink(PARTS[0].id), dlLink(PARTS[1].id)]);
+});
+
+test.describe('Recent on FitGirl pages', () => {
+  test('empty: one "Recent" title, a hint, no leftovers', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(page);
+    const p = panel(page);
+    await p.locator('details.recent > summary').click();
+    await expect(p.locator('details.recent')).toContainText('Links you grab show up here.');
+    expect((await p.locator('details.recent').innerText()).match(/Recent/g)).toHaveLength(1);
+  });
+
+  test('filled: lists the run with copy and .txt', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
+      { id: 7, at: Date.now(), game: 'Example Game', total: 6, ok: 5, links: ['https://dl.fuckingfast.co/dl/a'] },
+    ])));
+    await runScript(page);
+    const p = panel(page);
+    await p.locator('details.recent > summary').click();
+    await expect(p.locator('details.recent .hist .item')).toContainText('5 of 6 links');
+    await expect(p.locator('details.recent').getByRole('button', { name: 'Clear' })).toBeVisible();
+  });
 });

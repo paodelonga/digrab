@@ -67,6 +67,8 @@ console.log(`i18n ok: ${en.size} strings in en and pt`);
 // ---- leftovers that should never ship ---------------------------------------
 if (/\bdebugger\b/.test(SRC)) fail('remove the debugger statement');
 if (/console\.log\(/.test(SRC)) fail('remove console.log calls');
+// replaceChildren() prints null/false as text; everything goes through fill(), which skips them.
+if ((SRC.match(/\.replaceChildren\(/g) || []).length !== 1) fail('use fill(el, ...) instead of el.replaceChildren(...)');
 
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):\n- ${errors.join('\n- ')}`);

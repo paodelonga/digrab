@@ -1,6 +1,6 @@
 {
   "name": "ff-grabber",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "description": "Development tooling for the FF Grabber userscript (the script itself has no dependencies).",
   "license": "MIT",
@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "playwright test",
     "verify": "npm run check && npm run lint && npm test",
-    "bump": "node scripts/bump.mjs"
+    "bump": "node scripts/bump.mjs",
+    "screens": "node scripts/screens.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

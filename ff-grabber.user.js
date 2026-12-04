@@ -2,7 +2,7 @@
 // @name              FF Grabber
 // @name:pt-BR        FF Grabber
 // @namespace         https://github.com/paodelonga/ff-grabber
-// @version           2.3.0
+// @version           2.3.1
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das parts listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
@@ -109,7 +109,7 @@
       noButton: 'Botão de download não encontrado',
       cfCheck: 'Cloudflare: clique no quadro',
       stuck: 'Travou, veja se tem algum Captcha no quadro',
-      wait429: (s) => `Servidor pediu pausa, aguardando ${s}s`,
+      wait429: (s) => `Pausa: ${s}s`,
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
       cooldown: (s, n) => `O FuckingFast limitou as requisições. Aguardando ${s}s para continuar com ${n} parte${n === 1 ? '' : 's'} por vez.`,
       runDone: (ok, total) => `Links prontos: ${ok} de ${total}. `,
@@ -172,7 +172,7 @@
       noButton: 'Download button not found',
       cfCheck: 'Cloudflare: click the frame',
       stuck: 'Stuck, check the frame for a captcha',
-      wait429: (s) => `Rate limited, waiting ${s}s`,
+      wait429: (s) => `Paused: ${s}s`,
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
       cooldown: (s, n) => `FuckingFast is rate limiting. Waiting ${s}s, then continuing with ${n} part${n === 1 ? '' : 's'} at a time.`,
       runDone: (ok, total) => `Links ready: ${ok} of ${total}. `,
@@ -301,6 +301,9 @@
     return el;
   }
 
+  // replaceChildren() turns null/false into the text "null"/"false"; this skips them.
+  const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+
   // ---------------------------------------------------------------------- UI
   const CSS = `
     :host { all: initial; }
@@ -424,7 +427,7 @@
   }
 
   // Replace the content and style of a message box. No innerHTML anywhere.
-  const setNote = (el, kind, ...content) => { el.className = `note ${kind || ''}`; el.replaceChildren(...content); };
+  const setNote = (el, kind, ...content) => { el.className = `note ${kind || ''}`; fill(el, ...content); };
 
   // ---------------------------------------------------------------- Recent
   // The list of past runs. The fuckingfast tab saves each run and also sends it to the
@@ -440,7 +443,7 @@
       total: Number(e.total) || links.length, ok: links.length, links };
   };
 
-  function recentView() {
+  function recentView({ heading = true } = {}) {
     const el = h('div', { class: 'hist' });
     const render = () => {
       const all = recent.list();
@@ -460,8 +463,8 @@
             h('span', { class: 'meta' }, `${T.historyItem(e.ok, e.total)} · ${fmtDate(e.at)}`)),
           copyBtn, saveBtn);
       });
-      el.replaceChildren(
-        h('div', { class: 'hist-head' }, T.history, h('span', { class: 'sp' }), all.length ? clear : null),
+      fill(el,
+        heading || all.length ? h('div', { class: 'hist-head' }, heading ? T.history : null, h('span', { class: 'sp' }), all.length ? clear : null) : null,
         all.length ? h('div', { class: 'list' }, rows) : h('div', { class: 'hint' }, T.historyEmpty),
         all.length ? h('div', { class: 'hint' }, T.historyNote) : null);
     };
@@ -589,7 +592,7 @@
     }, T.copyList);
 
     // Recent (collapsed), filled by the runs the fuckingfast tab sends back.
-    const rv = recentView();
+    const rv = recentView({ heading: false });
     const recentBox = h('details', { class: 'recent' }, h('summary', {}, T.history), rv.el);
     window.addEventListener('message', (e) => {
       if (e.origin !== 'https://fuckingfast.co' || e.data?.type !== 'ffgrab:run') return;
@@ -749,7 +752,7 @@
     const btnStart = h('button', { class: 'btn primary', onclick: () => (S.running ? stop() : start()) }, T.start);
     const btnRetry = h('button', { class: 'btn', hidden: true, onclick: () => start(true) });
     const btnCopy = h('button', { class: 'btn', disabled: true, onclick: async () => flashBtn(btnCopy, (await copyText(okUrls().join('\n'))) ? T.copied : T.copyFailed) });
-    const btnSave = h('button', { class: 'btn', disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, T.save);
+    const btnSave = h('button', { class: 'btn', title: T.save, disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, '.txt');
     const runView = h('div', { class: 'body flat' },
       note, h('div', { class: 'bar' }, bar), stats, framesBox, list,
       h('div', { class: 'row' }, btnStart, btnRetry, conc, h('span', { class: 'sp' }), btnCopy, btnSave));
@@ -805,7 +808,7 @@
         }, job.dot, job.nameEl, job.stEl);
         return job;
       });
-      list.replaceChildren(...S.jobs.map((j) => j.row));
+      fill(list, S.jobs.map((j) => j.row));
       inputView.remove();
       ui.body.append(runView);
       refresh();
@@ -819,13 +822,12 @@
       bar.style.width = `${total ? ((ok + fail) / total) * 100 : 0}%`;
       bar.style.background = fail && !left ? '#f59e0b' : '#22c55e';
       const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length : 0;
-      // replaceChildren turns null into the text "null", so filter the optional ETA out
-      stats.replaceChildren(...[
+      fill(stats, [
         h('span', {}, h('b', {}, ok), ` ${T.statOk}`),
         h('span', {}, h('b', {}, fail), ` ${T.statFail}`),
         h('span', {}, h('b', {}, left), ` ${T.statLeft}`),
         S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc)), ` ${T.statEta}`) : null,
-      ].filter(Boolean));
+      ]);
       ui.badge.textContent = `${ok}/${total}`;
       document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
 
