@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/paodelonga/ff-grabber/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/paodelonga/ff-grabber?style=flat-square&label=vers%C3%A3o&color=22c55e"></a>
+  <a href="https://github.com/paodelonga/ff-grabber/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/ff-grabber/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/paodelonga/ff-grabber?style=flat-square&label=licen%C3%A7a&color=blue"></a>
   <img alt="Tamanho do script" src="https://img.shields.io/github/size/paodelonga/ff-grabber/ff-grabber.user.js?style=flat-square&label=tamanho">
   <a href="https://github.com/paodelonga/ff-grabber/commits/main"><img alt="Último commit" src="https://img.shields.io/github/last-commit/paodelonga/ff-grabber?style=flat-square&label=%C3%BAltimo%20commit"></a>
@@ -189,6 +190,10 @@ O navegador só libera a área de transferência com a aba em foco. Use **Copiar
 Baseado na ideia do [fitgirl-ff-link-extractor](https://github.com/zouhirdev/fitgirl-ff-link-extractor), de zouhirdev, um app em Python com Selenium. O FF Grabber é uma implementação separada, em JavaScript, para o navegador.
 
 Sem relação com a FitGirl Repacks ou com o fuckingfast.co.
+
+## Contribuindo
+
+Checagens, testes e o processo de release estão no [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês). Mudanças de cada versão: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licença
 

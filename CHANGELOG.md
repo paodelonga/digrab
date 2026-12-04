@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber.user.js`.
+
+## [Unreleased]
+
+### Added
+- CI on every push and pull request: header and translation checks, lint, and browser tests in Chromium and Firefox against local copies of the sites.
+- Releases are published by GitHub Actions when a version tag is pushed.
+
+## [2.2.0] - 2026-12-04
+
+### Added
+- Works on FitGirl game pages: the FuckingFast links are read straight from the page. With the userscript it starts as a small bar at the top right with the number of parts.
+- Drag over the part list to tick or untick several parts at once.
+- Recent: the fuckingfast panel keeps the last 15 runs, to copy the links or save the `.txt` again. Stored in the browser only.
+- Up to 8 parts at a time (1, 2, 3, 4, 6 or 8). The default stays at 2.
+
+### Fixed
+- Short part names now work on games with optional files (`fg-optional-*.bin`).
+- The Portuguese interface uses "partes".
+
+## [2.1.1] - 2026-12-04
+
+### Fixed
+- The stats line showed a stray "null" when there was no time estimate.
+
+## [2.1.0] - 2026-12-03
+
+### Added
+- First public release: userscript (Tampermonkey, Violentmonkey) and console script in one file.
+- Panel on the FitGirl paste to pick parts; the fuckingfast tab starts on its own.
+- Progress, retry, stop/resume, copy and save as `.txt`.
+- Interface in English and Portuguese.
+
+[Unreleased]: https://github.com/paodelonga/ff-grabber/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/paodelonga/ff-grabber/compare/v2.1.1...v2.2.0
+[2.1.1]: https://github.com/paodelonga/ff-grabber/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/paodelonga/ff-grabber/releases/tag/v2.1.0

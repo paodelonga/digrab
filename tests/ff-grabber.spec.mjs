@@ -1,0 +1,130 @@
+import { test, expect } from '@playwright/test';
+import { mockSites, runScript, panel, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
+
+test.beforeEach(async ({ page }) => { await mockSites(page); });
+
+test.describe('part list', () => {
+  test('paste page lists the parts with short names', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    const p = panel(page);
+    await expect(p.locator('label.item')).toHaveCount(PARTS.length);
+    await expect(p.locator('label.item .name').first()).toHaveText('part01.rar');
+    await expect(p.locator('.title')).toHaveText('Example Game');
+    await expect(p.getByRole('button', { name: `Get direct links (${PARTS.length})` })).toBeVisible();
+  });
+
+  test('game page uses the post title and keeps optional file names', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(page);
+    const p = panel(page);
+    await expect(p.locator('.title')).toHaveText('Example Game: Deluxe Edition');
+    await expect(p.locator('label.item')).toHaveCount(PARTS.length + OPTIONAL.length); // DataNodes link ignored
+    await expect(p.locator('label.item .name').last()).toHaveText(OPTIONAL[0].file);
+  });
+
+  test('game page starts minimized for userscript users', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(page, { userscript: true });
+    await expect(panel(page).locator('.panel.min')).toBeVisible();
+    await expect(panel(page).locator('.badge')).toHaveText(`${PARTS.length + OPTIONAL.length}/${PARTS.length + OPTIONAL.length}`);
+  });
+
+  test('home page with several posts: nothing for userscript, a hint in the console', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/');
+    await runScript(page, { userscript: true });
+    await expect(panel(page)).toHaveCount(0);
+    await page.evaluate(() => { delete window.GM_info; delete window.__ffGrabber; });
+    await runScript(page);
+    await expect(panel(page).locator('.note.warn')).toContainText('game page');
+  });
+
+  test('drag, click and shift+click selection', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    const p = panel(page);
+    const rows = p.locator('label.item');
+    await p.getByRole('button', { name: 'None', exact: true }).click();
+    const state = async () => (await rows.locator('input').evaluateAll((els) => els.map((e) => (e.checked ? 1 : 0)))).join('');
+
+    // drag from row 2 to row 4 with a real mouse
+    const box = async (i) => rows.nth(i).boundingBox();
+    const b1 = await box(1), b3 = await box(3);
+    await page.mouse.move(b1.x + 40, b1.y + b1.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b3.x + 40, b3.y + b3.height / 2, { steps: 8 });
+    await page.mouse.up();
+    expect(await state()).toBe('011100');
+
+    await rows.nth(5).click();
+    expect(await state()).toBe('011101');
+    await rows.nth(1).click();
+    expect(await state()).toBe('001101');
+
+    // shift+click: everything between the last clicked row and this one follows this row
+    await p.getByRole('button', { name: 'None', exact: true }).click();
+    await rows.nth(0).click();
+    await rows.nth(3).locator('input').click({ modifiers: ['Shift'] });
+    expect(await state()).toBe('111100');
+    await expect(p.getByRole('button', { name: 'Get direct links (4)' })).toBeVisible();
+  });
+
+  test('"Get direct links" opens fuckingfast with the selected parts', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return {}; }; });
+    await runScript(page, { userscript: true });
+    const p = panel(page);
+    await p.getByRole('button', { name: 'None', exact: true }).click();
+    await p.locator('label.item').nth(0).click();
+    await p.locator('label.item').nth(2).click();
+    await p.getByRole('button', { name: 'Get direct links (2)' }).click();
+    const [opened] = await page.evaluate(() => window.__opened);
+    const url = new URL(opened);
+    expect(url.origin + url.pathname).toBe(`https://fuckingfast.co/${PARTS[0].id}`);
+    expect(JSON.parse(decodeURIComponent(url.hash.slice('#ffgrab='.length)))).toEqual([ffLink(PARTS[0]), ffLink(PARTS[2])]);
+  });
+});
+
+test.describe('fuckingfast side', () => {
+  test('resolves every part, skips the ad and saves the run in Recent', async ({ page }) => {
+    const parts = PARTS.slice(0, 3);
+    const list = [...parts.map(ffLink), `https://fuckingfast.co/${REMOVED_ID}#Example_Game_--_fitgirl-repacks.site_--_.part99.rar`];
+    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(list))}`);
+    await runScript(page, { userscript: true });
+    const p = panel(page);
+
+    await expect(p.locator('.note')).toContainText('of 4 done', { timeout: 45_000 });
+    await expect(p.locator('.dot.ok')).toHaveCount(3);
+    await expect(p.locator('.item').last()).toContainText('File removed');
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ffgrab:history')));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ game: 'Example Game', total: 4, ok: 3 });
+    expect(saved[0].links).toEqual(parts.map((x) => dlLink(x.id)));
+    expect(new URL(page.url()).hash).toBe(''); // the list is removed from the address bar
+  });
+
+  test('Recent lists earlier runs and can be cleared', async ({ page }) => {
+    await page.goto('https://fuckingfast.co/');
+    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
+      { id: 1, at: Date.now(), game: 'Example Game', total: 6, ok: 6, links: ['https://dl.fuckingfast.co/dl/a'] },
+    ])));
+    await runScript(page);
+    const p = panel(page);
+    await expect(p.locator('.hist .item')).toHaveCount(1);
+    await expect(p.locator('.hist .item')).toContainText('6 of 6 links');
+    await p.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(p.locator('.hist')).toContainText('Links you grab show up here.');
+    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull();
+  });
+});
+
+test('Portuguese interface follows the browser language', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'pt-BR' });
+  const page = await context.newPage();
+  await mockSites(page);
+  await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+  await runScript(page);
+  await expect(panel(page).locator('.note').first()).toHaveText(`${PARTS.length} partes do FuckingFast. Marque as que você quer baixar.`);
+  await context.close();
+});

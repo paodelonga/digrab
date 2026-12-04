@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/paodelonga/ff-grabber/releases"><img alt="Version" src="https://img.shields.io/github/v/release/paodelonga/ff-grabber?style=flat-square&label=version&color=22c55e"></a>
+  <a href="https://github.com/paodelonga/ff-grabber/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/ff-grabber/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/paodelonga/ff-grabber?style=flat-square&color=blue"></a>
   <img alt="Script size" src="https://img.shields.io/github/size/paodelonga/ff-grabber/ff-grabber.user.js?style=flat-square&label=size">
   <a href="https://github.com/paodelonga/ff-grabber/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/paodelonga/ff-grabber?style=flat-square"></a>
@@ -189,6 +190,10 @@ Browsers only allow clipboard access while the tab has focus. Use **Copy links**
 Based on the idea of [fitgirl-ff-link-extractor](https://github.com/zouhirdev/fitgirl-ff-link-extractor) by zouhirdev, a Python/Selenium app. FF Grabber is a separate JavaScript implementation for the browser.
 
 Not affiliated with FitGirl Repacks or fuckingfast.co.
+
+## Contributing
+
+Checks, tests and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
