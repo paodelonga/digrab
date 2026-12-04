@@ -31,7 +31,7 @@
 
 ---
 
-FF Grabber gets the direct download links (`dl.fuckingfast.co/dl/...`) for every part listed in a FitGirl paste. You end up with a plain list for your download manager instead of 70 tabs and 140 clicks.
+FF Grabber gets the direct download links (`dl.fuckingfast.co/dl/...`) for every part listed on a FitGirl game page or paste. You end up with a plain list for your download manager instead of 70 tabs and 140 clicks.
 
 It runs in your own browser, as a userscript or pasted into the console. No Python, Selenium or driver.
 
@@ -58,15 +58,15 @@ Updates come through the same link.
 ### Console (no extension)
 
 1. Open [ff-grabber.user.js](ff-grabber.user.js), select everything and copy.
-2. On the FitGirl paste page, press <kbd>F12</kbd>, open the **Console** tab, paste and press <kbd>Enter</kbd>.
+2. On the FitGirl game page (or its paste), press <kbd>F12</kbd>, open the **Console** tab, paste and press <kbd>Enter</kbd>.
 
 > [!NOTE]
 > The first time, Chrome and Firefox ask you to type `allow pasting` before they accept pasted code.
 
 ## Usage
 
-1. Open the FitGirl paste with the links (`paste.fitgirl-repacks.site/?...#...`).
-2. The panel lists the parts. Untick the ones you don't want. The filter box and <kbd>Shift</kbd>+click help with long lists.
+1. Open the game page on FitGirl's site. The panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
+2. The panel lists the parts. Untick the ones you don't want. Drag over the list to tick or untick several at once; the filter box and <kbd>Shift</kbd>+click help too.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
@@ -74,6 +74,8 @@ Updates come through the same link.
 5. When it finishes, the links are in your clipboard. **Save .txt** writes them to a file.
 
 You can also open any fuckingfast.co page, open the panel (the *FF Grabber* button in the corner, or the console) and paste a list of links by hand.
+
+That same panel keeps your last 15 runs under **Recent**, so you can copy the links or save the `.txt` again later. They stay in your browser only. Old links can expire; if one stops working, run that game again.
 
 ### If a frame turns purple
 
@@ -85,7 +87,7 @@ Each part loads in a small frame inside the panel. If a part takes more than 15 
 | --- | --- |
 | Stop / Resume | Stops the queue. Resume continues with the parts still missing. |
 | Retry failed | Runs only the parts that failed. |
-| 1 to 4 at a time | Parts resolved in parallel. Default is 2. Higher values may hit rate limits. |
+| 1 to 8 at a time | Parts resolved in parallel (1, 2, 3, 4, 6 or 8). Default is 2. Higher values finish sooner but may hit rate limits or bring more captchas. |
 | Copy links | Copies only the links that worked. |
 | Save .txt | Saves the links. Failed parts go at the end as `#` comments. |
 
@@ -126,11 +128,11 @@ FF Grabber opens each part page in an iframe on the same fuckingfast tab. The pa
 
 ```mermaid
 sequenceDiagram
-    participant P as FitGirl paste
+    participant P as FitGirl game page or paste
     participant G as FF Grabber
     participant F as fuckingfast part (iframe)
     participant S as fuckingfast server
-    P->>G: part list (read after PrivateBin decrypts it)
+    P->>G: FuckingFast part list
     G->>F: open part page
     F->>S: POST /f/<id>/go + Turnstile token
     S-->>F: HX-Redirect: dl.fuckingfast.co/dl/...

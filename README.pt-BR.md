@@ -31,12 +31,12 @@
 
 ---
 
-O FF Grabber pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas as parts de uma paste da FitGirl. No fim você tem uma lista pronta para o gerenciador de downloads, em vez de 70 abas e 140 cliques.
+O FF Grabber pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas as partes da página de um jogo ou da paste da FitGirl. No fim você tem uma lista pronta para o gerenciador de downloads, em vez de 70 abas e 140 cliques.
 
 Roda no seu próprio navegador, como userscript ou colado no console. Sem Python, Selenium ou driver.
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Demo do FF Grabber: escolher as parts na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
+  <img src="assets/demo.gif" alt="Demo do FF Grabber: escolher as partes na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
 </p>
 
 ## Instalação
@@ -58,54 +58,56 @@ As atualizações chegam pelo mesmo link.
 ### Console (sem extensão)
 
 1. Abra o [ff-grabber.user.js](ff-grabber.user.js), selecione tudo e copie.
-2. Na página da paste da FitGirl, aperte <kbd>F12</kbd>, abra a aba **Console**, cole e aperte <kbd>Enter</kbd>.
+2. Na página do jogo da FitGirl (ou na paste dele), aperte <kbd>F12</kbd>, abra a aba **Console**, cole e aperte <kbd>Enter</kbd>.
 
 > [!NOTE]
 > Na primeira vez, o Chrome e o Firefox pedem para digitar `allow pasting` antes de aceitar código colado.
 
 ## Como usar
 
-1. Abra a paste da FitGirl com os links (`paste.fitgirl-repacks.site/?...#...`).
-2. O painel lista as parts. Desmarque as que você não quer. O filtro e o <kbd>Shift</kbd>+clique ajudam em listas grandes.
+1. Abra a página do jogo no site da FitGirl. O painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
+2. O painel lista as partes. Desmarque as que você não quer. Arraste sobre a lista para marcar ou desmarcar várias de uma vez; o filtro e o <kbd>Shift</kbd>+clique também ajudam.
 3. Clique em **Pegar links diretos**. Uma aba do fuckingfast abre.
    - Userscript: ela começa sozinha.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
-4. Espere. Cada part mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
+4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar .txt** grava num arquivo.
 
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *FF Grabber* no canto, ou pelo console) e colar uma lista de links na mão.
 
+Esse mesmo painel guarda as últimas 15 execuções em **Recentes**, para copiar os links ou salvar o `.txt` de novo depois. Ficam só no seu navegador. Links antigos podem expirar; se um parar de funcionar, rode aquele jogo de novo.
+
 ### Se um quadro ficar roxo
 
-Cada part carrega num quadrinho dentro do painel. Se uma part passa de 15 segundos, o quadro dela fica roxo e aumenta. Normalmente é o Cloudflare pedindo um clique no captcha. Clique e o script continua.
+Cada parte carrega num quadrinho dentro do painel. Se uma parte passa de 15 segundos, o quadro dela fica roxo e aumenta. Normalmente é o Cloudflare pedindo um clique no captcha. Clique e o script continua.
 
 ### Botões do painel
 
 | Botão | O que faz |
 | --- | --- |
-| Parar / Continuar | Para a fila. Continuar segue com as parts que faltam. |
-| Tentar de novo | Roda só as parts que falharam. |
-| 1 a 4 por vez | Parts resolvidas ao mesmo tempo. O padrão é 2. Mais que isso pode esbarrar no limite do servidor. |
+| Parar / Continuar | Para a fila. Continuar segue com as partes que faltam. |
+| Tentar de novo | Roda só as partes que falharam. |
+| 1 a 8 por vez | Parts resolvidas ao mesmo tempo (1, 2, 3, 4, 6 ou 8). O padrão é 2. Valores altos terminam antes, mas podem esbarrar no limite do servidor ou trazer mais captchas. |
 | Copiar links | Copia só os links que deram certo. |
 | Salvar .txt | Salva os links. As falhas vão no fim como comentários `#`. |
 
-Clicar numa part pronta copia o link dela.
+Clicar numa parte pronta copia o link dela.
 
 ## Capturas de tela
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="assets/paste-panel.pt-BR.png" alt="Escolhendo as parts na paste"><br><sub>Escolhendo as parts na paste</sub></td>
+    <td align="center" width="33%"><img src="assets/paste-panel.pt-BR.png" alt="Escolhendo as partes na paste"><br><sub>Escolhendo as partes na paste</sub></td>
     <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
     <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
   </tr>
 </table>
 
-<sub>Gravado no Firefox com Tampermonkey: 9 parts resolvidas em uns 9 segundos. A interface aparece em inglês porque o navegador estava em inglês.</sub>
+<sub>Gravado no Firefox com Tampermonkey: 9 partes resolvidas em uns 9 segundos. A interface aparece em inglês porque o navegador estava em inglês.</sub>
 
 ## O que você recebe
 
-Um link por linha, na mesma ordem da paste. Se alguma part falhar, ela vai no fim como comentário, que o aria2 e o JDownloader ignoram.
+Um link por linha, na mesma ordem da paste. Se alguma parte falhar, ela vai no fim como comentário, que o aria2 e o JDownloader ignoram.
 
 ```text
 https://dl.fuckingfast.co/dl/k3Jq8vXa...
@@ -120,22 +122,22 @@ https://dl.fuckingfast.co/dl/Wc7nE2yB...
 
 ## Como funciona
 
-A página de cada part no fuckingfast tem um botão DOWNLOAD que manda `POST /f/<id>/go` pelo htmx, com um token do Cloudflare Turnstile. O servidor responde com um header `HX-Redirect` apontando para o arquivo.
+A página de cada parte no fuckingfast tem um botão DOWNLOAD que manda `POST /f/<id>/go` pelo htmx, com um token do Cloudflare Turnstile. O servidor responde com um header `HX-Redirect` apontando para o arquivo.
 
-O FF Grabber abre a página de cada part num iframe dentro da própria aba do fuckingfast. A página faz o fluxo dela no seu navegador, Turnstile incluído. O script clica em DOWNLOAD, lê o link do `HX-Redirect` e cancela o redirecionamento, então nenhum download começa. O site abre propaganda no primeiro clique, por isso o script clica duas vezes e bloqueia o popup da propaganda.
+O FF Grabber abre a página de cada parte num iframe dentro da própria aba do fuckingfast. A página faz o fluxo dela no seu navegador, Turnstile incluído. O script clica em DOWNLOAD, lê o link do `HX-Redirect` e cancela o redirecionamento, então nenhum download começa. O site abre propaganda no primeiro clique, por isso o script clica duas vezes e bloqueia o popup da propaganda.
 
 ```mermaid
 sequenceDiagram
-    participant P as Paste da FitGirl
+    participant P as Página do jogo ou paste
     participant G as FF Grabber
     participant F as Part no fuckingfast (iframe)
     participant S as Servidor do fuckingfast
-    P->>G: lista de parts (lida depois que o PrivateBin descriptografa)
-    G->>F: abre a página da part
+    P->>G: lista de partes do FuckingFast
+    G->>F: abre a página da parte
     F->>S: POST /f/<id>/go + token do Turnstile
     S-->>F: HX-Redirect: dl.fuckingfast.co/dl/...
     G-->>F: lê o header e cancela o redirecionamento
-    G->>G: guarda o link, próxima part
+    G->>G: guarda o link, próxima parte
 ```
 
 A paste é lida da página depois que o PrivateBin descriptografa. Nada é enviado para outro lugar.
@@ -159,9 +161,9 @@ Espere a paste descriptografar. Com o userscript, veja se ele está ativado e, n
 </details>
 
 <details>
-<summary><b>Todas as parts dão tempo esgotado</b></summary>
+<summary><b>Todas as partes dão tempo esgotado</b></summary>
 
-Abra uma part na mão e veja se o Cloudflare mostra um desafio. Passe por ele e clique em *Tentar de novo*.
+Abra uma parte na mão e veja se o Cloudflare mostra um desafio. Passe por ele e clique em *Tentar de novo*.
 </details>
 
 <details>
