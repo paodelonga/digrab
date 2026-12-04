@@ -707,76 +707,104 @@
     }
   }
 
-  function createPanel() {
-    const host = createElement('div', { id: 'digrab' });
-    const root = host.attachShadow({ mode: 'open' });
-    const body = createElement('div', { class: 'body' });
-    const badge = createElement('span', { class: 'badge' });
-    const title = createElement('span', { class: 'title' }, 'Digrab');
-    // Window/document listeners are tied to the panel: closing it removes them all.
-    const life = new AbortController();
-    let openedAt = 0;
-    const panelApi = {
-      body, badge, onclose: null, signal: life.signal,
-      setTitle(newTitle) {
-        title.textContent = newTitle;
-        title.title = newTitle;
-      },
-      minimize() {
-        panel.classList.add('min');
-        minimizeButton.setAttribute('aria-expanded', 'false');
-      },
-      isMin: () => panel.classList.contains('min'),
-      restore() {
-        if (!panelApi.isMin()) {
-          return;
-        }
-        panel.classList.remove('min');
-        minimizeButton.setAttribute('aria-expanded', 'true');
-        openedAt = Date.now();
-      },
-      close() {
-        if (panelApi.onclose?.() === false) {
-          return;
-        }
-        life.abort();
-        host.remove();
-        delete window.__digrab;
-      },
-      show() {
-        panelApi.restore();
-        if (!host.isConnected) {
-          document.body.append(host);
-        }
-      },
-    };
-    const toggle = () => (panelApi.isMin() ? panelApi.restore() : panelApi.minimize());
-    const minimizeButton = createElement('button', { class: 'iconbtn', title: TEXT.minimize, 'aria-label': TEXT.minimize, 'aria-expanded': 'true', onclick: toggle }, '–');
-    const panel = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
-      createElement('div', {
+  // The floating panel: a shadow-DOM host with a title bar (title, badge, minimize, close)
+  // and a body the modes fill. window.__digrab points at it, so a second paste of the
+  // script shows this panel instead of a new one.
+  class Panel {
+    constructor() {
+      this.host = createElement('div', { id: 'digrab' });
+      this.body = createElement('div', { class: 'body' });
+      this.badge = createElement('span', { class: 'badge' });
+      this.titleElement = createElement('span', { class: 'title' }, 'Digrab');
+      this.onclose = null;
+      // Window/document listeners are tied to the panel: closing it removes them all.
+      this.life = new AbortController();
+      this.signal = this.life.signal;
+      this.openedAt = 0;
+      this.minimizeButton = createElement('button', {
+        class: 'iconbtn', title: TEXT.minimize, 'aria-label': TEXT.minimize, 'aria-expanded': 'true',
+        onclick: () => this.toggle(),
+      }, '–');
+      this.element = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
+        this.buildHead(), this.body);
+      const root = this.host.attachShadow({ mode: 'open' });
+      applyCss(root);
+      root.append(this.element);
+      document.body.append(this.host);
+      window.__digrab = this;
+    }
+
+    // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
+    // unless that double-click is the one whose first click just opened it.
+    buildHead() {
+      const closeButton = createElement('button', {
+        class: 'iconbtn', title: TEXT.close, 'aria-label': TEXT.close, onclick: () => this.close(),
+      }, '×');
+      return createElement('div', {
         class: 'head',
-        // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
-        // unless that double-click is the one whose first click just opened it.
         onclick: (event) => {
-          if (panelApi.isMin() && !event.target.closest('button')) {
-            panelApi.restore();
+          if (this.isMin() && !event.target.closest('button')) {
+            this.restore();
           }
         },
         ondblclick: (event) => {
-          if (!event.target.closest('button') && Date.now() - openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
-            panelApi.minimize();
+          if (!event.target.closest('button') && Date.now() - this.openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
+            this.minimize();
           }
         },
-      },
-      title, badge, createElement('span', { class: 'sp' }),
-      minimizeButton,
-      createElement('button', { class: 'iconbtn', title: TEXT.close, 'aria-label': TEXT.close, onclick: () => panelApi.close() }, '×')),
-      body);
-    applyCss(root);
-    root.append(panel);
-    document.body.append(host);
-    window.__digrab = panelApi;
-    return panelApi;
+      }, this.titleElement, this.badge, createElement('span', { class: 'sp' }), this.minimizeButton, closeButton);
+    }
+
+    setTitle(newTitle) {
+      this.titleElement.textContent = newTitle;
+      this.titleElement.title = newTitle;
+    }
+
+    minimize() {
+      this.element.classList.add('min');
+      this.minimizeButton.setAttribute('aria-expanded', 'false');
+    }
+
+    isMin() {
+      return this.element.classList.contains('min');
+    }
+
+    restore() {
+      if (!this.isMin()) {
+        return;
+      }
+      this.element.classList.remove('min');
+      this.minimizeButton.setAttribute('aria-expanded', 'true');
+      this.openedAt = Date.now();
+    }
+
+    toggle() {
+      if (this.isMin()) {
+        this.restore();
+      } else {
+        this.minimize();
+      }
+    }
+
+    close() {
+      if (this.onclose?.() === false) {
+        return;
+      }
+      this.life.abort();
+      this.host.remove();
+      delete window.__digrab;
+    }
+
+    show() {
+      this.restore();
+      if (!this.host.isConnected) {
+        document.body.append(this.host);
+      }
+    }
+  }
+
+  function createPanel() {
+    return new Panel();
   }
 
   // Replace the content and style of a message box. No innerHTML anywhere.
@@ -877,175 +905,234 @@
       const foundLinks = collect();
       return foundLinks.length ? foundLinks : null;
     }, minimized ? 0 : TIMING.PASTE_DECRYPT_WAIT_MS);
-    if (!links) {
-      if (minimized) {
-        return panel.close();
+    if (links) {
+      new PartList(panel, note, links).show(title);
+    } else {
+      showNoLinks(panel, note, minimized);
+    }
+  }
+
+  // A minimized bar on a game page just goes away; an open panel says what happened.
+  function showNoLinks(panel, note, minimized) {
+    if (minimized) {
+      panel.close();
+    } else {
+      setNote(note, 'warn', TEXT.noLinks);
+    }
+  }
+
+  // The list of parts on a FitGirl page or paste: tick the ones to get, then open them on
+  // fuckingfast. Recent runs come back from that tab and show up here too.
+  class PartList {
+    constructor(panel, note, links) {
+      this.panel = panel;
+      this.note = note;
+      this.links = links;
+      this.items = links.map((link) => ({ link, file: fileNameOf(link), checked: true }));
+      this.prefix = namePrefix(this.items.map((item) => item.file));
+      this.lastIndex = -1; // the row a Shift+click range starts from
+      this.drag = null; // { value } while a drag ticks or unticks rows
+      this.swallowClick = false;
+      this.sentNonces = new Set();
+      this.getLinksButton = createElement('button', { class: 'btn primary big' });
+      this.filter = createElement('input', { type: 'text', placeholder: TEXT.filter, 'aria-label': TEXT.filter });
+      this.list = createElement('div', { class: 'list' });
+      this.help = createElement('div', { class: 'note' });
+      this.recentList = recentView({ heading: false });
+      this.recentBox = createElement('details', { class: 'recent' },
+        createElement('summary', {}, TEXT.history), this.recentList.el);
+    }
+
+    show(title) {
+      const game = title || gameName(this.prefix);
+      if (game) {
+        this.panel.setTitle(game);
       }
-      return setNote(note, 'warn', TEXT.noLinks);
+      this.listenForDragEnd();
+      this.items.forEach((item, index) => this.addRow(item, index));
+      this.filter.addEventListener('input', () => this.applyFilter());
+      this.getLinksButton.addEventListener('click', () => this.openOnFuckingfast());
+      window.addEventListener('message', (event) => this.onMessage(event), { signal: this.panel.signal });
+      setNote(this.note, '', TEXT.found(this.links.length));
+      this.panel.body.append(
+        createElement('div', { class: 'row' }, this.filter,
+          createElement('button', { class: 'btn', onclick: () => this.setAll(true) }, TEXT.all),
+          createElement('button', { class: 'btn', onclick: () => this.setAll(false) }, TEXT.none)),
+        this.list, this.getLinksButton, this.help,
+        createElement('div', { class: 'row' }, createElement('span', { class: 'hint' }, TEXT.shiftTip), this.copyListButton()),
+        this.recentBox);
+      this.update();
     }
 
-    const items = links.map((link) => ({ link, file: fileNameOf(link), checked: true }));
-    const prefix = namePrefix(items.map((item) => item.file));
-    const game = title || gameName(prefix);
-    if (game) {
-      panel.setTitle(game);
+    checkedLinks() {
+      return this.items.filter((item) => item.checked).map((item) => item.link);
     }
 
-    let last = -1;
-    const getLinksButton = createElement('button', { class: 'btn primary big' });
-    const filter = createElement('input', { type: 'text', placeholder: TEXT.filter, 'aria-label': TEXT.filter });
-    const list = createElement('div', { class: 'list' });
-    const help = createElement('div', { class: 'note' });
+    update() {
+      const checkedCount = this.items.filter((item) => item.checked).length;
+      this.getLinksButton.textContent = checkedCount ? TEXT.go(checkedCount) : TEXT.goNone;
+      this.getLinksButton.disabled = !checkedCount;
+      this.panel.badge.textContent = `${checkedCount}/${this.items.length}`;
+    }
 
-    const update = () => {
-      const checkedCount = items.filter((item) => item.checked).length;
-      getLinksButton.textContent = checkedCount ? TEXT.go(checkedCount) : TEXT.goNone;
-      getLinksButton.disabled = !checkedCount;
-      panel.badge.textContent = `${checkedCount}/${items.length}`;
-    };
-    const visible = () => items.filter((item) => !item.row.classList.contains('hide'));
-    const setAll = (checked) => {
-      visible().forEach((item) => {
+    setAll(checked) {
+      this.items.filter((item) => !item.row.classList.contains('hide')).forEach((item) => {
         item.checked = item.box.checked = checked;
       });
-      update();
-    };
+      this.update();
+    }
+
+    sync() {
+      this.items.forEach((item) => {
+        item.checked = item.box.checked;
+      });
+      this.update();
+    }
+
+    applyFilter() {
+      const query = this.filter.value.trim().toLowerCase();
+      this.items.forEach((item) => item.row.classList.toggle('hide', !!query && !item.file.toLowerCase().includes(query)));
+    }
 
     // Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every
     // row it passes (the first row decides which), Shift+click applies a range.
     // The mouse path sets the state itself and swallows the click that follows, because
     // the click a <label> forwards to its box can lose the Shift key in some browsers.
     // Touch and keyboard keep the native checkbox behaviour.
-    let drag = null;
-    let swallowClick = false;
-    const sync = () => {
-      items.forEach((item) => {
-        item.checked = item.box.checked;
-      });
-      update();
-    };
-    const endDrag = () => {
-      drag = null;
-      list.classList.remove('dragging');
-      setTimeout(() => {
-        swallowClick = false;
-      }, 0); // the click (if any) fires before this
-    };
-    window.addEventListener('pointerup', endDrag, { signal: panel.signal });
-    window.addEventListener('pointercancel', endDrag, { signal: panel.signal });
-    window.addEventListener('blur', endDrag, { signal: panel.signal });
-
-    items.forEach((item, index) => {
+    addRow(item, index) {
       item.box = createElement('input', { type: 'checkbox', checked: true });
       item.row = createElement('label', { class: 'item clickable', title: item.file },
-        item.box, createElement('span', { class: 'name' }, shortName(item.file, prefix)));
-      item.row.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0 || event.pointerType === 'touch') {
-          return;
-        }
-        event.preventDefault();
-        swallowClick = true;
-        const value = !item.box.checked;
-        if (event.shiftKey && last >= 0) {
-          const [rangeStart, rangeEnd] = [Math.min(last, index), Math.max(last, index)];
-          for (let rangeIndex = rangeStart; rangeIndex <= rangeEnd; rangeIndex++) {
-            if (!items[rangeIndex].row.classList.contains('hide')) {
-              items[rangeIndex].box.checked = value;
-            }
-          }
-        } else {
-          item.box.checked = value;
-          drag = { value };
-          list.classList.add('dragging');
-        }
-        last = index;
-        sync();
-      });
-      item.row.addEventListener('pointerenter', (event) => {
-        if (drag && !(event.buttons & 1)) {
-          return endDrag();
-        } // released outside the window
-        if (!drag || item.box.checked === drag.value) {
-          return;
-        }
-        item.box.checked = drag.value;
-        sync();
-      });
+        item.box, createElement('span', { class: 'name' }, shortName(item.file, this.prefix)));
+      item.row.addEventListener('pointerdown', (event) => this.onRowPointerDown(event, item, index));
+      item.row.addEventListener('pointerenter', (event) => this.onRowPointerEnter(event, item));
       item.row.addEventListener('click', (event) => {
-        if (swallowClick) {
-          event.preventDefault();
-        } // stops the label from toggling the box again
+        if (this.swallowClick) {
+          event.preventDefault(); // stops the label from toggling the box again
+        }
       });
       item.box.addEventListener('click', (event) => {
-        if (swallowClick) {
+        if (this.swallowClick) {
           event.preventDefault();
           return;
         }
-        last = index; // keyboard (Space) or touch: the box already toggled itself
-        sync();
+        this.lastIndex = index; // keyboard (Space) or touch: the box already toggled itself
+        this.sync();
       });
-      list.append(item.row);
-    });
+      this.list.append(item.row);
+    }
 
-    filter.addEventListener('input', () => {
-      const query = filter.value.trim().toLowerCase();
-      items.forEach((item) => item.row.classList.toggle('hide', !!query && !item.file.toLowerCase().includes(query)));
-    });
-
-    getLinksButton.addEventListener('click', async () => {
-      if (getLinksButton.dataset.busy) {
+    onRowPointerDown(event, item, index) {
+      if (event.button !== 0 || event.pointerType === 'touch') {
         return;
-      } // a double click opens one tab, not two
-      getLinksButton.dataset.busy = '1';
+      }
+      event.preventDefault();
+      this.swallowClick = true;
+      const value = !item.box.checked;
+      if (event.shiftKey && this.lastIndex >= 0) {
+        this.tickRange(this.lastIndex, index, value);
+      } else {
+        item.box.checked = value;
+        this.drag = { value };
+        this.list.classList.add('dragging');
+      }
+      this.lastIndex = index;
+      this.sync();
+    }
+
+    tickRange(fromIndex, toIndex, value) {
+      const rangeEnd = Math.max(fromIndex, toIndex);
+      for (let rangeIndex = Math.min(fromIndex, toIndex); rangeIndex <= rangeEnd; rangeIndex++) {
+        if (!this.items[rangeIndex].row.classList.contains('hide')) {
+          this.items[rangeIndex].box.checked = value;
+        }
+      }
+    }
+
+    onRowPointerEnter(event, item) {
+      if (this.drag && !(event.buttons & 1)) {
+        this.endDrag(); // released outside the window
+        return;
+      }
+      if (!this.drag || item.box.checked === this.drag.value) {
+        return;
+      }
+      item.box.checked = this.drag.value;
+      this.sync();
+    }
+
+    listenForDragEnd() {
+      const endDrag = () => this.endDrag();
+      for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
+        window.addEventListener(eventName, endDrag, { signal: this.panel.signal });
+      }
+    }
+
+    endDrag() {
+      this.drag = null;
+      this.list.classList.remove('dragging');
       setTimeout(() => {
-        delete getLinksButton.dataset.busy;
+        this.swallowClick = false;
+      }, 0); // the click (if any) fires before this
+    }
+
+    async openOnFuckingfast() {
+      if (this.getLinksButton.dataset.busy) {
+        return; // a double click opens one tab, not two
+      }
+      this.getLinksButton.dataset.busy = '1';
+      setTimeout(() => {
+        delete this.getLinksButton.dataset.busy;
       }, TIMING.LABEL_RESET_MS);
-      const selectedLinks = items.filter((item) => item.checked).map((item) => item.link);
+      const selectedLinks = this.checkedLinks();
       const target = new URL(selectedLinks[0]);
       // The nonce lets the new tab ask this page "did you send me?" before it starts on its own.
-      const nonce = [...crypto.getRandomValues(new Uint8Array(LIMITS.NONCE_BYTES))].map((byte) => byte.toString(HEX_RADIX).padStart(TWO_DIGITS, '0')).join('');
-      sent.add(nonce);
+      const nonce = makeNonce();
+      this.sentNonces.add(nonce);
       target.hash = HASH_KEY + encodeURIComponent(JSON.stringify({ links: selectedLinks, nonce }));
-
       // Console mode: copy the script before opening the tab, since the new tab takes focus.
       const copied = IS_USERSCRIPT ? false : await copyText(SOURCE);
       const tab = window.open(target.href, '_blank');
+      this.showOpenedNote({ tab, target, copied, count: selectedLinks.length });
+    }
 
+    showOpenedNote({ tab, target, copied, count }) {
       if (!tab) {
-        setNote(help, 'warn', TEXT.popupBlocked, createElement('a', { href: target.href, target: '_blank', rel: 'opener' }, TEXT.openHere));
+        const openHere = createElement('a', { href: target.href, target: '_blank', rel: 'opener' }, TEXT.openHere);
+        setNote(this.help, 'warn', TEXT.popupBlocked, openHere);
       } else if (IS_USERSCRIPT) {
-        setNote(help, 'ok', TEXT.openedUS(selectedLinks.length));
+        setNote(this.help, 'ok', TEXT.openedUS(count));
       } else {
         const again = createElement('button', { class: 'btn', onclick: async () => {
           again.textContent = (await copyText(SOURCE)) ? TEXT.copied : TEXT.copyFailed;
         } }, TEXT.copyScript);
-        setNote(help, copied ? 'ok' : 'warn',
+        setNote(this.help, copied ? 'ok' : 'warn',
           createElement('b', {}, TEXT.consoleStep), copied ? TEXT.scriptCopied : TEXT.scriptNotCopied, TEXT.allowPasting,
           createElement('div', { class: 'row', style: 'margin-top:6px' }, again));
       }
-    });
+    }
 
-    const copyList = createElement('button', {
-      class: 'btn end',
-      onclick: async () => {
-        const copied = await copyText(items.filter((item) => item.checked).map((item) => item.link).join('\n'));
-        copyList.textContent = copied ? TEXT.copied : TEXT.copyFailed;
-        setTimeout(() => {
-          copyList.textContent = TEXT.copyList;
-        }, TIMING.LABEL_RESET_MS);
-      },
-    }, TEXT.copyList);
+    copyListButton() {
+      const copyList = createElement('button', {
+        class: 'btn end',
+        onclick: async () => {
+          const copied = await copyText(this.checkedLinks().join('\n'));
+          copyList.textContent = copied ? TEXT.copied : TEXT.copyFailed;
+          setTimeout(() => {
+            copyList.textContent = TEXT.copyList;
+          }, TIMING.LABEL_RESET_MS);
+        },
+      }, TEXT.copyList);
+      return copyList;
+    }
 
-    // Recent (collapsed), filled by the runs the fuckingfast tab sends back.
-    const recentList = recentView({ heading: false });
-    const recentBox = createElement('details', { class: 'recent' }, createElement('summary', {}, TEXT.history), recentList.el);
-    const sent = new Set();
-    window.addEventListener('message', (event) => {
+    // Messages from the fuckingfast tab this page opened: its check-in before starting,
+    // and the finished run, which goes into Recent here too.
+    onMessage(event) {
       if (event.origin !== 'https://fuckingfast.co') {
         return;
       }
-      if (event.data?.type === 'digrab:hello') { // the tab we opened checks in before starting
-        if (sent.delete(event.data.nonce)) {
+      if (event.data?.type === 'digrab:hello') {
+        if (this.sentNonces.delete(event.data.nonce)) {
           event.source?.postMessage({ type: 'digrab:go', nonce: event.data.nonce }, event.origin);
         }
         return;
@@ -1054,30 +1141,29 @@
         return;
       }
       const entry = cleanEntry(event.data.entry);
-      if (!entry) {
-        return;
+      if (entry) {
+        this.showFinishedRun(entry);
       }
+    }
+
+    showFinishedRun(entry) {
       recent.add(entry);
-      recentList.render();
-      recentBox.open = true;
+      this.recentList.render();
+      this.recentBox.open = true;
       const copyRun = createElement('button', {
         class: 'btn sm',
         onclick: async () => {
           copyRun.textContent = (await copyText(entry.links.join('\n'))) ? TEXT.copied : TEXT.copyFailed;
         },
       }, TEXT.copyLinks(entry.ok));
-      setNote(help, 'ok', createElement('b', {}, TEXT.runDone(entry.ok, entry.total)), copyRun);
-    }, { signal: panel.signal });
+      setNote(this.help, 'ok', createElement('b', {}, TEXT.runDone(entry.ok, entry.total)), copyRun);
+    }
+  }
 
-    setNote(note, '', TEXT.found(links.length));
-    panel.body.append(
-      createElement('div', { class: 'row' }, filter,
-        createElement('button', { class: 'btn', onclick: () => setAll(true) }, TEXT.all),
-        createElement('button', { class: 'btn', onclick: () => setAll(false) }, TEXT.none)),
-      list, getLinksButton, help,
-      createElement('div', { class: 'row' }, createElement('span', { class: 'hint' }, TEXT.shiftTip), copyList),
-      recentBox);
-    update();
+  // A random hex token for the handshake between the FitGirl tab and the tab it opens.
+  function makeNonce() {
+    const bytes = crypto.getRandomValues(new Uint8Array(LIMITS.NONCE_BYTES));
+    return [...bytes].map((byte) => byte.toString(HEX_RADIX).padStart(TWO_DIGITS, '0')).join('');
   }
 
   // ============================================================ one part
@@ -1105,156 +1191,170 @@
     return box;
   }
 
-  function resolvePart(link, { mount, onState }) {
-    const page = new URL(link);
-    page.hash = '';
-    const frame = createElement('iframe', { title: fileNameOf(link) });
-    const box = partFrame(frame);
-    let done = false;
-    let armed = null;
-    let title = '';
-    let clicker = 0;
-    let timer = 0;
-    let attn = 0;
-    let inFlight = false;
-    const clickTimers = [];
-    let resolveP;
-    const promise = new Promise((resolvePromise) => {
-      resolveP = resolvePromise;
-    });
+  // One try at resolving a part: the part page in a frame, the site's own flow (Turnstile,
+  // htmx), and the link read from the answer. Times out, asks for the user when it looks
+  // stuck, and always ends with one result.
+  class PartAttempt {
+    constructor(link, onState) {
+      this.page = new URL(link);
+      this.page.hash = '';
+      this.onState = onState;
+      this.frame = createElement('iframe', { title: fileNameOf(link) });
+      this.box = partFrame(this.frame);
+      this.done = false;
+      this.armed = null; // the part page document the clicks belong to
+      this.title = '';
+      this.clicker = 0;
+      this.timer = 0;
+      this.attentionTimer = 0;
+      this.inFlight = false;
+      this.clickTimers = [];
+      this.promise = new Promise((resolvePromise) => {
+        this.resolvePromise = resolvePromise;
+      });
+      this.limit(CFG.timeout);
+      this.watch(CFG.attentionAfter);
+      this.frame.addEventListener('load', () => this.onPartPageLoad());
+    }
+
+    start(mount) {
+      this.onState(TEXT.opening, PART_STATUS.WORKING);
+      this.frame.src = this.page.href;
+      mount.append(this.box);
+    }
+
+    cancel() {
+      this.finish({ error: TEXT.stopped, cancelled: true });
+    }
 
     // The time limit runs while the script is working. While a part waits for you
     // (a captcha) it gets a much longer one, so solving it never races the clock.
-    const limit = (timeoutMs) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => finish({ error: TEXT.timeout, code: 'timeout' }), timeoutMs);
-    };
-    const needsYou = (text) => {
-      if (done) {
-        return;
-      }
-      box.classList.add('att');
-      box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      setTimeout(() => centerCaptcha(frame), TIMING.FRAME_GROW_SETTLE_MS);
-      limit(CFG.attentionTimeout);
-      onState(text, PART_STATUS.NEEDS_YOU);
-    };
-    const working = () => {
-      if (!box.classList.contains('att')) {
-        return;
-      }
-      box.classList.remove('att');
-      limit(CFG.timeout);
-      watch(CFG.attentionAfter); // a second check on the same part gets flagged too
-    };
-    // Waiting on the server is not "stuck": check again later instead of asking for a click.
-    const watch = (delayMs) => {
-      clearTimeout(attn);
-      attn = setTimeout(() => (inFlight ? watch(TIMING.REQUEST_RECHECK_MS) : needsYou(TEXT.stuck)), delayMs);
-    };
-    limit(CFG.timeout);
-    watch(CFG.attentionAfter);
+    limit(timeoutMs) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.finish({ error: TEXT.timeout, code: 'timeout' }), timeoutMs);
+    }
 
-    function finish(result) {
-      if (done) {
+    needsYou(text) {
+      if (this.done) {
         return;
       }
-      done = true;
-      clearInterval(clicker);
-      clearTimeout(timer);
-      clearTimeout(attn);
-      clickTimers.forEach(clearTimeout);
+      this.box.classList.add('att');
+      this.box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      setTimeout(() => centerCaptcha(this.frame), TIMING.FRAME_GROW_SETTLE_MS);
+      this.limit(CFG.attentionTimeout);
+      this.onState(text, PART_STATUS.NEEDS_YOU);
+    }
+
+    working() {
+      if (!this.box.classList.contains('att')) {
+        return;
+      }
+      this.box.classList.remove('att');
+      this.limit(CFG.timeout);
+      this.watch(CFG.attentionAfter); // a second check on the same part gets flagged too
+    }
+
+    // Waiting on the server is not "stuck": check again later instead of asking for a click.
+    watch(delayMs) {
+      clearTimeout(this.attentionTimer);
+      this.attentionTimer = setTimeout(() => {
+        if (this.inFlight) {
+          this.watch(TIMING.REQUEST_RECHECK_MS);
+        } else {
+          this.needsYou(TEXT.stuck);
+        }
+      }, delayMs);
+    }
+
+    finish(result) {
+      if (this.done) {
+        return;
+      }
+      this.done = true;
+      clearInterval(this.clicker);
+      clearTimeout(this.timer);
+      clearTimeout(this.attentionTimer);
+      this.clickTimers.forEach(clearTimeout);
       try {
-        frame.src = 'about:blank';
+        this.frame.src = 'about:blank';
       } catch {
         // Ignored: the frame is already gone or on another origin: nothing left to stop.
       }
-      box.release();
-      box.remove();
-      resolveP({ title, ...result });
+      this.box.release();
+      this.box.remove();
+      this.resolvePromise({ title: this.title, ...result });
     }
 
     // Only accept a fuckingfast download URL. The first click on the page opens
     // an ad through window.open; those URLs are ignored and the popup never opens.
-    const take = (candidate) => {
-      if (!candidate) {
+    take(candidate) {
+      const url = toDirectLink(candidate, this.page);
+      if (!url) {
         return false;
       }
-      let url;
-      try {
-        url = new URL(candidate, page);
-      } catch {
-        return false;
-      }
-      if (url.protocol !== 'https:' || !/(^|\.)fuckingfast\.co$/.test(url.hostname)) {
-        return false;
-      }
-      if (!(url.hostname.startsWith('dl.') || url.pathname.startsWith('/dl/'))) {
-        return false;
-      }
-      finish({ url: url.href });
+      this.finish({ url });
       return true;
-    };
-
-    // A new page in the frame: tell what it is, then watch it and click its download button.
-    function onPartPageLoad() {
-      if (done) {
-        return;
-      }
-      const partDocument = readFrameDocument(frame);
-      if (!partDocument?.body) {
-        finish({ error: TEXT.leftSite, code: 'left' });
-        return;
-      }
-      if (partDocument === armed) {
-        return;
-      }
-      armForNewPage(partDocument);
-      if (/Just a moment/i.test(partDocument.title)) {
-        needsYou(TEXT.cfCheck); // Cloudflare check: yours to solve
-        return;
-      }
-      working();
-      title = clean(partDocument.title);
-      if (takeOldLayoutLink(partDocument)) {
-        return;
-      }
-      installSafetyNet();
-      const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
-      if (!downloadButton) {
-        finish(classifyPageWithoutButton(partDocument));
-        return;
-      }
-      listenToHtmx(partDocument);
-      scheduleClicks(downloadButton);
     }
 
-    function armForNewPage(partDocument) {
-      armed = partDocument;
-      clearInterval(clicker);
-      clickTimers.splice(0).forEach(clearTimeout); // a new page: the old page's clicks are void
-      inFlight = false;
+    // A new page in the frame: tell what it is, then watch it and click its download button.
+    onPartPageLoad() {
+      if (this.done) {
+        return;
+      }
+      const partDocument = readFrameDocument(this.frame);
+      if (!partDocument?.body) {
+        this.finish({ error: TEXT.leftSite, code: 'left' });
+        return;
+      }
+      if (partDocument === this.armed) {
+        return;
+      }
+      this.armForNewPage(partDocument);
+      if (/Just a moment/i.test(partDocument.title)) {
+        this.needsYou(TEXT.cfCheck); // Cloudflare check: yours to solve
+        return;
+      }
+      this.working();
+      this.title = clean(partDocument.title);
+      if (this.takeOldLayoutLink(partDocument)) {
+        return;
+      }
+      this.installSafetyNet();
+      const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
+      if (!downloadButton) {
+        this.finish(classifyPageWithoutButton(partDocument));
+        return;
+      }
+      this.listenToHtmx(partDocument);
+      this.scheduleClicks(downloadButton);
+    }
+
+    armForNewPage(partDocument) {
+      this.armed = partDocument;
+      clearInterval(this.clicker);
+      this.clickTimers.splice(0).forEach(clearTimeout); // a new page: the old page's clicks are void
+      this.inFlight = false;
     }
 
     // Old page layout: the link is right in the HTML.
-    function takeOldLayoutLink(partDocument) {
+    takeOldLayoutLink(partDocument) {
       const oldLayoutLink = partDocument.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
-      return Boolean(oldLayoutLink && take(oldLayoutLink[1]));
+      return Boolean(oldLayoutLink && this.take(oldLayoutLink[1]));
     }
 
     // Safety net: catch window.open and fetch inside the page.
-    function installSafetyNet() {
+    installSafetyNet() {
       try {
-        const partWindow = frame.contentWindow;
+        const partWindow = this.frame.contentWindow;
         partWindow.open = (url) => {
-          take(String(url));
+          this.take(String(url));
           return null;
         };
         const origFetch = partWindow.fetch.bind(partWindow);
         partWindow.fetch = async (...fetchArguments) => {
           const response = await origFetch(...fetchArguments);
-          if (!take(response.headers.get('HX-Redirect') || response.headers.get('HX-Location'))) {
-            response.clone().text().then((body) => take(body.match(DL_RE)?.[0])).catch(() => {});
+          if (!this.take(response.headers.get('HX-Redirect') || response.headers.get('HX-Location'))) {
+            response.clone().text().then((body) => this.take(body.match(DL_RE)?.[0])).catch(() => {});
           }
           return response;
         };
@@ -1263,64 +1363,85 @@
       }
     }
 
-    function listenToHtmx(partDocument) {
+    listenToHtmx(partDocument) {
       partDocument.addEventListener('htmx:beforeRequest', () => {
-        inFlight = true;
-        working();
-        onState(TEXT.requesting, PART_STATUS.WORKING);
+        this.inFlight = true;
+        this.working();
+        this.onState(TEXT.requesting, PART_STATUS.WORKING);
       }, true);
-      partDocument.addEventListener('htmx:beforeOnLoad', onHtmxResponse, true);
+      partDocument.addEventListener('htmx:beforeOnLoad', (event) => this.onHtmxResponse(event), true);
       // Every way a request can end (error, timeout, abort) frees the next click.
       for (const eventName of HTMX_REQUEST_END_EVENTS) {
         partDocument.addEventListener(eventName, () => {
-          inFlight = false;
+          this.inFlight = false;
         }, true);
       }
     }
 
     // Main path: read the htmx response and cancel the redirect.
-    function onHtmxResponse(event) {
-      inFlight = false;
+    onHtmxResponse(event) {
+      this.inFlight = false;
       const xhr = event.detail.xhr;
       const directLink = xhr.getResponseHeader('HX-Redirect') || xhr.getResponseHeader('HX-Location')
         || (xhr.responseText || '').match(DL_RE)?.[0];
-      if (take(directLink)) {
+      if (this.take(directLink)) {
         event.preventDefault();
         return;
       }
       if (xhr.status >= HTTP_STATUS.FIRST_ERROR) {
         event.preventDefault();
-        finish(describeHttpFailure(xhr));
+        this.finish(describeHttpFailure(xhr));
       }
     }
 
     // The page says "first click opens ads, second starts the download", so the
     // second click comes right after. After that, click again only if nothing happened.
-    function scheduleClicks(downloadButton) {
+    scheduleClicks(downloadButton) {
       let clicks = 0;
       const click = () => {
-        if (done || inFlight) {
+        if (this.done || this.inFlight) {
           return;
         }
         if (++clicks > CFG.maxClicks) {
-          clearInterval(clicker);
+          clearInterval(this.clicker);
           return;
         }
         const retryClicks = clicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
         const maxRetryClicks = CFG.maxClicks - LIMITS.CLICKS_BEFORE_RETRY_LABEL;
-        onState(retryClicks <= 0 ? TEXT.checking : TEXT.retrying(retryClicks, maxRetryClicks), PART_STATUS.WORKING);
+        const label = retryClicks <= 0 ? TEXT.checking : TEXT.retrying(retryClicks, maxRetryClicks);
+        this.onState(label, PART_STATUS.WORKING);
         downloadButton.click();
       };
-      clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
-      clicker = setInterval(click, CFG.clickEvery);
+      this.clickTimers.push(setTimeout(click, CFG.firstClick), setTimeout(click, CFG.firstClick + CFG.secondClick));
+      this.clicker = setInterval(click, CFG.clickEvery);
     }
+  }
 
-    frame.addEventListener('load', onPartPageLoad);
+  function resolvePart(link, { mount, onState }) {
+    const attempt = new PartAttempt(link, onState);
+    attempt.start(mount);
+    return { promise: attempt.promise, cancel: () => attempt.cancel() };
+  }
 
-    onState(TEXT.opening, PART_STATUS.WORKING);
-    frame.src = page.href;
-    mount.append(box);
-    return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
+  // A fuckingfast download URL found in the answer, or null: https only, on fuckingfast.co,
+  // and a download host or path (the ad the first click opens is neither).
+  function toDirectLink(candidate, base) {
+    if (!candidate) {
+      return null;
+    }
+    let url;
+    try {
+      url = new URL(candidate, base);
+    } catch {
+      return null; // not a URL at all
+    }
+    if (url.protocol !== 'https:' || !/(^|\.)fuckingfast\.co$/.test(url.hostname)) {
+      return null;
+    }
+    if (!(url.hostname.startsWith('dl.') || url.pathname.startsWith('/dl/'))) {
+      return null;
+    }
+    return url.href;
   }
 
   // The document of a same-origin frame, or null once it shows a page from another origin.
@@ -1517,263 +1638,373 @@
       resolveP(result);
     };
     const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
-    const jitter = DEMO_TIMING.JITTER_BASE_MS + ((seq * DEMO_TIMING.JITTER_STEP_MS) % DEMO_TIMING.JITTER_SPREAD_MS);
+    const simulation = { schedule, finish, ready, frame, page, onState };
     onState(TEXT.opening, PART_STATUS.WORKING);
     if (seq === DEMO_RATE_LIMITED_PART) {
-      const rateLimited = { error: TEXT.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS };
-      schedule(DEMO_TIMING.RATE_LIMITED_AT_MS, () => finish(rateLimited));
+      simulateRateLimitedPart(simulation);
     } else if (seq === DEMO_CAPTCHA_PART) {
-      let passed = false;
-      const pass = () => {
-        if (passed) {
-          return;
-        }
-        passed = true;
-        frame.classList.remove('att');
-        onState(TEXT.requesting, PART_STATUS.WORKING);
-        schedule(DEMO_TIMING.READY_AFTER_PASS_MS, ready);
-      };
-      schedule(DEMO_TIMING.CAPTCHA_CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
-      schedule(DEMO_TIMING.CAPTCHA_SHOWN_AT_MS, () => {
-        frame.classList.add('att');
-        onState(TEXT.stuck, PART_STATUS.NEEDS_YOU);
-        renderTurnstileIn(page, pass).then((shown) => {
-          if (!shown) {
-            schedule(DEMO_TIMING.CAPTCHA_FALLBACK_PASS_MS, pass);
-          }
-        });
-      });
-      schedule(DEMO_TIMING.CAPTCHA_GIVE_UP_MS, pass);
+      simulateCaptchaPart(simulation);
     } else {
-      schedule(DEMO_TIMING.CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
-      schedule(DEMO_TIMING.REQUESTING_AT_MS + jitter, () => onState(TEXT.requesting, PART_STATUS.WORKING));
-      schedule(DEMO_TIMING.READY_AT_MS + jitter, ready);
+      simulateNormalPart(simulation, seq);
     }
     return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
+  }
+
+  function simulateRateLimitedPart({ schedule, finish }) {
+    const rateLimited = { error: TEXT.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS };
+    schedule(DEMO_TIMING.RATE_LIMITED_AT_MS, () => finish(rateLimited));
+  }
+
+  // One part asks for a check, like a real Turnstile challenge: the real widget with the
+  // test sitekey, or a pass after a while when it cannot load (or nobody clicks).
+  function simulateCaptchaPart({ schedule, ready, frame, page, onState }) {
+    let passed = false;
+    const pass = () => {
+      if (passed) {
+        return;
+      }
+      passed = true;
+      frame.classList.remove('att');
+      onState(TEXT.requesting, PART_STATUS.WORKING);
+      schedule(DEMO_TIMING.READY_AFTER_PASS_MS, ready);
+    };
+    schedule(DEMO_TIMING.CAPTCHA_CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
+    schedule(DEMO_TIMING.CAPTCHA_SHOWN_AT_MS, () => {
+      frame.classList.add('att');
+      onState(TEXT.stuck, PART_STATUS.NEEDS_YOU);
+      renderTurnstileIn(page, pass).then((shown) => {
+        if (!shown) {
+          schedule(DEMO_TIMING.CAPTCHA_FALLBACK_PASS_MS, pass);
+        }
+      });
+    });
+    schedule(DEMO_TIMING.CAPTCHA_GIVE_UP_MS, pass);
+  }
+
+  function simulateNormalPart({ schedule, ready, onState }, seq) {
+    const jitter = DEMO_TIMING.JITTER_BASE_MS + ((seq * DEMO_TIMING.JITTER_STEP_MS) % DEMO_TIMING.JITTER_SPREAD_MS);
+    schedule(DEMO_TIMING.CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
+    schedule(DEMO_TIMING.REQUESTING_AT_MS + jitter, () => onState(TEXT.requesting, PART_STATUS.WORKING));
+    schedule(DEMO_TIMING.READY_AT_MS + jitter, ready);
   }
 
   // ========================================================= fuckingfast.co
   // `autostart`: start at once (a list the FitGirl tab confirmed, or the demo). Otherwise
   // the list waits for a click on Start, so a link from anywhere cannot start a run by itself.
-  function ffMode(initialLinks = [], { demo = false, autostart = false, waitConfirm = null, capped = 0 } = {}) {
-    const panel = createPanel();
-    const runState = {
-      parts: [], phase: RUN_PHASE.IDLE, isPanelClosed: false, active: new Set(), times: [], conc: CFG.concurrency,
-      prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false,
-    };
-    const baseTitle = document.title;
-    const isRunning = () => runState.phase === RUN_PHASE.RUNNING || runState.phase === RUN_PHASE.STOPPING;
-    const isStopRequested = () => runState.phase === RUN_PHASE.STOPPING || runState.phase === RUN_PHASE.STOPPED;
+  function ffMode(initialLinks = [], options = {}) {
+    new FuckingfastRun(options).open(initialLinks);
+  }
 
-    const note = createElement('div', { class: 'note' });
-    const bar = createElement('i');
-    const progress = createElement('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Digrab', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, bar);
-    const stats = createElement('div', { class: 'stats' });
-    const frames = createElement('div', { class: 'frames' });
-    const framesBox = createElement('div', { class: 'framesbox' }, createElement('div', { class: 'inner' }, createElement('div', { class: 'hint' }, TEXT.framesHint), frames));
-    const showFrames = (open) => {
-      framesBox.classList.toggle('open', open);
-      framesBox.inert = !open;
-      framesBox.setAttribute('aria-hidden', String(!open));
-    };
-    showFrames(false);
-    const list = createElement('div', { class: 'list' });
-    const concurrencySelect = createElement('select', { title: TEXT.perTimeTitle, 'aria-label': TEXT.perTimeTitle, onchange: () => {
-      runState.conc = +concurrencySelect.value;
-    } },
-    CONCURRENCY_CHOICES.map((count) => createElement('option', { value: count, selected: count === CFG.concurrency }, TEXT.perTime(count))));
-    const startButton = createElement('button', { class: 'btn primary', onclick: () => (isRunning() ? stop() : start()) }, TEXT.start);
-    const retryButton = createElement('button', { class: 'btn', hidden: true, onclick: () => start(true) });
-    const copyButton = createElement('button', { class: 'btn', disabled: true, onclick: async () => {
-      copyButton.textContent = (await copyText(okUrls().join('\n'))) ? TEXT.copied : TEXT.copyFailed;
-      setTimeout(refresh, TIMING.LABEL_RESET_MS); // back to the current count, which may have grown meanwhile
-    } });
-    const saveButton = createElement('button', { class: 'btn', disabled: true, onclick: () => saveFile(fileBase() + '.txt', exportText()) }, TEXT.save);
-    // Two fixed rows: controls, then what to do with the links. The selector is always
-    // there, so it anchors the left; Start/Stop/Resume and Retry come and go beside it.
-    // Nothing jumps between states, and each row fits the longest Portuguese labels.
-    const runView = createElement('div', { class: 'body flat' },
-      note, progress, stats, framesBox, list,
-      createElement('div', { class: 'row' }, concurrencySelect, startButton, retryButton),
-      createElement('div', { class: 'row split' }, copyButton, saveButton));
+  // Plain list of links; failures go at the end as "#" comments that name the file only.
+  // No link in them, not even one hidden in a file name: some download managers pick up
+  // links from comment lines too.
+  function withoutLinks(text) {
+    return clean(text).replace(/\b[a-z][\w+.-]*:\/\//gi, '').replace(/\b(?:[\w-]+\.)+(?:co|com|net|org|to|io|site)\/\S*/gi, '…');
+  }
+
+  // The fuckingfast tab: the parts of a list resolved a few at a time, the rate-limit pause,
+  // retries, and what to do with the links. Without a list it shows an input box and Recent.
+  class FuckingfastRun {
+    constructor({ demo = false, autostart = false, waitConfirm = null, capped = 0 }) {
+      this.demo = demo;
+      this.autostart = autostart;
+      this.waitConfirm = waitConfirm;
+      this.capped = capped;
+      this.panel = createPanel();
+      this.state = {
+        parts: [], phase: RUN_PHASE.IDLE, isPanelClosed: false, active: new Set(), times: [], conc: CFG.concurrency,
+        prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false,
+      };
+      this.baseTitle = document.title;
+      this.cooldownTimer = 0;
+      this.buildRunView();
+      this.buildInputView();
+      this.listenToPage();
+    }
+
+    isRunning() {
+      return this.state.phase === RUN_PHASE.RUNNING || this.state.phase === RUN_PHASE.STOPPING;
+    }
+
+    isStopRequested() {
+      return this.state.phase === RUN_PHASE.STOPPING || this.state.phase === RUN_PHASE.STOPPED;
+    }
+
+    buildRunView() {
+      this.note = createElement('div', { class: 'note' });
+      this.bar = createElement('i');
+      this.progress = createElement('div', {
+        class: 'bar', role: 'progressbar', 'aria-label': 'Digrab', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0',
+      }, this.bar);
+      this.stats = createElement('div', { class: 'stats' });
+      this.frames = createElement('div', { class: 'frames' });
+      this.framesBox = createElement('div', { class: 'framesbox' },
+        createElement('div', { class: 'inner' }, createElement('div', { class: 'hint' }, TEXT.framesHint), this.frames));
+      this.showFrames(false);
+      this.list = createElement('div', { class: 'list' });
+      this.buildControls();
+      // Two fixed rows: controls, then what to do with the links. The selector is always
+      // there, so it anchors the left; Start/Stop/Resume and Retry come and go beside it.
+      // Nothing jumps between states, and each row fits the longest Portuguese labels.
+      this.runView = createElement('div', { class: 'body flat' },
+        this.note, this.progress, this.stats, this.framesBox, this.list,
+        createElement('div', { class: 'row' }, this.concurrencySelect, this.startButton, this.retryButton),
+        createElement('div', { class: 'row split' }, this.copyButton, this.saveButton));
+    }
+
+    buildControls() {
+      this.concurrencySelect = createElement('select', {
+        title: TEXT.perTimeTitle, 'aria-label': TEXT.perTimeTitle,
+        onchange: () => {
+          this.state.conc = +this.concurrencySelect.value;
+        },
+      }, CONCURRENCY_CHOICES.map((count) => createElement('option', { value: count, selected: count === CFG.concurrency }, TEXT.perTime(count))));
+      this.startButton = createElement('button', {
+        class: 'btn primary', onclick: () => (this.isRunning() ? this.stop() : this.start()),
+      }, TEXT.start);
+      this.retryButton = createElement('button', { class: 'btn', hidden: true, onclick: () => this.start(true) });
+      this.copyButton = createElement('button', {
+        class: 'btn', disabled: true,
+        onclick: async () => {
+          this.copyButton.textContent = (await copyText(this.resolvedLinks().join('\n'))) ? TEXT.copied : TEXT.copyFailed;
+          // Back to the current count, which may have grown meanwhile.
+          setTimeout(() => this.refresh(), TIMING.LABEL_RESET_MS);
+        },
+      });
+      this.saveButton = createElement('button', {
+        class: 'btn', disabled: true, onclick: () => saveFile(this.fileBase() + '.txt', this.exportText()),
+      }, TEXT.save);
+    }
 
     // Input view, used when no list came from the paste page.
-    const linksInput = createElement('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': TEXT.inputHelp });
-    const taInfo = createElement('span', { class: 'hint' }, TEXT.linksCount(0));
-    const loadButton = createElement('button', { class: 'btn primary end', disabled: true, onclick: () => {
-      setLinks(parseLinks(linksInput.value).slice(0, MAX_PARTS));
-      start();
-    } }, TEXT.begin);
-    linksInput.addEventListener('input', () => {
-      const linkCount = parseLinks(linksInput.value).length;
-      taInfo.textContent = TEXT.linksCount(linkCount);
-      loadButton.disabled = !linkCount;
-    });
-    const recentList = recentView();
-    const inputView = createElement('div', { class: 'body flat' },
-      createElement('div', { class: 'note' }, TEXT.inputHelp), linksInput, createElement('div', { class: 'row' }, taInfo, loadButton),
-      recentList.el);
+    buildInputView() {
+      this.linksInput = createElement('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': TEXT.inputHelp });
+      const linkCountHint = createElement('span', { class: 'hint' }, TEXT.linksCount(0));
+      const loadButton = createElement('button', {
+        class: 'btn primary end', disabled: true,
+        onclick: () => {
+          this.setLinks(parseLinks(this.linksInput.value).slice(0, MAX_PARTS));
+          this.start();
+        },
+      }, TEXT.begin);
+      this.linksInput.addEventListener('input', () => {
+        const linkCount = parseLinks(this.linksInput.value).length;
+        linkCountHint.textContent = TEXT.linksCount(linkCount);
+        loadButton.disabled = !linkCount;
+      });
+      this.inputView = createElement('div', { class: 'body flat' },
+        createElement('div', { class: 'note' }, TEXT.inputHelp), this.linksInput,
+        createElement('div', { class: 'row' }, linkCountHint, loadButton),
+        recentView().el);
+    }
 
-    const okUrls = () => runState.parts.filter((part) => part.url).map((part) => part.url);
-    const fileBase = () => safeFileName(runState.game || (runState.parts[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '')) + '_links';
-    // Plain list of links; failures go at the end as "#" comments that name the file only.
-    // No link in them, not even one hidden in a file name: some download managers pick up
-    // links from comment lines too.
-    const noLinks = (text) => clean(text).replace(/\b[a-z][\w+.-]*:\/\//gi, '').replace(/\b(?:[\w-]+\.)+(?:co|com|net|org|to|io|site)\/\S*/gi, '…');
-    const exportText = () => {
-      const fails = runState.parts.filter((part) => !part.url);
-      return okUrls().join('\n') + (fails.length
-        ? '\n\n' + fails.map((part) => `# ${TEXT.failedLine}: ${noLinks(part.file)}: ${noLinks(part.error || TEXT.notProcessed)}`).join('\n') : '') + '\n';
-    };
+    listenToPage() {
+      window.addEventListener('beforeunload', (event) => {
+        if (this.isRunning()) {
+          event.preventDefault();
+          event.returnValue = '';
+        }
+      }, { signal: this.panel.signal });
+      this.panel.onclose = () => this.onPanelClose();
+      document.addEventListener('visibilitychange', () => this.runningNote(), { signal: this.panel.signal });
+    }
+
+    onPanelClose() {
+      if (this.isRunning() && !confirm(TEXT.confirmClose)) {
+        return false;
+      }
+      if (this.isRunning()) {
+        this.stop();
+      }
+      this.state.isPanelClosed = true;
+      clearInterval(this.cooldownTimer);
+      document.title = this.baseTitle;
+      return true;
+    }
+
+    open(initialLinks) {
+      if (!initialLinks.length) {
+        this.panel.body.append(this.inputView);
+        return;
+      }
+      this.setLinks(initialLinks);
+      if (this.demo) {
+        this.panel.badge.after(createElement('span', { class: 'badge demo', title: TEXT.demoNote }, TEXT.demoBadge));
+      }
+      if (this.autostart) {
+        this.start();
+        return;
+      }
+      setNote(this.note, '', TEXT.fromLink(initialLinks.length), this.capped ? TEXT.capped(this.capped) : null);
+      // The FitGirl tab that opened this one can still confirm the list; then it starts.
+      this.waitConfirm?.then((confirmed) => {
+        const untouched = this.state.parts.every((part) => part.status === PART_STATUS.QUEUED);
+        if (confirmed && !this.isRunning() && !this.state.isPanelClosed && untouched) {
+          this.start();
+        }
+      });
+    }
+
+    showFrames(open) {
+      this.framesBox.classList.toggle('open', open);
+      this.framesBox.inert = !open;
+      this.framesBox.setAttribute('aria-hidden', String(!open));
+    }
+
+    resolvedLinks() {
+      return this.state.parts.filter((part) => part.url).map((part) => part.url);
+    }
+
+    fileBase() {
+      const fromParts = (this.state.parts[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '');
+      return safeFileName(this.state.game || fromParts) + '_links';
+    }
+
+    exportText() {
+      const failures = this.state.parts.filter((part) => !part.url)
+        .map((part) => `# ${TEXT.failedLine}: ${withoutLinks(part.file)}: ${withoutLinks(part.error || TEXT.notProcessed)}`);
+      const failureBlock = failures.length ? '\n\n' + failures.join('\n') : '';
+      return this.resolvedLinks().join('\n') + failureBlock + '\n';
+    }
 
     // A part's status changes only here, so its row always shows it.
-    function setPartStatus(part, status, text) {
+    setPartStatus(part, status, text) {
       part.status = status;
       renderPartRow(part, text);
       if (status === PART_STATUS.NEEDS_YOU) {
-        panel.restore(); // a captcha needs you: a minimized panel opens by itself
+        this.panel.restore(); // a captcha needs you: a minimized panel opens by itself
       }
     }
 
-    function renderPartRow(part, text) {
-      part.dot.className = `dot ${part.status === PART_STATUS.QUEUED ? '' : part.status}`;
-      part.stEl.textContent = text;
-      part.stEl.title = text;
-      part.row.classList.toggle('clickable', !!part.url);
-      if (part.url && !part.row.hasAttribute('tabindex')) {
-        part.row.tabIndex = 0;
-        part.row.setAttribute('role', 'button');
+    setLinks(links) {
+      this.state.runId = Date.now();
+      this.state.prefix = namePrefix(links.map(fileNameOf));
+      this.state.game = gameName(this.state.prefix);
+      if (this.state.game) {
+        this.panel.setTitle(this.state.game);
       }
-      if (part.status === PART_STATUS.RESOLVED) {
-        part.row.classList.add('just-done'); // flashes once: adding the class again does not replay it
-      }
+      this.state.parts = links.map((link) => this.createPart(link));
+      fill(this.list, this.state.parts.map((part) => part.row));
+      this.inputView.remove();
+      this.panel.body.append(this.runView);
+      this.refresh();
     }
 
-    function setLinks(links) {
-      runState.runId = Date.now();
-      runState.prefix = namePrefix(links.map(fileNameOf));
-      runState.game = gameName(runState.prefix);
-      if (runState.game) {
-        panel.setTitle(runState.game);
-      }
-      runState.parts = links.map((link) => {
-        const part = { link, file: fileNameOf(link), status: PART_STATUS.QUEUED, url: null, error: null };
-        part.dot = createElement('span', { class: 'dot' });
-        part.nameEl = createElement('span', { class: 'name', title: part.file }, shortName(part.file, runState.prefix));
-        part.stEl = createElement('span', { class: 'st' }, TEXT.queued);
-        part.row = createElement('div', {
-          class: 'item',
-          onclick: async () => {
-            if (part.url) {
-              setPartStatus(part, PART_STATUS.RESOLVED, (await copyText(part.url)) ? TEXT.linkCopied : TEXT.copyFailed);
-            }
-          },
-          onkeydown: (event) => {
-            if (part.url && (event.key === 'Enter' || event.key === ' ')) {
-              event.preventDefault();
-              part.row.click();
-            }
-          },
-        }, part.dot, part.nameEl, part.stEl);
-        return part;
-      });
-      fill(list, runState.parts.map((part) => part.row));
-      inputView.remove();
-      panel.body.append(runView);
-      refresh();
+    // A resolved row copies its link on click (or Enter/Space).
+    createPart(link) {
+      const part = { link, file: fileNameOf(link), status: PART_STATUS.QUEUED, url: null, error: null };
+      part.dot = createElement('span', { class: 'dot' });
+      part.nameEl = createElement('span', { class: 'name', title: part.file }, shortName(part.file, this.state.prefix));
+      part.stEl = createElement('span', { class: 'st' }, TEXT.queued);
+      part.row = createElement('div', {
+        class: 'item',
+        onclick: async () => {
+          if (part.url) {
+            const copied = await copyText(part.url);
+            this.setPartStatus(part, PART_STATUS.RESOLVED, copied ? TEXT.linkCopied : TEXT.copyFailed);
+          }
+        },
+        onkeydown: (event) => {
+          if (part.url && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            part.row.click();
+          }
+        },
+      }, part.dot, part.nameEl, part.stEl);
+      return part;
     }
 
-    function refresh() {
-      const counts = countParts();
-      renderProgress(counts);
-      renderStats(counts);
-      renderTabTitle(counts);
-      renderControls(counts);
+    refresh() {
+      const counts = this.countParts();
+      this.renderProgress(counts);
+      this.renderStats(counts);
+      this.renderTabTitle(counts);
+      this.renderControls(counts);
     }
 
     // How many parts are resolved, failed and still to go.
-    function countParts() {
-      const total = runState.parts.length;
-      const resolved = runState.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
-      const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED).length;
+    countParts() {
+      const total = this.state.parts.length;
+      const resolved = this.state.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
+      const failed = this.state.parts.filter((part) => part.status === PART_STATUS.FAILED).length;
       return { total, resolved, failed, left: total - resolved - failed };
     }
 
-    function renderProgress({ total, resolved, failed, left }) {
+    renderProgress({ total, resolved, failed, left }) {
       const percentDone = total ? Math.round(((resolved + failed) / total) * PERCENT) : 0;
-      bar.style.width = `${percentDone}%`;
-      progress.setAttribute('aria-valuenow', String(percentDone));
-      progress.classList.toggle('warn', !!failed && !left); // finished with failures
+      this.bar.style.width = `${percentDone}%`;
+      this.progress.setAttribute('aria-valuenow', String(percentDone));
+      this.progress.classList.toggle('warn', !!failed && !left); // finished with failures
     }
 
-    // Average time per part so far, and the time left: parts go in waves of runState.conc,
+    // Average time per part so far, and the time left: parts go in waves of state.conc,
     // so 1 part left still takes a whole part's time, plus any pause still running.
-    function estimateTimeLeft(left) {
-      const totalTime = runState.times.reduce((sum, time) => sum + time, 0);
-      const average = runState.times.length ? totalTime / runState.times.length : 0;
-      const pauseLeft = Math.max(0, runState.cooldownUntil - Date.now());
-      return { average, timeLeft: Math.ceil(left / Math.max(1, runState.conc)) * average + pauseLeft };
+    estimateTimeLeft(left) {
+      const totalTime = this.state.times.reduce((sum, time) => sum + time, 0);
+      const average = this.state.times.length ? totalTime / this.state.times.length : 0;
+      const pauseLeft = Math.max(0, this.state.cooldownUntil - Date.now());
+      return { average, timeLeft: Math.ceil(left / Math.max(1, this.state.conc)) * average + pauseLeft };
     }
 
-    function renderStats({ total, resolved, failed, left }) {
-      const { average, timeLeft } = estimateTimeLeft(left);
-      const showTimeLeft = isRunning() && average && left;
-      fill(stats, [
+    renderStats({ total, resolved, failed, left }) {
+      const { average, timeLeft } = this.estimateTimeLeft(left);
+      const showTimeLeft = this.isRunning() && average && left;
+      fill(this.stats, [
         createElement('span', {}, createElement('b', {}, resolved), ` ${TEXT.statOk}`),
         createElement('span', {}, createElement('b', {}, failed), ` ${TEXT.statFail}`),
         createElement('span', {}, createElement('b', {}, left), ` ${TEXT.statLeft}`),
         showTimeLeft ? createElement('span', {}, '~', createElement('b', {}, fmtTime(timeLeft)), ` ${TEXT.statEta}`) : null,
       ]);
-      panel.badge.textContent = `${resolved}/${total}`;
+      this.panel.badge.textContent = `${resolved}/${total}`;
     }
 
-    function renderTabTitle({ total, resolved, failed }) {
-      if (runState.isPanelClosed) {
+    renderTabTitle({ total, resolved, failed }) {
+      if (this.state.isPanelClosed) {
         return;
       }
       const count = `${resolved}/${total}`;
-      if (isRunning()) {
+      if (this.isRunning()) {
         document.title = `(${count}) Digrab`;
       } else if (resolved || failed) {
         document.title = `${failed ? '!' : '✓'} ${count} Digrab`;
       } else {
-        document.title = baseTitle;
+        document.title = this.baseTitle;
       }
     }
 
-    function renderControls({ resolved, failed, left }) {
-      startButton.textContent = startButtonLabel(left);
-      startButton.disabled = runState.phase === RUN_PHASE.STOPPING; // parts are being cancelled
-      startButton.className = `btn ${isRunning() ? 'danger' : 'primary'}`;
-      startButton.hidden = !isRunning() && left === 0;
-      retryButton.hidden = isRunning() || !failed;
-      retryButton.textContent = TEXT.retryFails(failed);
-      copyButton.disabled = saveButton.disabled = !resolved;
-      copyButton.textContent = TEXT.copyLinks(resolved);
-      concurrencySelect.disabled = isRunning();
+    renderControls({ resolved, failed, left }) {
+      this.startButton.textContent = this.startButtonLabel(left);
+      this.startButton.disabled = this.state.phase === RUN_PHASE.STOPPING; // parts are being cancelled
+      this.startButton.className = `btn ${this.isRunning() ? 'danger' : 'primary'}`;
+      this.startButton.hidden = !this.isRunning() && left === 0;
+      this.retryButton.hidden = this.isRunning() || !failed;
+      this.retryButton.textContent = TEXT.retryFails(failed);
+      this.copyButton.disabled = this.saveButton.disabled = !resolved;
+      this.copyButton.textContent = TEXT.copyLinks(resolved);
+      this.concurrencySelect.disabled = this.isRunning();
     }
 
     // Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
-    function startButtonLabel(left) {
-      if (isRunning()) {
+    startButtonLabel(left) {
+      if (this.isRunning()) {
         return TEXT.stop;
       }
-      return runState.phase !== RUN_PHASE.IDLE && left > 0 ? TEXT.resume : TEXT.start;
+      return this.state.phase !== RUN_PHASE.IDLE && left > 0 ? TEXT.resume : TEXT.start;
     }
 
     // One place decides the running message, so the pause, a hidden tab and the normal
     // message never overwrite each other.
-    function runningNote() {
-      if (!isRunning() || isStopRequested()) {
+    runningNote() {
+      if (!this.isRunning() || this.isStopRequested()) {
         return;
       }
-      const left = Math.ceil((runState.cooldownUntil - Date.now()) / MS_PER_SECOND);
+      const left = Math.ceil((this.state.cooldownUntil - Date.now()) / MS_PER_SECOND);
       if (left > 0) {
-        setNote(note, 'warn', TEXT.cooldown(left, runState.conc));
+        setNote(this.note, 'warn', TEXT.cooldown(left, this.state.conc));
       } else if (document.hidden) {
-        setNote(note, 'warn', TEXT.background);
+        setNote(this.note, 'warn', TEXT.background);
       } else {
-        setNote(note, '', TEXT.working);
+        setNote(this.note, '', TEXT.working);
       }
     }
 
@@ -1782,44 +2013,44 @@
     // and the number of parts at a time is halved. A rate-limited part goes back to the
     // queue instead of failing (until it has been limited CFG.rateRetries times).
     // The pause survives Stop/Resume: resuming never cuts it short.
-    let cooldownTimer = 0;
-    function cooldownTicker() {
-      clearInterval(cooldownTimer);
+    cooldownTicker() {
+      clearInterval(this.cooldownTimer);
       const tick = () => {
-        if (Date.now() >= runState.cooldownUntil || isStopRequested() || !isRunning()) {
-          clearInterval(cooldownTimer);
+        if (Date.now() >= this.state.cooldownUntil || this.isStopRequested() || !this.isRunning()) {
+          clearInterval(this.cooldownTimer);
         }
-        runningNote();
-        refresh(); // the time left includes the pause
+        this.runningNote();
+        this.refresh(); // the time left includes the pause
       };
       tick();
-      cooldownTimer = setInterval(tick, TIMING.COOLDOWN_TICK_MS);
-    }
-    function coolDown(retryAfter = 0) {
-      const now = Date.now();
-      if (now < runState.cooldownUntil) {
-        return;
-      } // another part already started this cooldown
-      runState.backoff = Math.min(runState.backoff ? runState.backoff * DOUBLE : CFG.backoff429, CFG.backoffMax);
-      runState.cooldownUntil = now + Math.max(runState.backoff, retryAfter);
-      if (!runState.active.size) {
-        showFrames(false);
-      } // nothing will run during the pause
-      if (runState.conc > 1) {
-        runState.conc = Math.max(1, Math.floor(runState.conc / HALVE));
-        concurrencySelect.value = String(runState.conc);
-      }
-      cooldownTicker();
+      this.cooldownTimer = setInterval(tick, TIMING.COOLDOWN_TICK_MS);
     }
 
-    // Waits for the cooldown and for a free slot (runState.conc can drop while running).
-    async function waitTurn(part) {
-      while (!isStopRequested()) {
-        const wait = runState.cooldownUntil - Date.now();
+    coolDown(retryAfter = 0) {
+      const now = Date.now();
+      if (now < this.state.cooldownUntil) {
+        return; // another part already started this cooldown
+      }
+      this.state.backoff = Math.min(this.state.backoff ? this.state.backoff * DOUBLE : CFG.backoff429, CFG.backoffMax);
+      this.state.cooldownUntil = now + Math.max(this.state.backoff, retryAfter);
+      if (!this.state.active.size) {
+        this.showFrames(false); // nothing will run during the pause
+      }
+      if (this.state.conc > 1) {
+        this.state.conc = Math.max(1, Math.floor(this.state.conc / HALVE));
+        this.concurrencySelect.value = String(this.state.conc);
+      }
+      this.cooldownTicker();
+    }
+
+    // Waits for the cooldown and for a free slot (state.conc can drop while running).
+    async waitTurn(part) {
+      while (!this.isStopRequested()) {
+        const wait = this.state.cooldownUntil - Date.now();
         if (wait > 0) {
-          setPartStatus(part, PART_STATUS.QUEUED, TEXT.wait429(Math.ceil(wait / MS_PER_SECOND)));
+          this.setPartStatus(part, PART_STATUS.QUEUED, TEXT.wait429(Math.ceil(wait / MS_PER_SECOND)));
           await sleep(Math.min(wait, TIMING.COOLDOWN_TICK_MS));
-        } else if (runState.active.size >= runState.conc) {
+        } else if (this.state.active.size >= this.state.conc) {
           await sleep(TIMING.COOLDOWN_POLL_MS);
         } else {
           return true;
@@ -1829,36 +2060,36 @@
     }
 
     // One try at a part, in a frame (or simulated in the demo).
-    async function runAttempt(part, attempt) {
-      const onState = (text, status) => setPartStatus(part, status, text);
-      const demoSequence = runState.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
-      const attemptHandle = demo ? demoPart(part.link, { mount: frames, onState }, demoSequence)
-        : resolvePart(part.link, { mount: frames, onState });
-      runState.active.add(attemptHandle);
-      showFrames(true);
+    async runAttempt(part, attempt) {
+      const onState = (text, status) => this.setPartStatus(part, status, text);
+      const demoSequence = this.state.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
+      const attemptHandle = this.demo ? demoPart(part.link, { mount: this.frames, onState }, demoSequence)
+        : resolvePart(part.link, { mount: this.frames, onState });
+      this.state.active.add(attemptHandle);
+      this.showFrames(true);
       const result = await attemptHandle.promise;
-      runState.active.delete(attemptHandle);
-      closeFramesWhenIdle();
+      this.state.active.delete(attemptHandle);
+      this.closeFramesWhenIdle();
       return result;
     }
 
     // Close a moment later, so the next part starting right away doesn't make it blink.
-    function closeFramesWhenIdle() {
-      if (runState.active.size) {
+    closeFramesWhenIdle() {
+      if (this.state.active.size) {
         return;
       }
-      if (Date.now() < runState.cooldownUntil) {
-        showFrames(false); // paused: nothing will start soon
+      if (Date.now() < this.state.cooldownUntil) {
+        this.showFrames(false); // paused: nothing will start soon
         return;
       }
       setTimeout(() => {
-        if (!runState.active.size) {
-          showFrames(false);
+        if (!this.state.active.size) {
+          this.showFrames(false);
         }
       }, TIMING.FRAMES_CLOSE_DELAY_MS);
     }
 
-    function markResolved(part, result, startedAt) {
+    markResolved(part, result, startedAt) {
       // A link without "#name" gets its name from the part page (only a real part page).
       if (result.title && !part.link.includes('#')) {
         part.file = result.title;
@@ -1866,123 +2097,125 @@
       }
       part.url = result.url;
       part.error = null;
-      runState.times.push(performance.now() - startedAt);
-      runState.backoff = 0; // things are flowing again
-      runState.badPages = 0;
-      setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
+      this.state.times.push(performance.now() - startedAt);
+      this.state.backoff = 0; // things are flowing again
+      this.state.badPages = 0;
+      this.setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
     }
 
-    function markFailed(part, result) {
-      setPartStatus(part, PART_STATUS.FAILED, result.error);
+    markFailed(part, result) {
+      this.setPartStatus(part, PART_STATUS.FAILED, result.error);
       // Several unexpected pages in a row: the site probably changed. Stop instead of
       // burning through the whole list (and looking like a bot doing it).
-      if (result.code === 'nobutton' && ++runState.badPages >= CFG.siteChangedAfter && !isStopRequested()) {
-        runState.siteChanged = true;
-        stop();
+      if (result.code === 'nobutton' && ++this.state.badPages >= CFG.siteChangedAfter && !this.isStopRequested()) {
+        this.state.siteChanged = true;
+        this.stop();
       }
     }
 
-    async function runJob(part) {
+    async runJob(part) {
       part.row.scrollIntoView({ block: 'nearest' });
       let limited = 0;
       for (let attempt = 0; ; attempt++) {
-        if (!(await waitTurn(part))) {
-          setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
+        if (!(await this.waitTurn(part))) {
+          this.setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
           break;
         }
         const startedAt = performance.now();
-        const result = await runAttempt(part, attempt);
+        const result = await this.runAttempt(part, attempt);
         if (result.url) {
-          markResolved(part, result, startedAt);
+          this.markResolved(part, result, startedAt);
           break;
         }
         part.error = result.error;
         part.code = result.code || null;
         if (result.cancelled) {
-          setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
+          this.setPartStatus(part, PART_STATUS.QUEUED, TEXT.stopped);
           break;
         }
-        if (result.status === HTTP_STATUS.TOO_MANY_REQUESTS && !isStopRequested() && ++limited < CFG.rateRetries) {
-          coolDown(result.retryAfter);
+        if (result.status === HTTP_STATUS.TOO_MANY_REQUESTS && !this.isStopRequested() && ++limited < CFG.rateRetries) {
+          this.coolDown(result.retryAfter);
           continue;
         }
-        markFailed(part, result);
+        this.markFailed(part, result);
         break;
       }
-      refresh();
+      this.refresh();
     }
 
-    async function runQueue(queue, workerCount) {
+    async runQueue(queue, workerCount) {
       let next = 0;
       const worker = async () => {
-        while (!isStopRequested() && next < queue.length) {
-          await runJob(queue[next++]);
+        while (!this.isStopRequested() && next < queue.length) {
+          await this.runJob(queue[next++]);
         }
       };
       await Promise.all(Array.from({ length: Math.min(workerCount, queue.length) }, worker));
     }
 
-    async function start(onlyFailed = false) {
+    async start(onlyFailed = false) {
       const needsAnotherGo = (part) => (onlyFailed
         ? part.status === PART_STATUS.FAILED
         : part.status !== PART_STATUS.RESOLVED);
-      const queue = runState.parts.filter(needsAnotherGo);
-      if (!queue.length || isRunning()) {
+      const queue = this.state.parts.filter(needsAnotherGo);
+      if (!queue.length || this.isRunning()) {
         return;
       }
-      queue.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queued));
-      runState.phase = RUN_PHASE.RUNNING;
-      runState.siteChanged = false;
-      runState.badPages = 0;
-      const run = runState.run = (runState.run || 0) + 1;
-      refresh();
-      if (Date.now() < runState.cooldownUntil) {
-        cooldownTicker(); // still inside a pause from before Stop
+      queue.forEach((part) => this.setPartStatus(part, PART_STATUS.QUEUED, TEXT.queued));
+      this.state.phase = RUN_PHASE.RUNNING;
+      this.state.siteChanged = false;
+      this.state.badPages = 0;
+      const run = this.state.run = (this.state.run || 0) + 1;
+      this.refresh();
+      if (Date.now() < this.state.cooldownUntil) {
+        this.cooldownTicker(); // still inside a pause from before Stop
       } else {
-        runningNote();
+        this.runningNote();
       }
 
-      await runQueue(queue, runState.conc);
+      await this.runQueue(queue, this.state.conc);
       if (!onlyFailed) {
-        await retryFailedParts();
+        await this.retryFailedParts();
       }
 
-      runState.phase = isStopRequested() ? RUN_PHASE.STOPPED : RUN_PHASE.FINISHED;
-      refresh();
-      finished(run);
+      this.state.phase = this.isStopRequested() ? RUN_PHASE.STOPPED : RUN_PHASE.FINISHED;
+      this.refresh();
+      this.finished(run);
     }
 
     // Automatic retries at the end, one part at a time. A removed file stays removed.
-    async function retryFailedParts() {
-      for (let pass = 0; pass < CFG.retries && !isStopRequested(); pass++) {
-        const failed = runState.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed');
+    async retryFailedParts() {
+      for (let pass = 0; pass < CFG.retries && !this.isStopRequested(); pass++) {
+        const failed = this.state.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed');
         if (!failed.length) {
           return;
         }
-        setNote(note, 'warn', TEXT.retryPass(failed.length));
-        failed.forEach((part) => setPartStatus(part, PART_STATUS.QUEUED, TEXT.queuedRetry));
-        await runQueue(failed, 1);
+        setNote(this.note, 'warn', TEXT.retryPass(failed.length));
+        failed.forEach((part) => this.setPartStatus(part, PART_STATUS.QUEUED, TEXT.queuedRetry));
+        await this.runQueue(failed, 1);
       }
     }
 
-    function stop() {
-      runState.phase = isRunning() ? RUN_PHASE.STOPPING : RUN_PHASE.STOPPED;
-      runState.active.forEach((activeAttempt) => activeAttempt.cancel());
-      refresh();
-      if (runState.siteChanged) {
-        setNote(note, 'err', TEXT.siteChanged);
+    stop() {
+      this.state.phase = this.isRunning() ? RUN_PHASE.STOPPING : RUN_PHASE.STOPPED;
+      this.state.active.forEach((activeAttempt) => activeAttempt.cancel());
+      this.refresh();
+      if (this.state.siteChanged) {
+        setNote(this.note, 'err', TEXT.siteChanged);
       } else {
-        setNote(note, 'warn', TEXT.stoppedNote);
+        setNote(this.note, 'warn', TEXT.stoppedNote);
       }
     }
 
-    function remember() {
-      const links = okUrls();
-      if (!links.length || demo) {
+    remember() {
+      const links = this.resolvedLinks();
+      if (!links.length || this.demo) {
         return;
       }
-      const entry = { id: runState.runId, at: Date.now(), game: runState.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
-        total: runState.parts.length, ok: links.length, links };
+      const game = this.state.game || this.fileBase().replace(/_links$/, '').replace(/_/g, ' ');
+      const entry = {
+        id: this.state.runId, at: Date.now(), game, total: this.state.parts.length, ok: links.length, links,
+      };
       recent.add(entry);
       // Only delivered if the opener really is a FitGirl page (targetOrigin check).
       try {
@@ -1994,74 +2227,46 @@
       }
     }
 
-    function howToGetTheLinks(copied, resolvedCount) {
-      if (copied) {
-        return TEXT.linksCopied(resolvedCount);
-      }
-      return resolvedCount ? TEXT.useButtons : '';
-    }
-
-    async function finished(run) {
-      remember();
-      if (isStopRequested()) {
+    async finished(run) {
+      this.remember();
+      if (this.isStopRequested()) {
         return;
       }
-      const resolvedCount = okUrls().length;
-      const total = runState.parts.length;
-      const fail = total - resolvedCount;
-      const copied = !demo && resolvedCount > 0 && await copyText(okUrls().join('\n'));
-      if (isRunning() || runState.run !== run || runState.isPanelClosed) {
+      const resolvedCount = this.resolvedLinks().length;
+      const total = this.state.parts.length;
+      const copied = !this.demo && resolvedCount > 0 && await copyText(this.resolvedLinks().join('\n'));
+      if (this.isRunning() || this.state.run !== run || this.state.isPanelClosed) {
         return; // a new run started while copying
       }
       const what = howToGetTheLinks(copied, resolvedCount);
-      if (!fail) {
-        setNote(note, 'ok', createElement('b', {}, TEXT.allDone), what);
+      if (resolvedCount === total) {
+        setNote(this.note, 'ok', createElement('b', {}, TEXT.allDone), what);
       } else {
         const summary = createElement('b', {}, TEXT.someFailed(resolvedCount, total));
-        setNote(note, resolvedCount ? 'warn' : 'err', summary, what, TEXT.retryHint);
+        setNote(this.note, resolvedCount ? 'warn' : 'err', summary, what, TEXT.retryHint);
       }
     }
+  }
 
-    const guard = (event) => {
-      if (isRunning()) {
-        event.preventDefault();
-        event.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', guard, { signal: panel.signal });
-    panel.onclose = () => {
-      if (isRunning() && !confirm(TEXT.confirmClose)) {
-        return false;
-      }
-      if (isRunning()) {
-        stop();
-      }
-      runState.isPanelClosed = true;
-      clearInterval(cooldownTimer);
-      document.title = baseTitle;
-    };
-    document.addEventListener('visibilitychange', runningNote, { signal: panel.signal });
-
-    if (initialLinks.length) {
-      setLinks(initialLinks);
-      if (demo) {
-        panel.badge.after(createElement('span', { class: 'badge demo', title: TEXT.demoNote }, TEXT.demoBadge));
-      }
-      if (autostart) {
-        start();
-      } else {
-        setNote(note, '', TEXT.fromLink(initialLinks.length), capped ? TEXT.capped(capped) : null);
-        // The FitGirl tab that opened this one can still confirm the list; then it starts.
-        waitConfirm?.then((confirmed) => {
-          const untouched = runState.parts.every((part) => part.status === PART_STATUS.QUEUED);
-          if (confirmed && !isRunning() && !runState.isPanelClosed && untouched) {
-            start();
-          }
-        });
-      }
-    } else {
-      panel.body.append(inputView);
+  function renderPartRow(part, text) {
+    part.dot.className = `dot ${part.status === PART_STATUS.QUEUED ? '' : part.status}`;
+    part.stEl.textContent = text;
+    part.stEl.title = text;
+    part.row.classList.toggle('clickable', !!part.url);
+    if (part.url && !part.row.hasAttribute('tabindex')) {
+      part.row.tabIndex = 0;
+      part.row.setAttribute('role', 'button');
     }
+    if (part.status === PART_STATUS.RESOLVED) {
+      part.row.classList.add('just-done'); // flashes once: adding the class again does not replay it
+    }
+  }
+
+  function howToGetTheLinks(copied, resolvedCount) {
+    if (copied) {
+      return TEXT.linksCopied(resolvedCount);
+    }
+    return resolvedCount ? TEXT.useButtons : '';
   }
 
   // The FitGirl tab that opened this one answers for the list it sent (same nonce, checked
