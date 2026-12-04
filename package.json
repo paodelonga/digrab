@@ -13,7 +13,7 @@
     "bump": "node scripts/bump.mjs",
     "screens": "node scripts/screens.mjs",
     "demo-video": "node scripts/demo-video.mjs",
-    "test:unit": "node --test scripts/"
+    "test:unit": "node --test \"scripts/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
