@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import globals from 'globals';
 
 export default [
@@ -11,9 +12,20 @@ export default [
       sourceType: 'script',
       globals: { ...globals.browser, GM_info: 'readonly', GM: 'readonly' },
     },
+    plugins: { '@stylistic': stylistic },
+    // The code style in CONTRIBUTING.md, switched on one family at a time as the script meets it.
     rules: {
       // Empty catch blocks are deliberate: storage, clipboard and cross-frame access can throw.
       'no-empty': ['error', { allowEmptyCatch: true }],
+      // Layout: braces on every block, one statement and one declaration per line, strict equality.
+      curly: ['error', 'all'],
+      'one-var': ['error', 'never'],
+      eqeqeq: ['error', 'always'],
+      '@stylistic/max-statements-per-line': ['error', { max: 1 }],
+      '@stylistic/max-len': ['error', {
+        code: 120, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true,
+        ignorePattern: '^// @', // userscript header lines (an @icon data URI) cannot wrap
+      }],
     },
   },
   {

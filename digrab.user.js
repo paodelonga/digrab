@@ -44,8 +44,12 @@
  */
 (function digrab() {
   'use strict';
-  if (window.top !== window) return;
-  if (window.__digrab) return window.__digrab.show();
+  if (window.top !== window) {
+    return;
+  }
+  if (window.__digrab) {
+    return window.__digrab.show();
+  }
 
   // ------------------------------------------------------------------ config
   const CFG = {
@@ -69,12 +73,16 @@
   // Each key has its own range, so not even a hostile page script can turn this into a
   // click storm or hundreds of frames.
   const TEST_CFG = window.__digrabTestConfig;
-  const RANGE = { concurrency: [1, 8], retries: [0, 3], maxClicks: [1, 20], rateRetries: [1, 20], siteChangedAfter: [1, 20],
-    clickEvery: [100, 600_000], secondClick: [50, 600_000] };
+  const RANGE = {
+    concurrency: [1, 8], retries: [0, 3], maxClicks: [1, 20], rateRetries: [1, 20], siteChangedAfter: [1, 20],
+    clickEvery: [100, 600_000], secondClick: [50, 600_000],
+  };
   if (TEST_CFG && typeof TEST_CFG === 'object') {
     for (const [k, v] of Object.entries(TEST_CFG)) {
       const [lo, hi] = RANGE[k] || [0, 3_600_000];
-      if (k in CFG && Number.isFinite(v) && v >= lo && v <= hi) CFG[k] = v;
+      if (k in CFG && Number.isFinite(v) && v >= lo && v <= hi) {
+        CFG[k] = v;
+      }
     }
   }
   const HASH_KEY = 'digrab=';
@@ -240,8 +248,11 @@
     for (;;) {
       const last = u.slice(-1);
       const pair = { ')': '(', ']': '[' }[last];
-      if (/[.,;:'!?]/.test(last) || (pair && u.split(pair).length <= u.split(last).length - 1)) u = u.slice(0, -1);
-      else return u;
+      if (/[.,;:'!?]/.test(last) || (pair && u.split(pair).length <= u.split(last).length - 1)) {
+        u = u.slice(0, -1);
+      } else {
+        return u;
+      }
     }
   };
   // Every way links come in (a FitGirl page, pasted text, the #digrab= address) goes through
@@ -256,7 +267,9 @@
     try {
       const url = new URL(u);
       return url.protocol === 'https:' && url.hostname === 'fuckingfast.co' && PART_PATH_RE.test(url.pathname);
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   };
 
   // Control and bidi characters never belong in a file name. A %0A in a crafted link would
@@ -267,7 +280,11 @@
   const fileNameOf = (u) => {
     const raw = u.includes('#') ? u.split('#').pop() : u.split('/').pop();
     let name;
-    try { name = decodeURIComponent(raw); } catch { name = raw; }
+    try {
+      name = decodeURIComponent(raw);
+    } catch {
+      name = raw;
+    }
     return clean(name).slice(0, 300) || raw.slice(0, 300);
   };
   // Safe for a saved file name on every OS, keeping letters of any script (é, ü, 日本).
@@ -278,9 +295,15 @@
   const namePrefix = (all) => {
     const parts = all.filter((n) => /\.part\d+\.rar$/i.test(n));
     const names = parts.length >= 2 ? parts : all;
-    if (names.length < 2) return '';
+    if (names.length < 2) {
+      return '';
+    }
     let p = names[0];
-    for (const s of names) while (p && !s.startsWith(p)) p = p.slice(0, -1);
+    for (const s of names) {
+      while (p && !s.startsWith(p)) {
+        p = p.slice(0, -1);
+      }
+    }
     p = p.replace(/[^._\-\s]*$/, '');
     return p.length >= 8 ? p : '';
   };
@@ -297,7 +320,9 @@
     const end = Date.now() + timeout;
     for (;;) {
       const v = fn();
-      if (v || Date.now() > end) return v;
+      if (v || Date.now() > end) {
+        return v;
+      }
       await sleep(every);
     }
   };
@@ -311,7 +336,9 @@
       try {
         const all = JSON.parse(localStorage.getItem(HISTORY_KEY));
         return Array.isArray(all) ? all.map(cleanEntry).filter(Boolean).slice(0, HISTORY_MAX) : [];
-      } catch { return []; }
+      } catch {
+        return [];
+      }
     },
     add(entry) {
       try {
@@ -319,14 +346,25 @@
         localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
       } catch {}
     },
-    clear() { try { localStorage.removeItem(HISTORY_KEY); } catch {} },
+    clear() {
+      try {
+        localStorage.removeItem(HISTORY_KEY);
+      } catch {}
+    },
   };
   const fmtDate = (ts) => {
-    try { return new Date(ts).toLocaleString(navigator.language, { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; }
+    try {
+      return new Date(ts).toLocaleString(navigator.language, { dateStyle: 'short', timeStyle: 'short' });
+    } catch {
+      return '';
+    }
   };
 
   async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
     try { // fallback for Firefox without focus / older browsers
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -336,7 +374,9 @@
       const ok = document.execCommand('copy');
       ta.remove();
       return ok;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   function saveFile(name, text) {
@@ -353,19 +393,33 @@
   function h(tag, attrs = {}, ...kids) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else if (k in el) el[k] = v;
-      else el.setAttribute(k, v);
+      if (v === null || v === undefined || v === false) {
+        continue;
+      }
+      if (k === 'class') {
+        el.className = v;
+      } else if (k === 'style') {
+        el.style.cssText = v;
+      } else if (k.startsWith('on')) {
+        el.addEventListener(k.slice(2), v);
+      } else if (k in el) {
+        el[k] = v;
+      } else {
+        el.setAttribute(k, v);
+      }
     }
-    for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+    for (const c of kids.flat()) {
+      if (c !== null && c !== undefined && c !== false) {
+        el.append(c instanceof Node ? c : String(c));
+      }
+    }
     return el;
   }
 
   // replaceChildren() turns null/false into the text "null"/"false"; this skips them.
-  const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+  const fill = (el, ...kids) => el.replaceChildren(
+    ...kids.flat().filter((k) => k !== null && k !== undefined && k !== false),
+  );
 
   // ---------------------------------------------------------------------- UI
   // Design system: every colour, size, space, radius and duration the panel uses is a token
@@ -577,12 +631,37 @@
     let openedAt = 0;
     const api = {
       body, badge, onclose: null, signal: life.signal,
-      setTitle(t) { title.textContent = t; title.title = t; },
-      minimize() { panel.classList.add('min'); minBtn.setAttribute('aria-expanded', 'false'); },
+      setTitle(t) {
+        title.textContent = t;
+        title.title = t;
+      },
+      minimize() {
+        panel.classList.add('min');
+        minBtn.setAttribute('aria-expanded', 'false');
+      },
       isMin: () => panel.classList.contains('min'),
-      restore() { if (!api.isMin()) return; panel.classList.remove('min'); minBtn.setAttribute('aria-expanded', 'true'); openedAt = Date.now(); },
-      close() { if (api.onclose?.() === false) return; life.abort(); host.remove(); delete window.__digrab; },
-      show() { api.restore(); if (!host.isConnected) document.body.append(host); },
+      restore() {
+        if (!api.isMin()) {
+          return;
+        }
+        panel.classList.remove('min');
+        minBtn.setAttribute('aria-expanded', 'true');
+        openedAt = Date.now();
+      },
+      close() {
+        if (api.onclose?.() === false) {
+          return;
+        }
+        life.abort();
+        host.remove();
+        delete window.__digrab;
+      },
+      show() {
+        api.restore();
+        if (!host.isConnected) {
+          document.body.append(host);
+        }
+      },
     };
     const toggle = () => (api.isMin() ? api.restore() : api.minimize());
     const minBtn = h('button', { class: 'iconbtn', title: T.minimize, 'aria-label': T.minimize, 'aria-expanded': 'true', onclick: toggle }, '–');
@@ -591,12 +670,20 @@
         class: 'head',
         // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
         // unless that double-click is the one whose first click just opened it.
-        onclick: (e) => { if (api.isMin() && !e.target.closest('button')) api.restore(); },
-        ondblclick: (e) => { if (!e.target.closest('button') && Date.now() - openedAt > 600) api.minimize(); },
+        onclick: (e) => {
+          if (api.isMin() && !e.target.closest('button')) {
+            api.restore();
+          }
+        },
+        ondblclick: (e) => {
+          if (!e.target.closest('button') && Date.now() - openedAt > 600) {
+            api.minimize();
+          }
+        },
       },
-        title, badge, h('span', { class: 'sp' }),
-        minBtn,
-        h('button', { class: 'iconbtn', title: T.close, 'aria-label': T.close, onclick: () => api.close() }, '×')),
+      title, badge, h('span', { class: 'sp' }),
+      minBtn,
+      h('button', { class: 'iconbtn', title: T.close, 'aria-label': T.close, onclick: () => api.close() }, '×')),
       body);
     applyCss(root);
     root.append(panel);
@@ -612,7 +699,9 @@
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', changed ? 'polite' : 'off'); // announce new messages, not every countdown tick
     fill(el, ...content);
-    if (!changed) return; // same kind (e.g. a countdown tick): update the text, no animation
+    if (!changed) {
+      return;
+    } // same kind (e.g. a countdown tick): update the text, no animation
     el.className = `note ${kind || ''}`;
     void el.offsetWidth; // restart the entrance animation
     el.classList.add('pop');
@@ -625,9 +714,13 @@
   const OPENER_ORIGINS = ['https://fitgirl-repacks.site', 'https://paste.fitgirl-repacks.site'];
   const DL_HOST_RE = /^https:\/\/([\w-]+\.)*fuckingfast\.co\//;
   const cleanEntry = (e) => {
-    if (!e || typeof e !== 'object' || !Array.isArray(e.links)) return null;
+    if (!e || typeof e !== 'object' || !Array.isArray(e.links)) {
+      return null;
+    }
     const links = e.links.filter((l) => typeof l === 'string' && DL_HOST_RE.test(l) && !/\s/.test(l) && clean(l) === l).slice(0, 2000);
-    if (!links.length) return null;
+    if (!links.length) {
+      return null;
+    }
     return { id: Number(e.id) || Date.now(), at: Number(e.at) || Date.now(), game: clean(e.game).slice(0, 200),
       total: Math.max(links.length, Math.min(Number(e.total) || 0, 2000)), ok: links.length, links };
   };
@@ -636,13 +729,18 @@
     const el = h('div', { class: 'hist' });
     const render = () => {
       const all = recent.list();
-      const clear = h('button', { class: 'btn sm', onclick: () => { recent.clear(); render(); } }, T.clearHistory);
+      const clear = h('button', { class: 'btn sm', onclick: () => {
+        recent.clear();
+        render();
+      } }, T.clearHistory);
       const rows = all.map((e) => {
         const copyBtn = h('button', {
           class: 'btn sm',
           onclick: async () => {
             copyBtn.textContent = (await copyText(e.links.join('\n'))) ? T.copied : T.copyFailed;
-            setTimeout(() => { copyBtn.textContent = T.copyShort; }, 1500);
+            setTimeout(() => {
+              copyBtn.textContent = T.copyShort;
+            }, 1500);
           },
         }, T.copyShort);
         const saveBtn = h('button', {
@@ -671,20 +769,34 @@
   async function listMode({ scope = document, minimized = false, title = '' } = {}) {
     const collect = () => parseLinks([...scope.querySelectorAll('a[href*="fuckingfast.co"]')].map((a) => a.href));
     // A game page is complete at document-idle: no links now means none at all, and no panel.
-    if (minimized && !collect().length) return;
+    if (minimized && !collect().length) {
+      return;
+    }
     const ui = createPanel();
-    if (minimized) ui.minimize();
+    if (minimized) {
+      ui.minimize();
+    }
     const note = h('div', { class: 'note' }, T.reading);
     ui.body.append(note);
 
     // PrivateBin decrypts the paste after load, so wait for the links to appear.
-    const links = await waitFor(() => { const l = collect(); return l.length ? l : null; }, minimized ? 0 : 20_000);
-    if (!links) { if (minimized) return ui.close(); return setNote(note, 'warn', T.noLinks); }
+    const links = await waitFor(() => {
+      const l = collect();
+      return l.length ? l : null;
+    }, minimized ? 0 : 20_000);
+    if (!links) {
+      if (minimized) {
+        return ui.close();
+      }
+      return setNote(note, 'warn', T.noLinks);
+    }
 
     const items = links.map((link) => ({ link, file: fileNameOf(link), checked: true }));
     const prefix = namePrefix(items.map((i) => i.file));
     const game = title || gameName(prefix);
-    if (game) ui.setTitle(game);
+    if (game) {
+      ui.setTitle(game);
+    }
 
     let last = -1;
     const go = h('button', { class: 'btn primary big' });
@@ -699,7 +811,12 @@
       ui.badge.textContent = `${n}/${items.length}`;
     };
     const visible = () => items.filter((i) => !i.row.classList.contains('hide'));
-    const setAll = (v) => { visible().forEach((i) => { i.checked = i.box.checked = v; }); update(); };
+    const setAll = (v) => {
+      visible().forEach((i) => {
+        i.checked = i.box.checked = v;
+      });
+      update();
+    };
 
     // Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every
     // row it passes (the first row decides which), Shift+click applies a range.
@@ -708,11 +825,18 @@
     // Touch and keyboard keep the native checkbox behaviour.
     let drag = null;
     let swallowClick = false;
-    const sync = () => { items.forEach((x) => { x.checked = x.box.checked; }); update(); };
+    const sync = () => {
+      items.forEach((x) => {
+        x.checked = x.box.checked;
+      });
+      update();
+    };
     const endDrag = () => {
       drag = null;
       list.classList.remove('dragging');
-      setTimeout(() => { swallowClick = false; }, 0); // the click (if any) fires before this
+      setTimeout(() => {
+        swallowClick = false;
+      }, 0); // the click (if any) fires before this
     };
     window.addEventListener('pointerup', endDrag, { signal: ui.signal });
     window.addEventListener('pointercancel', endDrag, { signal: ui.signal });
@@ -723,13 +847,19 @@
       it.row = h('label', { class: 'item clickable', title: it.file },
         it.box, h('span', { class: 'name' }, shortName(it.file, prefix)));
       it.row.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.pointerType === 'touch') return;
+        if (e.button !== 0 || e.pointerType === 'touch') {
+          return;
+        }
         e.preventDefault();
         swallowClick = true;
         const value = !it.box.checked;
         if (e.shiftKey && last >= 0) {
           const [a, b] = [Math.min(last, idx), Math.max(last, idx)];
-          for (let k = a; k <= b; k++) if (!items[k].row.classList.contains('hide')) items[k].box.checked = value;
+          for (let k = a; k <= b; k++) {
+            if (!items[k].row.classList.contains('hide')) {
+              items[k].box.checked = value;
+            }
+          }
         } else {
           it.box.checked = value;
           drag = { value };
@@ -739,16 +869,25 @@
         sync();
       });
       it.row.addEventListener('pointerenter', (e) => {
-        if (drag && !(e.buttons & 1)) return endDrag(); // released outside the window
-        if (!drag || it.box.checked === drag.value) return;
+        if (drag && !(e.buttons & 1)) {
+          return endDrag();
+        } // released outside the window
+        if (!drag || it.box.checked === drag.value) {
+          return;
+        }
         it.box.checked = drag.value;
         sync();
       });
       it.row.addEventListener('click', (e) => {
-        if (swallowClick) e.preventDefault(); // stops the label from toggling the box again
+        if (swallowClick) {
+          e.preventDefault();
+        } // stops the label from toggling the box again
       });
       it.box.addEventListener('click', (e) => {
-        if (swallowClick) { e.preventDefault(); return; }
+        if (swallowClick) {
+          e.preventDefault();
+          return;
+        }
         last = idx; // keyboard (Space) or touch: the box already toggled itself
         sync();
       });
@@ -761,9 +900,13 @@
     });
 
     go.addEventListener('click', async () => {
-      if (go.dataset.busy) return; // a double click opens one tab, not two
+      if (go.dataset.busy) {
+        return;
+      } // a double click opens one tab, not two
       go.dataset.busy = '1';
-      setTimeout(() => { delete go.dataset.busy; }, 1500);
+      setTimeout(() => {
+        delete go.dataset.busy;
+      }, 1500);
       const sel = items.filter((i) => i.checked).map((i) => i.link);
       const target = new URL(sel[0]);
       // The nonce lets the new tab ask this page "did you send me?" before it starts on its own.
@@ -780,7 +923,9 @@
       } else if (IS_USERSCRIPT) {
         setNote(help, 'ok', T.openedUS(sel.length));
       } else {
-        const again = h('button', { class: 'btn', onclick: async () => { again.textContent = (await copyText(SOURCE)) ? T.copied : T.copyFailed; } }, T.copyScript);
+        const again = h('button', { class: 'btn', onclick: async () => {
+          again.textContent = (await copyText(SOURCE)) ? T.copied : T.copyFailed;
+        } }, T.copyScript);
         setNote(help, copied ? 'ok' : 'warn',
           h('b', {}, T.consoleStep), copied ? T.scriptCopied : T.scriptNotCopied, T.allowPasting,
           h('div', { class: 'row', style: 'margin-top:6px' }, again));
@@ -792,7 +937,9 @@
       onclick: async () => {
         const ok = await copyText(items.filter((i) => i.checked).map((i) => i.link).join('\n'));
         copyList.textContent = ok ? T.copied : T.copyFailed;
-        setTimeout(() => { copyList.textContent = T.copyList; }, 1500);
+        setTimeout(() => {
+          copyList.textContent = T.copyList;
+        }, 1500);
       },
     }, T.copyList);
 
@@ -801,20 +948,30 @@
     const recentBox = h('details', { class: 'recent' }, h('summary', {}, T.history), rv.el);
     const sent = new Set();
     window.addEventListener('message', (e) => {
-      if (e.origin !== 'https://fuckingfast.co') return;
-      if (e.data?.type === 'digrab:hello') { // the tab we opened checks in before starting
-        if (sent.delete(e.data.nonce)) e.source?.postMessage({ type: 'digrab:go', nonce: e.data.nonce }, e.origin);
+      if (e.origin !== 'https://fuckingfast.co') {
         return;
       }
-      if (e.data?.type !== 'digrab:run') return;
+      if (e.data?.type === 'digrab:hello') { // the tab we opened checks in before starting
+        if (sent.delete(e.data.nonce)) {
+          e.source?.postMessage({ type: 'digrab:go', nonce: e.data.nonce }, e.origin);
+        }
+        return;
+      }
+      if (e.data?.type !== 'digrab:run') {
+        return;
+      }
       const entry = cleanEntry(e.data.entry);
-      if (!entry) return;
+      if (!entry) {
+        return;
+      }
       recent.add(entry);
       rv.render();
       recentBox.open = true;
       const copyRun = h('button', {
         class: 'btn sm',
-        onclick: async () => { copyRun.textContent = (await copyText(entry.links.join('\n'))) ? T.copied : T.copyFailed; },
+        onclick: async () => {
+          copyRun.textContent = (await copyText(entry.links.join('\n'))) ? T.copied : T.copyFailed;
+        },
       }, T.copyLinks(entry.ok));
       setNote(help, 'ok', h('b', {}, T.runDone(entry.ok, entry.total)), copyRun);
     }, { signal: ui.signal });
@@ -834,13 +991,21 @@
   // The box around a part page (see .pf in the CSS). Returns the box; `release()` stops
   // sizing it once the part is done.
   const frameSizer = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
-    for (const e of entries) if (e.contentRect.width) e.target.style.setProperty('--s', String(e.contentRect.width / VIEW_W));
+    for (const e of entries) {
+      if (e.contentRect.width) {
+        e.target.style.setProperty('--s', String(e.contentRect.width / VIEW_W));
+      }
+    }
   }) : null;
   function partFrame(iframe, extraClass = '') {
     const box = h('div', { class: `pf ${extraClass}`.trim() }, iframe);
     frameSizer?.observe(box);
     // No scrollbars drawn over the page (it still scrolls, e.g. to centre a captcha).
-    iframe.addEventListener('load', () => { try { iframe.contentDocument.documentElement.style.scrollbarWidth = 'none'; } catch {} });
+    iframe.addEventListener('load', () => {
+      try {
+        iframe.contentDocument.documentElement.style.scrollbarWidth = 'none';
+      } catch {}
+    });
     box.release = () => frameSizer?.unobserve(box);
     return box;
   }
@@ -850,16 +1015,29 @@
     page.hash = '';
     const frame = h('iframe', { title: fileNameOf(link) });
     const box = partFrame(frame);
-    let done = false, armed = null, title = '', clicker = 0, timer = 0, attn = 0, inFlight = false;
+    let done = false;
+    let armed = null;
+    let title = '';
+    let clicker = 0;
+    let timer = 0;
+    let attn = 0;
+    let inFlight = false;
     const clickTimers = [];
     let resolveP;
-    const promise = new Promise((r) => { resolveP = r; });
+    const promise = new Promise((r) => {
+      resolveP = r;
+    });
 
     // The time limit runs while the script is working. While a part waits for you
     // (a captcha) it gets a much longer one, so solving it never races the clock.
-    const limit = (ms) => { clearTimeout(timer); timer = setTimeout(() => finish({ error: T.timeout, code: 'timeout' }), ms); };
+    const limit = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish({ error: T.timeout, code: 'timeout' }), ms);
+    };
     const needsYou = (text) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       box.classList.add('att');
       box.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       setTimeout(() => centerCaptcha(frame), 350); // after the frame has grown
@@ -867,21 +1045,33 @@
       onState(text, 'att');
     };
     const working = () => {
-      if (!box.classList.contains('att')) return;
+      if (!box.classList.contains('att')) {
+        return;
+      }
       box.classList.remove('att');
       limit(CFG.timeout);
       watch(CFG.attentionAfter); // a second check on the same part gets flagged too
     };
     // Waiting on the server is not "stuck": check again later instead of asking for a click.
-    const watch = (ms) => { clearTimeout(attn); attn = setTimeout(() => (inFlight ? watch(2_000) : needsYou(T.stuck)), ms); };
+    const watch = (ms) => {
+      clearTimeout(attn);
+      attn = setTimeout(() => (inFlight ? watch(2_000) : needsYou(T.stuck)), ms);
+    };
     limit(CFG.timeout);
     watch(CFG.attentionAfter);
 
     function finish(res) {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
-      clearInterval(clicker); clearTimeout(timer); clearTimeout(attn); clickTimers.forEach(clearTimeout);
-      try { frame.src = 'about:blank'; } catch {}
+      clearInterval(clicker);
+      clearTimeout(timer);
+      clearTimeout(attn);
+      clickTimers.forEach(clearTimeout);
+      try {
+        frame.src = 'about:blank';
+      } catch {}
       box.release();
       box.remove();
       resolveP({ title, ...res });
@@ -890,37 +1080,64 @@
     // Only accept a fuckingfast download URL. The first click on the page opens
     // an ad through window.open; those URLs are ignored and the popup never opens.
     const take = (u) => {
-      if (!u) return false;
+      if (!u) {
+        return false;
+      }
       let url;
-      try { url = new URL(u, page); } catch { return false; }
-      if (url.protocol !== 'https:' || !/(^|\.)fuckingfast\.co$/.test(url.hostname)) return false;
-      if (!(url.hostname.startsWith('dl.') || url.pathname.startsWith('/dl/'))) return false;
+      try {
+        url = new URL(u, page);
+      } catch {
+        return false;
+      }
+      if (url.protocol !== 'https:' || !/(^|\.)fuckingfast\.co$/.test(url.hostname)) {
+        return false;
+      }
+      if (!(url.hostname.startsWith('dl.') || url.pathname.startsWith('/dl/'))) {
+        return false;
+      }
       finish({ url: url.href });
       return true;
     };
 
     frame.addEventListener('load', () => {
-      if (done) return;
-      let doc, win;
-      try { doc = frame.contentDocument; win = frame.contentWindow; } catch {}
-      if (!doc?.body) return finish({ error: T.leftSite, code: 'left' });
-      if (doc === armed) return;
+      if (done) {
+        return;
+      }
+      let doc;
+      let win;
+      try {
+        doc = frame.contentDocument;
+        win = frame.contentWindow;
+      } catch {}
+      if (!doc?.body) {
+        return finish({ error: T.leftSite, code: 'left' });
+      }
+      if (doc === armed) {
+        return;
+      }
       armed = doc;
       clearInterval(clicker);
       clickTimers.splice(0).forEach(clearTimeout); // a new page: the old page's clicks are void
       inFlight = false;
 
-      if (/Just a moment/i.test(doc.title)) return needsYou(T.cfCheck); // Cloudflare check: yours to solve
+      if (/Just a moment/i.test(doc.title)) {
+        return needsYou(T.cfCheck);
+      } // Cloudflare check: yours to solve
       working();
       title = clean(doc.title);
 
       // Old page layout: the link is right in the HTML.
       const old = doc.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
-      if (old && take(old[1])) return;
+      if (old && take(old[1])) {
+        return;
+      }
 
       // Safety net: catch window.open and fetch inside the page.
       try {
-        win.open = (u) => { take(String(u)); return null; };
+        win.open = (u) => {
+          take(String(u));
+          return null;
+        };
         const origFetch = win.fetch.bind(win);
         win.fetch = async (...a) => {
           const r = await origFetch(...a);
@@ -935,19 +1152,30 @@
       if (!btn) {
         const txt = doc.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 300);
         // A rate-limited request returns a short "rate limited" text page with HTTP 429.
-        if (/rate.?limit|too many requests/i.test(txt + ' ' + doc.title)) return finish({ error: T.rateLimited, status: 429 });
-        if (/not found|404|deleted|removed/i.test(txt + ' ' + doc.title)) return finish({ error: T.removed, code: 'removed' });
+        if (/rate.?limit|too many requests/i.test(txt + ' ' + doc.title)) {
+          return finish({ error: T.rateLimited, status: 429 });
+        }
+        if (/not found|404|deleted|removed/i.test(txt + ' ' + doc.title)) {
+          return finish({ error: T.removed, code: 'removed' });
+        }
         return finish({ error: T.noButton, code: 'nobutton' });
       }
 
       // Main path: read the htmx response and cancel the redirect.
-      doc.addEventListener('htmx:beforeRequest', () => { inFlight = true; working(); onState(T.requesting, 'run'); }, true);
+      doc.addEventListener('htmx:beforeRequest', () => {
+        inFlight = true;
+        working();
+        onState(T.requesting, 'run');
+      }, true);
       doc.addEventListener('htmx:beforeOnLoad', (e) => {
         inFlight = false;
         const xhr = e.detail.xhr;
         const loc = xhr.getResponseHeader('HX-Redirect') || xhr.getResponseHeader('HX-Location')
           || (xhr.responseText || '').match(DL_RE)?.[0];
-        if (take(loc)) { e.preventDefault(); return; }
+        if (take(loc)) {
+          e.preventDefault();
+          return;
+        }
         if (xhr.status >= 400) {
           e.preventDefault();
           const msg = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, 100);
@@ -960,15 +1188,21 @@
       }, true);
       // Every way a request can end (error, timeout, abort) frees the next click.
       for (const ev of ['htmx:afterRequest', 'htmx:sendError', 'htmx:timeout', 'htmx:sendAbort']) {
-        doc.addEventListener(ev, () => { inFlight = false; }, true);
+        doc.addEventListener(ev, () => {
+          inFlight = false;
+        }, true);
       }
 
       // The page says "first click opens ads, second starts the download", so the
       // second click comes right after. After that, click again only if nothing happened.
       let clicks = 0;
       const click = () => {
-        if (done || inFlight) return;
-        if (++clicks > CFG.maxClicks) return clearInterval(clicker);
+        if (done || inFlight) {
+          return;
+        }
+        if (++clicks > CFG.maxClicks) {
+          return clearInterval(clicker);
+        }
         onState(clicks <= 2 ? T.checking : T.retrying(clicks - 2, CFG.maxClicks - 2), 'run');
         btn.click();
       };
@@ -988,7 +1222,9 @@
     try {
       const doc = iframe.contentDocument;
       const el = doc?.querySelector('#ts, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]');
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const box = el.getBoundingClientRect();
       const se = doc.scrollingElement || doc.documentElement;
       se.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - Math.max(box.height, 140)) / 2);
@@ -1008,13 +1244,31 @@
   // (paste.fitgirl-repacks.site: style-src 'self') drops inline style attributes.
   function drawPartPage(iframe, file) {
     const doc = iframe.contentDocument;
-    if (!doc?.body) return;
-    const el = (tag, css, text) => { const e = doc.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
-    const p = (css, ...kids) => { const e = el('p', `text-align:center;${css}`); e.append(...kids); return e; };
+    if (!doc?.body) {
+      return;
+    }
+    const el = (tag, css, text) => {
+      const e = doc.createElement(tag);
+      e.style.cssText = css;
+      if (text) {
+        e.textContent = text;
+      }
+      return e;
+    };
+    const p = (css, ...kids) => {
+      const e = el('p', `text-align:center;${css}`);
+      e.append(...kids);
+      return e;
+    };
     const link = (text, css = '') => el('a', `color:#00e;text-decoration:underline;${css}`, text);
     doc.body.style.cssText = 'margin:8px;padding:6px;font-family:sans-serif;font-size:16px;color:#000;background:#fff';
     const nav = p('margin:0 0 16px');
-    ['Index', 'Speed', 'Help', 'Privacy', 'Terms', 'Contact', 'Login'].forEach((l, i) => { if (i) nav.append(' | '); nav.append(link(l)); });
+    ['Index', 'Speed', 'Help', 'Privacy', 'Terms', 'Contact', 'Login'].forEach((l, i) => {
+      if (i) {
+        nav.append(' | ');
+      }
+      nav.append(link(l));
+    });
     const slot = el('div', 'display:flex;justify-content:center;margin:0 0 16px');
     slot.id = 'ts';
     fill(doc.body,
@@ -1037,16 +1291,23 @@
     return new Promise((resolve) => {
       const doc = iframe.contentDocument;
       const slot = doc?.getElementById('ts');
-      if (!slot) return resolve(false);
+      if (!slot) {
+        return resolve(false);
+      }
       setTimeout(() => resolve(false), 6000); // never wait forever on a blocked or slow script
       const go = () => {
         try {
           iframe.contentWindow.turnstile.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
-          [0, 400, 1200].forEach((ms) => setTimeout(() => centerCaptcha(iframe), ms)); // the widget sizes itself as it loads
+          // The widget sizes itself as it loads.
+          [0, 400, 1200].forEach((ms) => setTimeout(() => centerCaptcha(iframe), ms));
           resolve(true);
-        } catch { resolve(false); }
+        } catch {
+          resolve(false);
+        }
       };
-      if (iframe.contentWindow.turnstile?.render) return go();
+      if (iframe.contentWindow.turnstile?.render) {
+        return go();
+      }
       const tag = doc.createElement('script');
       tag.src = TS_API;
       tag.onload = () => (iframe.contentWindow.turnstile?.render ? go() : resolve(false));
@@ -1060,14 +1321,22 @@
     const timers = [];
     let done = false;
     let resolveP;
-    const promise = new Promise((r) => { resolveP = r; });
+    const promise = new Promise((r) => {
+      resolveP = r;
+    });
     const page = h('iframe', { title: fileNameOf(link), srcdoc: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
     page.addEventListener('load', () => drawPartPage(page, fileNameOf(link)), { once: true });
     const frame = partFrame(page, 'demo-frame');
     mount.append(frame);
-    const at = (ms, fn) => timers.push(setTimeout(() => { if (!done) fn(); }, ms));
+    const at = (ms, fn) => timers.push(setTimeout(() => {
+      if (!done) {
+        fn();
+      }
+    }, ms));
     const finish = (res) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
       timers.forEach(clearTimeout);
       frame.release();
@@ -1082,7 +1351,9 @@
     } else if (seq === 3) { // one part asks for a check, like a real Turnstile challenge
       let passed = false;
       const pass = () => {
-        if (passed) return;
+        if (passed) {
+          return;
+        }
         passed = true;
         frame.classList.remove('att');
         onState(T.requesting, 'run');
@@ -1092,7 +1363,11 @@
       at(1400, () => {
         frame.classList.add('att');
         onState(T.stuck, 'att');
-        renderTurnstileIn(page, pass).then((shown) => { if (!shown) at(2000, pass); });
+        renderTurnstileIn(page, pass).then((shown) => {
+          if (!shown) {
+            at(2000, pass);
+          }
+        });
       });
       at(12_000, pass); // nobody clicked: carry on so the demo never hangs
     } else {
@@ -1108,8 +1383,10 @@
   // the list waits for a click on Start, so a link from anywhere cannot start a run by itself.
   function ffMode(initialLinks = [], { demo = false, autostart = false, waitConfirm = null, capped = 0 } = {}) {
     const ui = createPanel();
-    const S = { jobs: [], running: false, stopReq: false, closed: false, active: new Set(), times: [], conc: CFG.concurrency,
-      prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false };
+    const S = {
+      jobs: [], running: false, stopReq: false, closed: false, active: new Set(), times: [], conc: CFG.concurrency,
+      prefix: '', game: '', cooldownUntil: 0, backoff: 0, badPages: 0, siteChanged: false,
+    };
     const baseTitle = document.title;
 
     const note = h('div', { class: 'note' });
@@ -1118,11 +1395,17 @@
     const stats = h('div', { class: 'stats' });
     const frames = h('div', { class: 'frames' });
     const framesBox = h('div', { class: 'framesbox' }, h('div', { class: 'inner' }, h('div', { class: 'hint' }, T.framesHint), frames));
-    const showFrames = (open) => { framesBox.classList.toggle('open', open); framesBox.inert = !open; framesBox.setAttribute('aria-hidden', String(!open)); };
+    const showFrames = (open) => {
+      framesBox.classList.toggle('open', open);
+      framesBox.inert = !open;
+      framesBox.setAttribute('aria-hidden', String(!open));
+    };
     showFrames(false);
     const list = h('div', { class: 'list' });
-    const conc = h('select', { title: T.perTimeTitle, 'aria-label': T.perTimeTitle, onchange: () => { S.conc = +conc.value; } },
-      [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
+    const conc = h('select', { title: T.perTimeTitle, 'aria-label': T.perTimeTitle, onchange: () => {
+      S.conc = +conc.value;
+    } },
+    [1, 2, 3, 4, 6, 8].map((n) => h('option', { value: n, selected: n === CFG.concurrency }, T.perTime(n))));
     const btnStart = h('button', { class: 'btn primary', onclick: () => (S.running ? stop() : start()) }, T.start);
     const btnRetry = h('button', { class: 'btn', hidden: true, onclick: () => start(true) });
     const btnCopy = h('button', { class: 'btn', disabled: true, onclick: async () => {
@@ -1141,7 +1424,10 @@
     // Input view, used when no list came from the paste page.
     const ta = h('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': T.inputHelp });
     const taInfo = h('span', { class: 'hint' }, T.linksCount(0));
-    const btnLoad = h('button', { class: 'btn primary end', disabled: true, onclick: () => { setLinks(parseLinks(ta.value).slice(0, MAX_PARTS)); start(); } }, T.begin);
+    const btnLoad = h('button', { class: 'btn primary end', disabled: true, onclick: () => {
+      setLinks(parseLinks(ta.value).slice(0, MAX_PARTS));
+      start();
+    } }, T.begin);
     ta.addEventListener('input', () => {
       const n = parseLinks(ta.value).length;
       taInfo.textContent = T.linksCount(n);
@@ -1170,16 +1456,26 @@
       job.stEl.textContent = text;
       job.stEl.title = text;
       job.row.classList.toggle('clickable', !!job.url);
-      if (job.url && !job.row.hasAttribute('tabindex')) { job.row.tabIndex = 0; job.row.setAttribute('role', 'button'); }
-      if (kind === 'ok' && !job.flashed) { job.flashed = true; job.row.classList.add('just-done'); }
-      if (kind === 'att') ui.restore(); // a captcha needs you: a minimized panel opens by itself
+      if (job.url && !job.row.hasAttribute('tabindex')) {
+        job.row.tabIndex = 0;
+        job.row.setAttribute('role', 'button');
+      }
+      if (kind === 'ok' && !job.flashed) {
+        job.flashed = true;
+        job.row.classList.add('just-done');
+      }
+      if (kind === 'att') {
+        ui.restore();
+      } // a captcha needs you: a minimized panel opens by itself
     }
 
     function setLinks(links) {
       S.runId = Date.now();
       S.prefix = namePrefix(links.map(fileNameOf));
       S.game = gameName(S.prefix);
-      if (S.game) ui.setTitle(S.game);
+      if (S.game) {
+        ui.setTitle(S.game);
+      }
       S.jobs = links.map((link) => {
         const job = { link, file: fileNameOf(link), status: 'pending', url: null, error: null };
         job.dot = h('span', { class: 'dot' });
@@ -1187,8 +1483,17 @@
         job.stEl = h('span', { class: 'st' }, T.queued);
         job.row = h('div', {
           class: 'item',
-          onclick: async () => { if (job.url) setJob(job, 'ok', (await copyText(job.url)) ? T.linkCopied : T.copyFailed); },
-          onkeydown: (e) => { if (job.url && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); job.row.click(); } },
+          onclick: async () => {
+            if (job.url) {
+              setJob(job, 'ok', (await copyText(job.url)) ? T.linkCopied : T.copyFailed);
+            }
+          },
+          onkeydown: (e) => {
+            if (job.url && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              job.row.click();
+            }
+          },
         }, job.dot, job.nameEl, job.stEl);
         return job;
       });
@@ -1217,7 +1522,9 @@
         S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime(eta)), ` ${T.statEta}`) : null,
       ]);
       ui.badge.textContent = `${ok}/${total}`;
-      if (!S.closed) document.title = S.running ? `(${ok}/${total}) Digrab` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} Digrab` : baseTitle);
+      if (!S.closed) {
+        document.title = S.running ? `(${ok}/${total}) Digrab` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} Digrab` : baseTitle);
+      }
 
       btnStart.textContent = S.running ? T.stop : S.started && left ? T.resume : T.start; // the stop note says "Resume"
       btnStart.disabled = S.stopReq && S.running; // stopping: parts are being cancelled
@@ -1233,11 +1540,17 @@
     // One place decides the running message, so the pause, a hidden tab and the normal
     // message never overwrite each other.
     function runningNote() {
-      if (!S.running || S.stopReq) return;
+      if (!S.running || S.stopReq) {
+        return;
+      }
       const left = Math.ceil((S.cooldownUntil - Date.now()) / 1000);
-      if (left > 0) setNote(note, 'warn', T.cooldown(left, S.conc));
-      else if (document.hidden) setNote(note, 'warn', T.background);
-      else setNote(note, '', T.working);
+      if (left > 0) {
+        setNote(note, 'warn', T.cooldown(left, S.conc));
+      } else if (document.hidden) {
+        setNote(note, 'warn', T.background);
+      } else {
+        setNote(note, '', T.working);
+      }
     }
 
     // Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the
@@ -1249,7 +1562,9 @@
     function cooldownTicker() {
       clearInterval(cooldownTimer);
       const tick = () => {
-        if (Date.now() >= S.cooldownUntil || S.stopReq || !S.running) clearInterval(cooldownTimer);
+        if (Date.now() >= S.cooldownUntil || S.stopReq || !S.running) {
+          clearInterval(cooldownTimer);
+        }
         runningNote();
         refresh(); // the time left includes the pause
       };
@@ -1258,11 +1573,18 @@
     }
     function coolDown(retryAfter = 0) {
       const now = Date.now();
-      if (now < S.cooldownUntil) return; // another part already started this cooldown
+      if (now < S.cooldownUntil) {
+        return;
+      } // another part already started this cooldown
       S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
       S.cooldownUntil = now + Math.max(S.backoff, retryAfter);
-      if (!S.active.size) showFrames(false); // nothing will run during the pause
-      if (S.conc > 1) { S.conc = Math.max(1, Math.floor(S.conc / 2)); conc.value = String(S.conc); }
+      if (!S.active.size) {
+        showFrames(false);
+      } // nothing will run during the pause
+      if (S.conc > 1) {
+        S.conc = Math.max(1, Math.floor(S.conc / 2));
+        conc.value = String(S.conc);
+      }
       cooldownTicker();
     }
 
@@ -1286,7 +1608,10 @@
       job.row.scrollIntoView({ block: 'nearest' });
       let limited = 0;
       for (let attempt = 0; ; attempt++) {
-        if (!(await waitTurn(job))) { setJob(job, 'pending', T.stopped); break; }
+        if (!(await waitTurn(job))) {
+          setJob(job, 'pending', T.stopped);
+          break;
+        }
         const t0 = performance.now();
         const onState = (txt, kind) => setJob(job, kind, txt);
         const r = demo ? demoPart(job.link, { mount: frames, onState }, S.jobs.indexOf(job) + attempt * 100)
@@ -1297,14 +1622,26 @@
         S.active.delete(r);
         // Close a moment later, so the next part starting right away doesn't make it blink.
         if (!S.active.size) {
-          if (Date.now() < S.cooldownUntil) showFrames(false); // paused: nothing will start soon
-          else setTimeout(() => { if (!S.active.size) showFrames(false); }, 400);
+          if (Date.now() < S.cooldownUntil) {
+            showFrames(false);
+          } // paused: nothing will start soon
+          else {
+            setTimeout(() => {
+              if (!S.active.size) {
+                showFrames(false);
+              }
+            }, 400);
+          }
         }
 
         if (res.url) {
           // A link without "#name" gets its name from the part page (only a real part page).
-          if (res.title && !job.link.includes('#')) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
-          job.url = res.url; job.error = null;
+          if (res.title && !job.link.includes('#')) {
+            job.file = res.title;
+            job.nameEl.textContent = job.nameEl.title = res.title;
+          }
+          job.url = res.url;
+          job.error = null;
           S.times.push(performance.now() - t0);
           S.backoff = 0; // things are flowing again
           S.badPages = 0;
@@ -1313,7 +1650,10 @@
         }
         job.error = res.error;
         job.code = res.code || null;
-        if (res.cancelled) { setJob(job, 'pending', T.stopped); break; }
+        if (res.cancelled) {
+          setJob(job, 'pending', T.stopped);
+          break;
+        }
         if (res.status === 429 && !S.stopReq && ++limited < CFG.rateRetries) {
           coolDown(res.retryAfter);
           continue;
@@ -1321,7 +1661,10 @@
         setJob(job, 'fail', res.error);
         // Several unexpected pages in a row: the site probably changed. Stop instead of
         // burning through the whole list (and looking like a bot doing it).
-        if (res.code === 'nobutton' && ++S.badPages >= CFG.siteChangedAfter && !S.stopReq) { S.siteChanged = true; stop(); }
+        if (res.code === 'nobutton' && ++S.badPages >= CFG.siteChangedAfter && !S.stopReq) {
+          S.siteChanged = true;
+          stop();
+        }
         break;
       }
       refresh();
@@ -1329,24 +1672,40 @@
 
     async function runQueue(queue, n) {
       let next = 0;
-      const worker = async () => { while (!S.stopReq && next < queue.length) await runJob(queue[next++]); };
+      const worker = async () => {
+        while (!S.stopReq && next < queue.length) {
+          await runJob(queue[next++]);
+        }
+      };
       await Promise.all(Array.from({ length: Math.min(n, queue.length) }, worker));
     }
 
     async function start(onlyFailed = false) {
       const queue = S.jobs.filter((j) => (onlyFailed ? j.status === 'fail' : j.status !== 'ok'));
-      if (!queue.length || S.running) return;
+      if (!queue.length || S.running) {
+        return;
+      }
       queue.forEach((j) => setJob(j, 'pending', T.queued));
-      S.running = true; S.started = true; S.stopReq = false; S.siteChanged = false; S.badPages = 0;
+      S.running = true;
+      S.started = true;
+      S.stopReq = false;
+      S.siteChanged = false;
+      S.badPages = 0;
       const run = S.run = (S.run || 0) + 1;
       refresh();
-      if (Date.now() < S.cooldownUntil) cooldownTicker(); // still inside a pause from before Stop
-      else runningNote();
+      if (Date.now() < S.cooldownUntil) {
+        cooldownTicker();
+      } // still inside a pause from before Stop
+      else {
+        runningNote();
+      }
 
       await runQueue(queue, S.conc);
       for (let k = 0; k < CFG.retries && !S.stopReq && !onlyFailed; k++) {
         const failed = S.jobs.filter((j) => j.status === 'fail' && j.code !== 'removed'); // a removed file stays removed
-        if (!failed.length) break;
+        if (!failed.length) {
+          break;
+        }
         setNote(note, 'warn', T.retryPass(failed.length));
         failed.forEach((j) => setJob(j, 'pending', T.queuedRetry));
         await runQueue(failed, 1);
@@ -1361,36 +1720,63 @@
       S.stopReq = true;
       S.active.forEach((a) => a.cancel());
       refresh();
-      if (S.siteChanged) setNote(note, 'err', T.siteChanged);
-      else setNote(note, 'warn', T.stoppedNote);
+      if (S.siteChanged) {
+        setNote(note, 'err', T.siteChanged);
+      } else {
+        setNote(note, 'warn', T.stoppedNote);
+      }
     }
 
     function remember() {
       const links = okUrls();
-      if (!links.length || demo) return;
+      if (!links.length || demo) {
+        return;
+      }
       const entry = { id: S.runId, at: Date.now(), game: S.game || fileBase().replace(/_links$/, '').replace(/_/g, ' '),
         total: S.jobs.length, ok: links.length, links };
       recent.add(entry);
       // Only delivered if the opener really is a FitGirl page (targetOrigin check).
-      try { if (window.opener) OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'digrab:run', entry }, o)); } catch {}
+      try {
+        if (window.opener) {
+          OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'digrab:run', entry }, o));
+        }
+      } catch {}
     }
 
     async function finished(run) {
       remember();
-      if (S.stopReq) return;
-      const ok = okUrls().length, total = S.jobs.length, fail = total - ok;
+      if (S.stopReq) {
+        return;
+      }
+      const ok = okUrls().length;
+      const total = S.jobs.length;
+      const fail = total - ok;
       const copied = !demo && ok > 0 && await copyText(okUrls().join('\n'));
-      if (S.running || S.run !== run || S.closed) return; // a new run started while copying
+      if (S.running || S.run !== run || S.closed) {
+        return;
+      } // a new run started while copying
       const what = copied ? T.linksCopied(ok) : ok ? T.useButtons : '';
-      if (!fail) setNote(note, 'ok', h('b', {}, T.allDone), what);
-      else setNote(note, ok ? 'warn' : 'err', h('b', {}, T.someFailed(ok, total)), what, T.retryHint);
+      if (!fail) {
+        setNote(note, 'ok', h('b', {}, T.allDone), what);
+      } else {
+        setNote(note, ok ? 'warn' : 'err', h('b', {}, T.someFailed(ok, total)), what, T.retryHint);
+      }
     }
 
-    const guard = (e) => { if (S.running) { e.preventDefault(); e.returnValue = ''; } };
+    const guard = (e) => {
+      if (S.running) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
     window.addEventListener('beforeunload', guard, { signal: ui.signal });
     ui.onclose = () => {
-      if (S.running && !confirm(T.confirmClose)) return false;
-      if (S.running) stop();
+      if (S.running && !confirm(T.confirmClose)) {
+        return false;
+      }
+      if (S.running) {
+        stop();
+      }
       S.closed = true;
       clearInterval(cooldownTimer);
       document.title = baseTitle;
@@ -1399,15 +1785,23 @@
 
     if (initialLinks.length) {
       setLinks(initialLinks);
-      if (demo) ui.badge.after(h('span', { class: 'badge demo', title: T.demoNote }, T.demoBadge));
-      if (autostart) start();
-      else {
+      if (demo) {
+        ui.badge.after(h('span', { class: 'badge demo', title: T.demoNote }, T.demoBadge));
+      }
+      if (autostart) {
+        start();
+      } else {
         setNote(note, '', T.fromLink(initialLinks.length), capped ? T.capped(capped) : null);
         // The FitGirl tab that opened this one can still confirm the list; then it starts.
-        waitConfirm?.then((ok) => { if (ok && !S.running && !S.closed && S.jobs.every((j) => j.status === 'pending')) start(); });
+        waitConfirm?.then((ok) => {
+          if (ok && !S.running && !S.closed && S.jobs.every((j) => j.status === 'pending')) {
+            start();
+          }
+        });
       }
+    } else {
+      ui.body.append(inputView);
     }
-    else ui.body.append(inputView);
   }
 
   // The FitGirl tab that opened this one answers for the list it sent (same nonce, checked
@@ -1415,14 +1809,26 @@
   function askOpener(nonce, wait = 3000) {
     return new Promise((resolve) => {
       const opener = window.opener;
-      if (!opener) return resolve(false);
-      const done = (ok) => { window.removeEventListener('message', onMsg); clearTimeout(t); resolve(ok); };
+      if (!opener) {
+        return resolve(false);
+      }
+      const done = (ok) => {
+        window.removeEventListener('message', onMsg);
+        clearTimeout(t);
+        resolve(ok);
+      };
       const onMsg = (e) => {
-        if (e.source === opener && OPENER_ORIGINS.includes(e.origin) && e.data?.type === 'digrab:go' && e.data.nonce === nonce) done(true);
+        if (e.source === opener && OPENER_ORIGINS.includes(e.origin) && e.data?.type === 'digrab:go' && e.data.nonce === nonce) {
+          done(true);
+        }
       };
       const t = setTimeout(() => done(false), wait);
       window.addEventListener('message', onMsg);
-      try { OPENER_ORIGINS.forEach((o) => opener.postMessage({ type: 'digrab:hello', nonce }, o)); } catch { done(false); }
+      try {
+        OPENER_ORIGINS.forEach((o) => opener.postMessage({ type: 'digrab:hello', nonce }, o));
+      } catch {
+        done(false);
+      }
     });
   }
 
@@ -1431,7 +1837,9 @@
   const DEMO = location.hash === '#digrab-demo';
   if (DEMO) {
     history.replaceState(null, '', location.pathname + location.search);
-    if (!window.__digrabTestConfig) Object.assign(CFG, { backoff429: 3_000 }); // a short pause reads better in a demo
+    if (!window.__digrabTestConfig) {
+      Object.assign(CFG, { backoff429: 3_000 });
+    } // a short pause reads better in a demo
     ffMode(DEMO_LINKS, { demo: true, autostart: true });
     return;
   }
@@ -1448,7 +1856,10 @@
       ui.body.append(h('div', { class: 'note warn' }, T.wrongSite));
     }
   } else if (host === 'fuckingfast.co') {
-    let links = [], nonce = '', hadList = false, capped = 0;
+    let links = [];
+    let nonce = '';
+    let hadList = false;
+    let capped = 0;
     if (location.hash.startsWith('#' + HASH_KEY)) {
       hadList = true;
       try {
@@ -1456,7 +1867,9 @@
         nonce = typeof data?.nonce === 'string' ? data.nonce.slice(0, 64) : '';
         // Only fuckingfast part pages (parseLinks), and a sane number of them, whoever made the link.
         const all = parseLinks(Array.isArray(data) ? data : data?.links);
-        if (all.length > MAX_PARTS) capped = MAX_PARTS;
+        if (all.length > MAX_PARTS) {
+          capped = MAX_PARTS;
+        }
         links = all.slice(0, MAX_PARTS);
       } catch {}
       history.replaceState(null, '', location.pathname + location.search); // a reload won't start over
@@ -1471,7 +1884,10 @@
       // Userscript on a regular fuckingfast page: only a small button.
       const pillHost = h('div');
       const root = pillHost.attachShadow({ mode: 'open' });
-      const open = () => { pillHost.remove(); ffMode(); };
+      const open = () => {
+        pillHost.remove();
+        ffMode();
+      };
       applyCss(root);
       root.append(h('button', { class: 'pill', onclick: open }, 'Digrab'));
       document.body.append(pillHost);
