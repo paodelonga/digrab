@@ -1,8 +1,41 @@
 # Changelog
 
 All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber.user.js`.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+- A clear message when a link carries a list in which nothing is a fuckingfast part page, and when a list is cut at 500 parts.
+
+### Changed
+- Install and updates now come from the script attached to the latest release instead of the `main` branch, so a change reaches you only once it is released. Installed copies switch over by themselves with this update.
+- Part frames show the top of the part page scaled down like a thumbnail, instead of a cut-off slice with scrollbars, and they wrap instead of scrolling sideways. A part that needs you is shown at real size across the whole row, with the Turnstile widget scrolled to the middle (demo included).
+- The rate-limit pause follows the server's `Retry-After` when it sends one (up to 15 minutes). A part counts as failed after being limited 8 times, as documented (it was 9).
+- The automatic retry at the end skips removed files.
+- Links from FitGirl pages, pasted text and the address all go through the same check: `http` and `www` links become `https://fuckingfast.co`, and only part pages are kept.
+
+### Fixed
+- The bottom buttons no longer leave one button alone on a second line. They sit in two fixed rows: the parts-at-a-time selector (always there) with Start, Stop, Resume and Retry beside it, then Copy and **Save as .txt**. The save button has a full name again ("Save as .txt" / "Salvar como .txt"), matching the message that points to it.
+- Resume during a rate-limit pause no longer cuts the pause short (it sent requests right away, which makes another limit more likely).
+- A part waiting for a captcha or a Cloudflare check now gets up to 5 minutes instead of timing out at 60 s while you solve it, a second check on the same part is flagged too, and a minimized panel opens by itself when a part needs you.
+- A request that ended without an answer (a network timeout) stopped the part from clicking again until it timed out.
+- Several unexpected pages in a row now stop the run with a message (the site may have changed) instead of failing every part.
+- After Stop, the button reads "Resume", as the message says, and is disabled while parts are being cancelled.
+- An error page no longer renames a part whose link has no file name.
+- File names with `(`, `)`, `[`, `]` or `'` are no longer cut short, and saved file names keep accented and non-Latin letters.
+- A minimized bar with a long game title no longer stretches across the page; a single click opens it, as the README said.
+- Status messages that ask for something (a failure, a captcha) wrap instead of being cut off; Recent shows the game name again on every row.
+- "1 part" instead of "1 parts" in several messages; clearer texts when a part page went to another site or looked unexpected, and when copying fails. The Portuguese interface says "Iniciar" for Start everywhere.
+- Game pages without FuckingFast links no longer show an empty bar for 20 seconds.
+- A double click on "Get direct links" opens one tab, not two. The *Open it here* link (when the browser blocks the new tab) keeps the link back to the FitGirl tab, so Recent works there too.
+- Copy buttons go back to their label (and the current count) after "Copied".
+- Dark scrollbars on the dark panel, focus rings no longer cut off in the lists, a placeholder with enough contrast in Chromium, and the progress bar is announced as one.
+
+### Security
+- A crafted file name in a link can no longer add lines to the saved `.txt`, and failed-part comments no longer contain links, so download managers cannot pick anything up from them.
+- A list passed in the address (`#ffgrab=`) only accepts fuckingfast part pages, up to 500 of them. It starts by itself only when the FitGirl tab that opened it confirms it sent that list; otherwise the panel shows the list and waits for **Start**.
+- Recent entries are checked when read, not only when saved.
 
 ## [2.4.0] - 2026-12-04
 
@@ -19,16 +52,16 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 
 ## [2.3.1] - 2026-12-04
 
-### Fixed
-- Recent on FitGirl pages showed a stray "null" and the title "Recent" twice.
-- While paused by the rate limit, each part now shows "Paused: 12s" instead of a cut-off sentence.
-- The bottom buttons fit on one line while running (the save button reads ".txt").
+### Added
+- Tests fail if any panel shows "null", "undefined", "NaN" or "[object"; `npm run screens` captures every panel state for a visual check.
 
 ### Changed
 - The console install link in the README points to the script attached to the latest release.
 
-### Added
-- Tests fail if any panel shows "null", "undefined", "NaN" or "[object"; `npm run screens` captures every panel state for a visual check.
+### Fixed
+- Recent on FitGirl pages showed a stray "null" and the title "Recent" twice.
+- While paused by the rate limit, each part now shows "Paused: 12s" instead of a cut-off sentence.
+- The bottom buttons fit on one line while running (the save button reads ".txt").
 
 ## [2.3.0] - 2026-12-04
 
@@ -37,12 +70,12 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 - CI on every push and pull request: header and translation checks, lint, and browser tests in Chromium and Firefox against local copies of the sites.
 - Releases are published by GitHub Actions when a version tag is pushed.
 
+### Changed
+- Portuguese texts reviewed ("Obter links diretos", "Obtendo o link" and others).
+
 ### Fixed
 - Rate limit (HTTP 429): the run no longer fails every remaining part with "Download button not found". It pauses (15 s, doubling while it continues), halves the parts at a time and carries on; a part only fails after being limited 8 times.
 - Clicking, dragging and Shift+click now work on the whole row, not only on the checkbox.
-
-### Changed
-- Portuguese texts reviewed ("Obter links diretos", "Obtendo o link" and others).
 
 ## [2.2.0] - 2026-12-04
 

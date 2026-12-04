@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { mockSites, runScript, panel, panelText, LEAK_RE, rateLimiter, FAST, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink } from './fixtures.mjs';
+import { mockSites, runScript, panel, panelText, allPanelText, LEAK_RE, rateLimiter, FAST, PARTS, OPTIONAL, REMOVED_ID, ffLink, dlLink, hashUrl, pressStart } from './fixtures.mjs';
 
-// After every test, whatever state the panel ended in must read cleanly.
-test.afterEach(async ({ page }) => {
-  if (page.isClosed()) return;
-  expect(await panelText(page)).not.toMatch(LEAK_RE);
+// After every test, whatever state the panels ended in must read cleanly, in every tab,
+// hidden parts, tooltips and accessible names included.
+test.afterEach(async ({ context }) => {
+  for (const pg of context.pages()) {
+    if (pg.isClosed()) continue;
+    expect(await panelText(pg)).not.toMatch(LEAK_RE);
+    expect(await allPanelText(pg)).not.toMatch(LEAK_RE);
+  }
 });
 
 // Context-wide: every tab, including ones the script opens, stays on the local fixtures.
@@ -103,7 +107,9 @@ test.describe('part list', () => {
     const [opened] = await page.evaluate(() => window.__opened);
     const url = new URL(opened);
     expect(url.origin + url.pathname).toBe(`https://fuckingfast.co/${PARTS[0].id}`);
-    expect(JSON.parse(decodeURIComponent(url.hash.slice('#ffgrab='.length)))).toEqual([ffLink(PARTS[0]), ffLink(PARTS[2])]);
+    const sent = JSON.parse(decodeURIComponent(url.hash.slice('#ffgrab='.length)));
+    expect(sent.links).toEqual([ffLink(PARTS[0]), ffLink(PARTS[2])]);
+    expect(sent.nonce).toMatch(/^[a-z0-9]{8,}$/);
   });
 });
 
@@ -111,8 +117,9 @@ test.describe('fuckingfast side', () => {
   test('resolves every part, skips the ad and saves the run in Recent', async ({ page }) => {
     const parts = PARTS.slice(0, 3);
     const list = [...parts.map(ffLink), `https://fuckingfast.co/${REMOVED_ID}#Example_Game_--_fitgirl-repacks.site_--_.part99.rar`];
-    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(list))}`);
+    await page.goto(hashUrl(list));
     await runScript(page, { userscript: true });
+    await pressStart(page);
     const p = panel(page);
 
     await expect(p.locator('.note')).toContainText('of 4 done', { timeout: 45_000 });
@@ -129,8 +136,9 @@ test.describe('fuckingfast side', () => {
   test('rate limit (HTTP 429): pauses, halves the parts at a time and still finishes', async ({ page }) => {
     await mockSites(page, { limited: rateLimiter({ from: 3, count: 3 }) });
     const parts = PARTS.slice(0, 5);
-    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(parts.map(ffLink)))}`);
+    await page.goto(hashUrl(parts.map(ffLink)));
     await runScript(page, { userscript: true, config: { ...FAST, concurrency: 4 } });
+    await pressStart(page);
     const p = panel(page);
     await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 20_000 });
     await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
@@ -141,9 +149,9 @@ test.describe('fuckingfast side', () => {
 
   test('Recent lists earlier runs and can be cleared', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
-      { id: 1, at: Date.now(), game: 'Example Game', total: 6, ok: 6, links: ['https://dl.fuckingfast.co/dl/a'] },
-    ])));
+    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+      { id: 1, at: Date.now(), game: 'Example Game', total: 6, ok: 6, links },
+    ])), PARTS.map((x) => dlLink(x.id)));
     await runScript(page);
     const p = panel(page);
     await expect(p.locator('.hist .item')).toHaveCount(1);
@@ -198,9 +206,9 @@ test.describe('Recent on FitGirl pages', () => {
 
   test('filled: lists the run with copy and .txt', async ({ page }) => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
-      { id: 7, at: Date.now(), game: 'Example Game', total: 6, ok: 5, links: ['https://dl.fuckingfast.co/dl/a'] },
-    ])));
+    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+      { id: 7, at: Date.now(), game: 'Example Game', total: 6, ok: 5, links },
+    ])), PARTS.slice(0, 5).map((x) => dlLink(x.id)));
     await runScript(page);
     const p = panel(page);
     await p.locator('details.recent > summary').click();
@@ -265,12 +273,20 @@ test.describe('motion', () => {
 test.describe('review fixes', () => {
   test('the pause countdown updates the note without replaying its animation', async ({ page }) => {
     await mockSites(page, { limited: rateLimiter({ from: 2, count: 3 }) });
-    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(PARTS.slice(0, 3).map(ffLink)))}`);
+    await page.goto(hashUrl(PARTS.slice(0, 3).map(ffLink)));
     await runScript(page, { userscript: true, config: { ...FAST, backoff429: 3500 } });
+    await pressStart(page);
     const p = panel(page);
     const note = p.locator('.note').first();
     await expect(note).toContainText('rate limiting', { timeout: 15_000 });
-    await note.evaluate((el) => { window.__starts = 0; el.addEventListener('animationstart', () => { window.__starts++; }); });
+    // Let the entrance animation of the warning itself finish (it may start a frame later),
+    // then count: no tick of the countdown may start another one.
+    await note.evaluate(async (el) => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+      window.__starts = 0;
+      el.addEventListener('animationstart', () => { window.__starts++; });
+    });
     const first = await note.innerText();
     await expect(note).not.toHaveText(first, { timeout: 3000 }); // the seconds changed
     expect(await page.evaluate(() => window.__starts)).toBe(0);
@@ -329,15 +345,24 @@ test.describe('accessibility', () => {
   });
 
   test('keyboard: Tab reaches the list, focus is visible, finished rows copy with Enter', async ({ page }) => {
-    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(PARTS.slice(0, 2).map(ffLink)))}`);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {}); // Chromium only
+    await page.goto(hashUrl(PARTS.slice(0, 2).map(ffLink)));
     await runScript(page, { userscript: true, config: FAST });
+    await pressStart(page);
     const p = panel(page);
     await expect(p.locator('.note.ok')).toBeVisible({ timeout: 30_000 });
     const row = p.locator('.list .item').first();
     await expect(row).toHaveAttribute('role', 'button');
-    await row.focus();
+    const focused = () => row.evaluate((el) => el.getRootNode().activeElement === el);
+    for (let i = 0; i < 40 && !(await focused()); i++) await page.keyboard.press('Tab');
+    expect(await focused()).toBe(true);
     expect(await row.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
     await page.keyboard.press('Enter');
-    await expect(row.locator('.st')).toHaveText(/Link copied|Failed/);
+    if (test.info().project.name === 'chromium') { // the only engine where a test can read the clipboard
+      await expect(row.locator('.st')).toHaveText('Link copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(dlLink(PARTS[0].id));
+    } else {
+      await expect(row.locator('.st')).toHaveText(/Link copied|Couldn’t copy/);
+    }
   });
 });
