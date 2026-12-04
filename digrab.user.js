@@ -143,8 +143,8 @@
   const HTMX_REQUEST_END_EVENTS = Object.freeze(['htmx:afterRequest', 'htmx:sendError', 'htmx:timeout', 'htmx:sendAbort']);
   const EVENT_HANDLER_PREFIX = 'on'; // h() turns an "onclick" attribute into a listener
 
-  // The phase of a run on the fuckingfast tab. One value instead of the running, stop-requested
-  // and started flags, whose combinations had to be read together (and some were impossible).
+  // The phase of a run on the fuckingfast tab. A run is in exactly one of them, so states that
+  // cannot happen (stopping a run that never started) cannot be written down either.
   const RUN_PHASE = Object.freeze({
     IDLE: 'idle', // nothing started yet
     RUNNING: 'running',
@@ -470,7 +470,7 @@
     setTimeout(() => URL.revokeObjectURL(anchor.href), TIMING.SAVED_FILE_URL_LIFETIME_MS);
   }
 
-  // h('div', { class: 'x', onclick }, 'text', child)
+  // createElement('div', { class: 'x', onclick }, 'text', child)
   function createElement(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
     for (const [key, value] of Object.entries(attributes)) {
@@ -1812,7 +1812,7 @@
       cooldownTicker();
     }
 
-    // Waits for the cooldown and for a free slot (S.conc can drop while running).
+    // Waits for the cooldown and for a free slot (runState.conc can drop while running).
     async function waitTurn(part) {
       while (!isStopRequested()) {
         const wait = runState.cooldownUntil - Date.now();
