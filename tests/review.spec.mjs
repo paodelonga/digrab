@@ -174,7 +174,7 @@ test.describe('export', () => {
 test.describe('Recent', () => {
   test('stored entries are checked when read', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate(() => localStorage.setItem('digrab:history', JSON.stringify([
       'junk', null, { links: ['javascript:alert(1)'] }, { links: 'https://dl.fuckingfast.co/dl/a' },
       { id: 3, at: Date.now(), game: 'Good‮game', total: 1, ok: 1, links: ['https://dl.fuckingfast.co/dl/ok'] },
     ])));
@@ -188,7 +188,7 @@ test.describe('Recent', () => {
 
   test('keeps the last 15 runs', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify(Array.from({ length: 20 }, (_, i) => (
+    await page.evaluate(() => localStorage.setItem('digrab:history', JSON.stringify(Array.from({ length: 20 }, (_, i) => (
       { id: i + 1, at: Date.now() - i * 60_000, game: `Game ${i + 1}`, total: 1, ok: 1, links: [`https://dl.fuckingfast.co/dl/${i}`] })))));
     await runScript(page);
     await expect(panel(page).locator('.hist .item')).toHaveCount(15);
@@ -199,9 +199,9 @@ test.describe('Recent', () => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
     await runScript(page);
     await expect(panel(page).locator('label.item').first()).toBeVisible();
-    await page.evaluate(() => window.postMessage({ type: 'ffgrab:run', entry: { id: 1, links: ['https://dl.fuckingfast.co/dl/x'] } }, '*'));
+    await page.evaluate(() => window.postMessage({ type: 'digrab:run', entry: { id: 1, links: ['https://dl.fuckingfast.co/dl/x'] } }, '*'));
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('digrab:history'))).toBeNull();
   });
 });
 
@@ -313,7 +313,7 @@ test.describe('fuckingfast side', () => {
     await page.goto('https://fuckingfast.co/');
     await runScript(page, { userscript: true });
     await expect(panel(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'FF Grabber' }).click();
+    await page.getByRole('button', { name: 'Digrab' }).click();
     await expect(panel(page).getByRole('textbox')).toBeVisible();
   });
 
@@ -358,7 +358,7 @@ test.describe('texts', () => {
 test.describe('design system', () => {
   test('controls follow the size tokens, and disabled never looks like a primary action', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate((links) => localStorage.setItem('digrab:history', JSON.stringify([
       { id: 1, at: Date.now(), game: 'Example Game', total: 2, ok: 2, links },
     ])), PARTS.slice(0, 2).map((x) => dlLink(x.id)));
     await runScript(page);

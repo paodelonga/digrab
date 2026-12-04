@@ -5,7 +5,7 @@ export default [
   { ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'video/', '.claude/'] },
   js.configs.recommended,
   {
-    files: ['ff-grabber.user.js'],
+    files: ['digrab.user.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',

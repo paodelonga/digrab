@@ -1,9 +1,13 @@
-// Static checks for ff-grabber.user.js: userscript header, version, i18n parity.
+// Static checks for digrab.user.js: userscript header, version, i18n parity; and no old
+// project name anywhere in the repository.
 // Usage: node scripts/check.mjs [--tag vX.Y.Z]
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { LEGACY_NAME_PATTERN } from '../tests/legacy-names.mjs';
 
-const SRC = fs.readFileSync(new URL('../ff-grabber.user.js', import.meta.url), 'utf8');
+const SRC = fs.readFileSync(new URL('../digrab.user.js', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const lock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const errors = [];
@@ -36,7 +40,7 @@ if (!header) {
   if (tag && tag.replace(/^v/, '') !== version) fail(`tag ${tag} does not match @version ${version}`);
 
   // Updates come from the latest release, never straight from main (a release has passed CI and the tag checks).
-  const raw = 'https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js';
+  const raw = 'https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js';
   for (const key of ['updateURL', 'downloadURL']) {
     if (meta[key]?.[0] !== raw) fail(`@${key} should be ${raw}`);
   }
@@ -86,6 +90,54 @@ if (STRINGS) {
   const jsHex = js.replace(drawn, '').match(/['"`]#[0-9a-f]{3,8}['"`]/gi) || [];
   for (const h of jsHex) fail(`design system: colour ${h} set from JS; use a class and a token`);
   console.log('design system ok: colours only in tokens');
+}
+
+// ---- old project name ------------------------------------------------------
+// Digrab had another name before 3.0.0 (tests/legacy-names.mjs), with no compatibility left
+// behind. The old names may appear only in the changelog (history) and in the one test module
+// that proves they are ignored. assets/ holds the media still waiting for the new brand; remove
+// that exception when the new banner, GIFs and screenshots land.
+{
+  const FILES_ALLOWED_OLD_NAMES = new Set(['CHANGELOG.md', 'tests/legacy-names.mjs']);
+  const FOLDERS_ALLOWED_OLD_NAMES = ['assets/'];
+  const NUL_CHARACTER = '\0';
+  const LINE_PREVIEW_LENGTH = 100;
+  const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
+  const errorsBefore = errors.length;
+  let trackedFiles = [];
+  try {
+    // -z keeps unusual file names unquoted; cwd makes the paths relative to the repository root.
+    const listing = execFileSync('git', ['ls-files', '-z'], { cwd: repositoryRoot, encoding: 'utf8' });
+    trackedFiles = listing.split(NUL_CHARACTER).filter(Boolean);
+  } catch (error) {
+    fail(`could not list the repository files to look for old names: ${error.message}`);
+  }
+  const filesToScan = trackedFiles.filter((file) => !FILES_ALLOWED_OLD_NAMES.has(file)
+    && !FOLDERS_ALLOWED_OLD_NAMES.some((folder) => file.startsWith(folder)));
+  for (const file of filesToScan) {
+    if (LEGACY_NAME_PATTERN.test(file)) {
+      fail(`old project name in a file name: ${file}`);
+    }
+    let text;
+    try {
+      text = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    } catch (error) {
+      // Deleted but not yet staged, or not a regular file (a submodule, a folder link).
+      fail(`could not read ${file} to look for old names: ${error.code ?? error.message}`);
+      continue;
+    }
+    if (text.includes(NUL_CHARACTER)) {
+      continue; // a binary file
+    }
+    for (const [lineIndex, line] of text.split('\n').entries()) {
+      if (LEGACY_NAME_PATTERN.test(line)) {
+        fail(`old project name in ${file}:${lineIndex + 1}: ${line.trim().slice(0, LINE_PREVIEW_LENGTH)}`);
+      }
+    }
+  }
+  if (errors.length === errorsBefore) {
+    console.log(`names ok: no old project name in ${filesToScan.length} files`);
+  }
 }
 
 // ---- leftovers that should never ship ---------------------------------------

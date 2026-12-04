@@ -1,16 +1,16 @@
 // ==UserScript==
-// @name              FF Grabber
-// @name:pt-BR        FF Grabber
-// @namespace         https://github.com/paodelonga/ff-grabber
+// @name              Digrab
+// @name:pt-BR        Digrab
+// @namespace         https://github.com/paodelonga/digrab
 // @version           2.4.0
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das partes listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
 // @license           MIT
-// @homepageURL       https://github.com/paodelonga/ff-grabber
-// @supportURL        https://github.com/paodelonga/ff-grabber/issues
-// @updateURL         https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js
-// @downloadURL       https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js
+// @homepageURL       https://github.com/paodelonga/digrab
+// @supportURL        https://github.com/paodelonga/digrab/issues
+// @updateURL         https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js
+// @downloadURL       https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js
 // @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE3MWMiLz48cGF0aCBkPSJNMzIgMTJ2MjhtLTEyLTEyIDEyIDEyIDEyLTEyTTE2IDUwaDMyIiBzdHJva2U9IiMzYjgyZjYiIHN0cm9rZS13aWR0aD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+
 // @match             https://fitgirl-repacks.site/*
 // @match             https://paste.fitgirl-repacks.site/*
@@ -29,8 +29,8 @@
 // ==/UserScript==
 
 /*
- * FF Grabber
- * https://github.com/paodelonga/ff-grabber
+ * Digrab
+ * https://github.com/paodelonga/digrab
  *
  * EN: Runs as a userscript (Tampermonkey, Violentmonkey) or pasted into the
  *     browser console. See README.md.
@@ -42,10 +42,10 @@
  * the link from the HX-Redirect response header and cancels the redirect, so
  * no download starts.
  */
-(function ffGrabber() {
+(function digrab() {
   'use strict';
   if (window.top !== window) return;
-  if (window.__ffGrabber) return window.__ffGrabber.show();
+  if (window.__digrab) return window.__digrab.show();
 
   // ------------------------------------------------------------------ config
   const CFG = {
@@ -68,7 +68,7 @@
   // Only known keys with sane numbers are taken.
   // Each key has its own range, so not even a hostile page script can turn this into a
   // click storm or hundreds of frames.
-  const TEST_CFG = window.__ffgrabTestConfig;
+  const TEST_CFG = window.__digrabTestConfig;
   const RANGE = { concurrency: [1, 8], retries: [0, 3], maxClicks: [1, 20], rateRetries: [1, 20], siteChangedAfter: [1, 20],
     clickEvery: [100, 600_000], secondClick: [50, 600_000] };
   if (TEST_CFG && typeof TEST_CFG === 'object') {
@@ -77,7 +77,7 @@
       if (k in CFG && Number.isFinite(v) && v >= lo && v <= hi) CFG[k] = v;
     }
   }
-  const HASH_KEY = 'ffgrab=';
+  const HASH_KEY = 'digrab=';
   // Part links: fuckingfast.co/<id>, optionally #<file name>. File names can hold ( ) [ ] ',
   // so those are allowed inside a link and only trimmed when they trail it unbalanced.
   const FF_RE = /https?:\/\/(?:www\.)?fuckingfast\.co\/[^\s"<>]+/gi;
@@ -86,7 +86,7 @@
   const VIEW_W = 640; // width a part page is laid out at before it is scaled into its thumbnail
   const DL_RE = /https:\/\/dl\.fuckingfast\.co\/[^\s"'<>\\]+/;
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
-  const SOURCE = `(${ffGrabber.toString()})();`;
+  const SOURCE = `(${digrab.toString()})();`;
 
   // ------------------------------------------------------------------- i18n
   const STRINGS = {
@@ -155,7 +155,7 @@
       linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copiado${n === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
       useButtons: 'Use "Copiar" ou "Salvar como .txt" para pegar os links.',
       retryHint: ' As partes que falharam podem ser tentadas de novo em "Tentar de novo".',
-      confirmClose: 'O FF Grabber ainda está rodando. Parar e fechar?',
+      confirmClose: 'O Digrab ainda está rodando. Parar e fechar?',
       linkCopied: 'Link copiado',
       failedLine: 'FALHOU', notProcessed: 'não processada',
     },
@@ -224,7 +224,7 @@
       linksCopied: (n) => `${n} link${n === 1 ? '' : 's'} copied, paste ${n === 1 ? 'it' : 'them'} into your download manager.`,
       useButtons: 'Use "Copy" or "Save as .txt" to get the links.',
       retryHint: ' Failed parts can be retried with "Retry failed".',
-      confirmClose: 'FF Grabber is still running. Stop and close?',
+      confirmClose: 'Digrab is still running. Stop and close?',
       linkCopied: 'Link copied',
       failedLine: 'FAILED', notProcessed: 'not processed',
     },
@@ -244,7 +244,7 @@
       else return u;
     }
   };
-  // Every way links come in (a FitGirl page, pasted text, the #ffgrab= address) goes through
+  // Every way links come in (a FitGirl page, pasted text, the #digrab= address) goes through
   // here: http and www become the canonical https://fuckingfast.co, and only part pages
   // (fuckingfast.co/<id>) are kept, so a crafted or odd link cannot point the run elsewhere.
   const parseLinks = (input) => {
@@ -304,7 +304,7 @@
 
   // Recent runs, kept in this browser only (fuckingfast.co storage). Storage can be
   // blocked or empty (private windows), so every access is guarded.
-  const HISTORY_KEY = 'ffgrab:history';
+  const HISTORY_KEY = 'digrab:history';
   const HISTORY_MAX = 15;
   const recent = {
     list() { // storage is shared with the page's own scripts, so every entry is checked on read
@@ -540,13 +540,13 @@
 
     /* ---- motion ---- */
     @keyframes pulse { 50% { opacity: .35; } }
-    @keyframes ff-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-    @keyframes ff-note { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    @keyframes ff-done { from { background: var(--ok-flash); } to { background: transparent; } }
-    .panel { animation: ff-in var(--t-slow) var(--ease) both; }
-    .note.pop { animation: ff-note var(--t) var(--ease) both; }
-    .item.just-done { animation: ff-done var(--t-slow) var(--ease); }
-    details.recent[open] .hist { animation: ff-note var(--t) var(--ease) both; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes note-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @keyframes done-flash { from { background: var(--ok-flash); } to { background: transparent; } }
+    .panel { animation: panel-in var(--t-slow) var(--ease) both; }
+    .note.pop { animation: note-in var(--t) var(--ease) both; }
+    .item.just-done { animation: done-flash var(--t-slow) var(--ease); }
+    details.recent[open] .hist { animation: note-in var(--t) var(--ease) both; }
     .btn, .iconbtn, .pill { transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
     .btn:hover:not(:disabled), .pill:hover { transform: scale(1.01); }
     .btn:active:not(:disabled), .pill:active { transform: scale(.99); }
@@ -567,11 +567,11 @@
   }
 
   function createPanel() {
-    const host = h('div', { id: 'ff-grabber' });
+    const host = h('div', { id: 'digrab' });
     const root = host.attachShadow({ mode: 'open' });
     const body = h('div', { class: 'body' });
     const badge = h('span', { class: 'badge' });
-    const title = h('span', { class: 'title' }, 'FF Grabber');
+    const title = h('span', { class: 'title' }, 'Digrab');
     // Window/document listeners are tied to the panel: closing it removes them all.
     const life = new AbortController();
     let openedAt = 0;
@@ -581,12 +581,12 @@
       minimize() { panel.classList.add('min'); minBtn.setAttribute('aria-expanded', 'false'); },
       isMin: () => panel.classList.contains('min'),
       restore() { if (!api.isMin()) return; panel.classList.remove('min'); minBtn.setAttribute('aria-expanded', 'true'); openedAt = Date.now(); },
-      close() { if (api.onclose?.() === false) return; life.abort(); host.remove(); delete window.__ffGrabber; },
+      close() { if (api.onclose?.() === false) return; life.abort(); host.remove(); delete window.__digrab; },
       show() { api.restore(); if (!host.isConnected) document.body.append(host); },
     };
     const toggle = () => (api.isMin() ? api.restore() : api.minimize());
     const minBtn = h('button', { class: 'iconbtn', title: T.minimize, 'aria-label': T.minimize, 'aria-expanded': 'true', onclick: toggle }, '–');
-    const panel = h('div', { class: 'panel', role: 'region', 'aria-label': 'FF Grabber' },
+    const panel = h('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
       h('div', {
         class: 'head',
         // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
@@ -601,7 +601,7 @@
     applyCss(root);
     root.append(panel);
     document.body.append(host);
-    window.__ffGrabber = api;
+    window.__digrab = api;
     return api;
   }
 
@@ -802,11 +802,11 @@
     const sent = new Set();
     window.addEventListener('message', (e) => {
       if (e.origin !== 'https://fuckingfast.co') return;
-      if (e.data?.type === 'ffgrab:hello') { // the tab we opened checks in before starting
-        if (sent.delete(e.data.nonce)) e.source?.postMessage({ type: 'ffgrab:go', nonce: e.data.nonce }, e.origin);
+      if (e.data?.type === 'digrab:hello') { // the tab we opened checks in before starting
+        if (sent.delete(e.data.nonce)) e.source?.postMessage({ type: 'digrab:go', nonce: e.data.nonce }, e.origin);
         return;
       }
-      if (e.data?.type !== 'ffgrab:run') return;
+      if (e.data?.type !== 'digrab:run') return;
       const entry = cleanEntry(e.data.entry);
       if (!entry) return;
       recent.add(entry);
@@ -996,8 +996,8 @@
   }
 
   // ================================================================== demo
-  // ffgrab demo: the real panel with a simulated run (no network, sample links).
-  // Open any supported page with #ffgrab-demo, or paste the script on a page with that hash.
+  // digrab demo: the real panel with a simulated run (no network, sample links).
+  // Open any supported page with #digrab-demo, or paste the script on a page with that hash.
   const DEMO_LINKS = Array.from({ length: 12 }, (_, i) => {
     const n = String(i + 1).padStart(2, '0');
     return `https://fuckingfast.co/demo${n}aaaaaa#Example_Game_--_fitgirl-repacks.site_--_.part${n}.rar`;
@@ -1114,7 +1114,7 @@
 
     const note = h('div', { class: 'note' });
     const bar = h('i');
-    const progress = h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'FF Grabber', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, bar);
+    const progress = h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Digrab', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, bar);
     const stats = h('div', { class: 'stats' });
     const frames = h('div', { class: 'frames' });
     const framesBox = h('div', { class: 'framesbox' }, h('div', { class: 'inner' }, h('div', { class: 'hint' }, T.framesHint), frames));
@@ -1217,7 +1217,7 @@
         S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime(eta)), ` ${T.statEta}`) : null,
       ]);
       ui.badge.textContent = `${ok}/${total}`;
-      if (!S.closed) document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
+      if (!S.closed) document.title = S.running ? `(${ok}/${total}) Digrab` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} Digrab` : baseTitle);
 
       btnStart.textContent = S.running ? T.stop : S.started && left ? T.resume : T.start; // the stop note says "Resume"
       btnStart.disabled = S.stopReq && S.running; // stopping: parts are being cancelled
@@ -1372,7 +1372,7 @@
         total: S.jobs.length, ok: links.length, links };
       recent.add(entry);
       // Only delivered if the opener really is a FitGirl page (targetOrigin check).
-      try { if (window.opener) OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'ffgrab:run', entry }, o)); } catch {}
+      try { if (window.opener) OPENER_ORIGINS.forEach((o) => window.opener.postMessage({ type: 'digrab:run', entry }, o)); } catch {}
     }
 
     async function finished(run) {
@@ -1418,20 +1418,20 @@
       if (!opener) return resolve(false);
       const done = (ok) => { window.removeEventListener('message', onMsg); clearTimeout(t); resolve(ok); };
       const onMsg = (e) => {
-        if (e.source === opener && OPENER_ORIGINS.includes(e.origin) && e.data?.type === 'ffgrab:go' && e.data.nonce === nonce) done(true);
+        if (e.source === opener && OPENER_ORIGINS.includes(e.origin) && e.data?.type === 'digrab:go' && e.data.nonce === nonce) done(true);
       };
       const t = setTimeout(() => done(false), wait);
       window.addEventListener('message', onMsg);
-      try { OPENER_ORIGINS.forEach((o) => opener.postMessage({ type: 'ffgrab:hello', nonce }, o)); } catch { done(false); }
+      try { OPENER_ORIGINS.forEach((o) => opener.postMessage({ type: 'digrab:hello', nonce }, o)); } catch { done(false); }
     });
   }
 
   // ==================================================================== boot
   const host = location.hostname;
-  const DEMO = location.hash === '#ffgrab-demo';
+  const DEMO = location.hash === '#digrab-demo';
   if (DEMO) {
     history.replaceState(null, '', location.pathname + location.search);
-    if (!window.__ffgrabTestConfig) Object.assign(CFG, { backoff429: 3_000 }); // a short pause reads better in a demo
+    if (!window.__digrabTestConfig) Object.assign(CFG, { backoff429: 3_000 }); // a short pause reads better in a demo
     ffMode(DEMO_LINKS, { demo: true, autostart: true });
     return;
   }
@@ -1473,9 +1473,9 @@
       const root = pillHost.attachShadow({ mode: 'open' });
       const open = () => { pillHost.remove(); ffMode(); };
       applyCss(root);
-      root.append(h('button', { class: 'pill', onclick: open }, 'FF Grabber'));
+      root.append(h('button', { class: 'pill', onclick: open }, 'Digrab'));
       document.body.append(pillHost);
-      window.__ffGrabber = { show: open };
+      window.__digrab = { show: open };
     }
   } else {
     const ui = createPanel();

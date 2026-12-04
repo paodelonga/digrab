@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// FFGRAB_SCRIPT runs the tests against another copy (e.g. an older release, to prove a test fails there).
-export const SCRIPT = process.env.FFGRAB_SCRIPT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ff-grabber.user.js');
+// DIGRAB_SCRIPT runs the tests against another copy (e.g. an older release, to prove a test fails there).
+export const SCRIPT = process.env.DIGRAB_SCRIPT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'digrab.user.js');
 
 const GAME = 'Example_Game_--_fitgirl-repacks.site_--_';
 export const PARTS = Array.from({ length: 6 }, (_, i) => ({
@@ -147,18 +147,18 @@ export const FAST = { firstClick: 50, secondClick: 150, backoff429: 600, backoff
 // `viaEvaluate` runs the script the way a userscript manager does on pages whose CSP
 // forbids inline <script> (addScriptTag would be blocked there).
 export async function runScript(page, { userscript = false, config = null, viaEvaluate = false } = {}) {
-  if (userscript) await page.evaluate(() => { window.GM_info = { script: { name: 'FF Grabber' } }; });
-  if (config) await page.evaluate((c) => { window.__ffgrabTestConfig = c; }, config);
+  if (userscript) await page.evaluate(() => { window.GM_info = { script: { name: 'Digrab' } }; });
+  if (config) await page.evaluate((c) => { window.__digrabTestConfig = c; }, config);
   if (viaEvaluate) await page.evaluate(fs.readFileSync(SCRIPT, 'utf8'));
   else await page.addScriptTag({ path: SCRIPT });
 }
 
-export const panel = (page) => page.locator('#ff-grabber');
+export const panel = (page) => page.locator('#digrab');
 
-// The visible text of every FF Grabber panel on the page must never show JS leftovers
+// The visible text of every Digrab panel on the page must never show JS leftovers
 // such as "null", "undefined", "NaN" or "[object Object]".
 export async function panelText(page) {
-  return page.evaluate(() => [...document.querySelectorAll('#ff-grabber')]
+  return page.evaluate(() => [...document.querySelectorAll('#digrab')]
     .map((h) => h.shadowRoot.querySelector('.panel')?.innerText || '').join('\n'));
 }
 export const LEAK_RE = /\b(null|undefined|NaN)\b|\[object /;
@@ -182,12 +182,12 @@ export async function allPanelText(page) {
 
 // Open fuckingfast with a list in the address, the way a link from anywhere would.
 export const hashUrl = (links, extra = {}) =>
-  `https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(Object.keys(extra).length ? { links, ...extra } : links))}`;
+  `https://fuckingfast.co/${PARTS[0].id}#digrab=${encodeURIComponent(JSON.stringify(Object.keys(extra).length ? { links, ...extra } : links))}`;
 // Such a list waits for Start (no FitGirl tab confirmed it); tests press it like a user.
-// (Releases before 2.5 started such lists by themselves; with FFGRAB_SCRIPT pointing at one,
+// (Releases before 2.5 started such lists by themselves; with DIGRAB_SCRIPT pointing at one,
 // there is nothing to press and the test goes on, so it fails only on the behaviour it checks.)
 export async function pressStart(page) {
-  const btn = page.locator('#ff-grabber').getByRole('button', { name: /^(Start|Iniciar)$/ });
-  if (process.env.FFGRAB_SCRIPT && !(await btn.isVisible().catch(() => false))) return;
+  const btn = page.locator('#digrab').getByRole('button', { name: /^(Start|Iniciar)$/ });
+  if (process.env.DIGRAB_SCRIPT && !(await btn.isVisible().catch(() => false))) return;
   await btn.click();
 }

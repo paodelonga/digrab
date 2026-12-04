@@ -1,12 +1,12 @@
 {
-  "name": "ff-grabber",
+  "name": "digrab",
   "version": "2.4.0",
   "private": true,
-  "description": "Development tooling for the FF Grabber userscript (the script itself has no dependencies).",
+  "description": "Development tooling for the Digrab userscript (the script itself has no dependencies).",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "node --check ff-grabber.user.js && node scripts/check.mjs",
+    "check": "node --check digrab.user.js && node scripts/check.mjs",
     "lint": "eslint .",
     "test": "playwright test",
     "verify": "npm run check && npm run lint && npm run test:unit && npm test",

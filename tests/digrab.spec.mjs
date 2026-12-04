@@ -45,7 +45,7 @@ test.describe('part list', () => {
     await page.goto('https://fitgirl-repacks.site/');
     await runScript(page, { userscript: true });
     await expect(panel(page)).toHaveCount(0);
-    await page.evaluate(() => { delete window.GM_info; delete window.__ffGrabber; });
+    await page.evaluate(() => { delete window.GM_info; delete window.__digrab; });
     await runScript(page);
     await expect(panel(page).locator('.note.warn')).toContainText('game page');
   });
@@ -107,7 +107,7 @@ test.describe('part list', () => {
     const [opened] = await page.evaluate(() => window.__opened);
     const url = new URL(opened);
     expect(url.origin + url.pathname).toBe(`https://fuckingfast.co/${PARTS[0].id}`);
-    const sent = JSON.parse(decodeURIComponent(url.hash.slice('#ffgrab='.length)));
+    const sent = JSON.parse(decodeURIComponent(url.hash.slice('#digrab='.length)));
     expect(sent.links).toEqual([ffLink(PARTS[0]), ffLink(PARTS[2])]);
     expect(sent.nonce).toMatch(/^[a-z0-9]{8,}$/);
   });
@@ -126,7 +126,7 @@ test.describe('fuckingfast side', () => {
     await expect(p.locator('.dot.ok')).toHaveCount(3);
     await expect(p.locator('.item').last()).toContainText('File removed');
 
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ffgrab:history')));
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('digrab:history')));
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ game: 'Example Game', total: 4, ok: 3 });
     expect(saved[0].links).toEqual(parts.map((x) => dlLink(x.id)));
@@ -149,7 +149,7 @@ test.describe('fuckingfast side', () => {
 
   test('Recent lists earlier runs and can be cleared', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate((links) => localStorage.setItem('digrab:history', JSON.stringify([
       { id: 1, at: Date.now(), game: 'Example Game', total: 6, ok: 6, links },
     ])), PARTS.map((x) => dlLink(x.id)));
     await runScript(page);
@@ -158,7 +158,7 @@ test.describe('fuckingfast side', () => {
     await expect(p.locator('.hist .item')).toContainText('6 of 6 links');
     await p.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(p.locator('.hist')).toContainText('Links you grab show up here.');
-    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('digrab:history'))).toBeNull();
   });
 });
 
@@ -190,7 +190,7 @@ test('Recent also shows up on the FitGirl page that started the run', async ({ p
   await expect(p.locator('.note.ok').last()).toContainText('Links ready: 2 of 2');
   await expect(p.locator('details.recent')).toHaveAttribute('open', '');
   await expect(p.locator('details.recent .hist .item')).toHaveCount(1);
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ffgrab:history')));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('digrab:history')));
   expect(saved[0].links).toEqual([dlLink(PARTS[0].id), dlLink(PARTS[1].id)]);
 });
 
@@ -206,7 +206,7 @@ test.describe('Recent on FitGirl pages', () => {
 
   test('filled: lists the run with copy and .txt', async ({ page }) => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
-    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate((links) => localStorage.setItem('digrab:history', JSON.stringify([
       { id: 7, at: Date.now(), game: 'Example Game', total: 6, ok: 5, links },
     ])), PARTS.slice(0, 5).map((x) => dlLink(x.id)));
     await runScript(page);
@@ -218,10 +218,10 @@ test.describe('Recent on FitGirl pages', () => {
 });
 
 test.describe('demo mode', () => {
-  test('#ffgrab-demo runs a full simulated run without touching any site', async ({ page }) => {
+  test('#digrab-demo runs a full simulated run without touching any site', async ({ page }) => {
     const hits = [];
     page.on('request', (r) => { if (/fuckingfast\.co\/demo|dl\.fuckingfast/.test(r.url())) hits.push(r.url()); });
-    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo'); // works on any supported page
+    await page.goto('https://paste.fitgirl-repacks.site/#digrab-demo'); // works on any supported page
     await runScript(page, { config: FAST });
     const p = panel(page);
     await expect(p.locator('.badge.demo')).toHaveText('Demo');
@@ -231,7 +231,7 @@ test.describe('demo mode', () => {
     await expect(p.locator('.note')).toContainText('Finished', { timeout: 45_000 });
     await expect(p.locator('.dot.ok')).toHaveCount(12);
     expect(hits).toEqual([]);
-    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull(); // demo runs are not saved
+    expect(await page.evaluate(() => localStorage.getItem('digrab:history'))).toBeNull(); // demo runs are not saved
     expect(new URL(page.url()).hash).toBe('');
   });
 
@@ -246,11 +246,11 @@ test.describe('demo mode', () => {
         return 'w1';
       } };`,
     }));
-    await page.goto('https://fuckingfast.co/#ffgrab-demo');
+    await page.goto('https://fuckingfast.co/#digrab-demo');
     await runScript(page, { config: FAST });
     const p = panel(page);
     await expect(p.locator('.demo-frame.att')).toBeVisible({ timeout: 15_000 });
-    const widget = page.frameLocator('#ff-grabber >> .demo-frame.att iframe').locator('#ts');
+    const widget = page.frameLocator('#digrab >> .demo-frame.att iframe').locator('#ts');
     await expect(widget).toHaveText('turnstile widget', { timeout: 10_000 });
     expect(await page.evaluate(() => window.__ts)).toEqual([{ sitekey: '3x00000000000000000000FF', size: 'compact', theme: 'light', inPartPage: true }]);
     await widget.click();
@@ -264,7 +264,7 @@ test.describe('motion', () => {
     await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
     await runScript(page);
     const anim = () => panel(page).locator('.panel').evaluate((el) => getComputedStyle(el).animationName);
-    expect(await anim()).toBe('ff-in');
+    expect(await anim()).toBe('panel-in');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await anim()).toBe('none');
   });
@@ -298,15 +298,15 @@ test.describe('review fixes', () => {
       headers: { 'content-security-policy': "default-src 'none'; style-src 'self'; script-src 'self' 'unsafe-eval'" },
       body: '<!doctype html><html><head><title>paste</title></head><body></body></html>',
     }));
-    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo');
+    await page.goto('https://paste.fitgirl-repacks.site/#digrab-demo');
     await runScript(page, { config: FAST, viaEvaluate: true });
-    const title = page.frameLocator('#ff-grabber >> .demo-frame iframe').first().getByText('FUCKINGFAST', { exact: true });
+    const title = page.frameLocator('#digrab >> .demo-frame iframe').first().getByText('FUCKINGFAST', { exact: true });
     await expect(title).toHaveCSS('font-size', '30px');
     await expect(title).toHaveCSS('font-weight', '700');
   });
 
   test('a closed frames area is inert and hidden from assistive tech', async ({ page }) => {
-    await page.goto('https://paste.fitgirl-repacks.site/#ffgrab-demo');
+    await page.goto('https://paste.fitgirl-repacks.site/#digrab-demo');
     await runScript(page, { config: FAST });
     const box = panel(page).locator('.framesbox');
     await expect(box).toHaveClass(/open/);
@@ -339,7 +339,7 @@ test.describe('accessibility', () => {
     await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
     await runScript(page);
     const p = panel(page);
-    await expect(p.getByRole('region', { name: 'FF Grabber' })).toBeVisible();
+    await expect(p.getByRole('region', { name: 'Digrab' })).toBeVisible();
     await expect(p.getByRole('textbox', { name: /Filter/ })).toBeVisible();
     await expect(p.getByRole('status').first()).toContainText('FuckingFast parts');
   });

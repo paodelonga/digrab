@@ -20,5 +20,5 @@ if (!body) {
   console.error(`the "## [${version}]" section of CHANGELOG.md is empty: no release notes`);
   process.exit(1);
 }
-const install = 'https://github.com/paodelonga/ff-grabber/releases/latest/download/ff-grabber.user.js';
+const install = 'https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js';
 console.log(`${body}\n\n**Install or update:** ${install}`);

@@ -61,7 +61,7 @@ jobs:
           cache: npm
       - if: steps.mode.outputs.mode != 'verified'
         run: npm ci
-      - name: Userscript header, version, translations and design tokens
+      - name: Userscript header, version, translations, design tokens and old names
         if: steps.mode.outputs.mode != 'verified'
         run: npm run check
       - name: Lint

@@ -7,7 +7,7 @@ const full = (files) => needsFullCi(files).full;
 const SHA = 'abc1234def5678abc1234def5678abc1234def56';
 const ok = { name: 'Checks and tests', app: { id: ACTIONS_APP_ID }, status: 'completed', conclusion: 'success' };
 const docsDiff = () => ['README.md'];
-const codeDiff = () => ['ff-grabber.user.js'];
+const codeDiff = () => ['digrab.user.js'];
 const mode = (o) => decide({ event: 'push', ref: 'refs/heads/main', sha: SHA, base: 'a', head: 'b', diff: codeDiff, ...o }).mode;
 
 test('docs and images only: docs mode', () => {
@@ -17,7 +17,7 @@ test('docs and images only: docs mode', () => {
 });
 
 test('any code, test, script, package or workflow: full CI', () => {
-  for (const f of ['ff-grabber.user.js', 'tests/review.spec.mjs', 'scripts/check.mjs', 'package.json',
+  for (const f of ['digrab.user.js', 'tests/review.spec.mjs', 'scripts/check.mjs', 'package.json',
     'package-lock.json', '.github/workflows/ci.yml', 'playwright.config.js', 'eslint.config.js']) {
     assert.equal(full(['README.md', f]), true, f);
   }

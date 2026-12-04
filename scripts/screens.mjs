@@ -17,7 +17,7 @@ if (!['chromium', 'firefox'].includes(engine)) {
 const pt = /^pt/.test(locale);
 fs.mkdirSync(out, { recursive: true });
 const browser = await (engine === 'firefox' ? firefox : chromium).launch();
-const panelSel = '#ff-grabber .panel';
+const panelSel = '#digrab .panel';
 const shot = async (page, name) => {
   await page.waitForTimeout(400); // let entrance motion settle
   await page.locator(panelSel).screenshot({ path: `${out}/${name}.png` });
@@ -28,7 +28,7 @@ const fresh = async (opts = {}, viewport = { width: 1280, height: 900 }) => {
   await mockSites(context, opts);
   return { context, page: await context.newPage() };
 };
-const btn = (page, en, ptName) => page.locator('#ff-grabber').getByRole('button', { name: pt ? ptName : en, exact: true });
+const btn = (page, en, ptName) => page.locator('#digrab').getByRole('button', { name: pt ? ptName : en, exact: true });
 const history = [
   { id: 1, at: Date.now() - 3600e3, game: 'Example Game', total: 6, ok: 6, links: PARTS.map((p) => dlLink(p.id)) },
   { id: 2, at: Date.now() - 2 * 86400e3, game: 'Another Example: Deluxe Edition', total: 9, ok: 2, links: [dlLink('b1'), dlLink('b2')] },
@@ -46,17 +46,17 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.goto('https://fitgirl-repacks.site/example-game/');
   await runScript(page, { userscript: true });
   await shot(page, '01-game-minimized-long-title');
-  await page.locator('#ff-grabber .title').click();
-  await page.locator('#ff-grabber details.recent > summary').click();
+  await page.locator('#digrab .title').click();
+  await page.locator('#digrab details.recent > summary').click();
   await shot(page, '02-game-open-recent-empty');
   await context.close();
 }
 { // paste with Recent filled
   const { context, page } = await fresh();
   await page.goto('https://paste.fitgirl-repacks.site/?a#b');
-  await page.evaluate((h) => localStorage.setItem('ffgrab:history', JSON.stringify(h)), history);
+  await page.evaluate((h) => localStorage.setItem('digrab:history', JSON.stringify(h)), history);
   await runScript(page);
-  await page.locator('#ff-grabber details.recent > summary').click();
+  await page.locator('#digrab details.recent > summary').click();
   await shot(page, '03-paste-recent-filled');
   await context.close();
 }
@@ -68,12 +68,12 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await pressStart(page);
   await page.waitForTimeout(200);
   await shot(page, '05-ff-running');
-  await page.locator('#ff-grabber .dot.fail').waitFor({ timeout: 15_000 });
+  await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
   await btn(page, 'Stop', 'Parar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
   await shot(page, '06-ff-stopped-with-failure');
   await btn(page, 'Resume', 'Continuar').click();
-  await page.locator('#ff-grabber .note.warn:has(b), #ff-grabber .note.err:has(b)').waitFor({ timeout: 60_000 });
+  await page.locator('#digrab .note.warn:has(b), #digrab .note.err:has(b)').waitFor({ timeout: 60_000 });
   await shot(page, '07-ff-finished-with-failure');
   await context.close();
 }
@@ -82,9 +82,9 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.goto(hashUrl(PARTS.map(ffLink)));
   await runScript(page, { userscript: true, config: { ...FAST, backoff429: 4000, concurrency: 4 } });
   await pressStart(page);
-  await page.locator('#ff-grabber .note.warn').waitFor({ timeout: 20_000 });
+  await page.locator('#digrab .note.warn').waitFor({ timeout: 20_000 });
   await shot(page, '08-ff-cooldown');
-  await page.locator('#ff-grabber .note.ok').waitFor({ timeout: 60_000 });
+  await page.locator('#digrab .note.ok').waitFor({ timeout: 60_000 });
   await shot(page, '09-ff-finished');
   await context.close();
 }
@@ -93,7 +93,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.goto(hashUrl([`https://fuckingfast.co/${CHALLENGE_ID}#Example_Game_--_fitgirl-repacks.site_--_.part01.rar`, ffLink(PARTS[1])]));
   await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1 } });
   await pressStart(page);
-  await page.locator('#ff-grabber .dot.att').waitFor({ timeout: 10_000 });
+  await page.locator('#digrab .dot.att').waitFor({ timeout: 10_000 });
   await page.waitForTimeout(500);
   await shot(page, '10-ff-captcha');
   await context.close();
@@ -101,9 +101,9 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
 { // demo: the captcha moment, widget centred in its frame
   const { context, page } = await fresh();
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', fakeTurnstile);
-  await page.goto('https://fuckingfast.co/#ffgrab-demo');
+  await page.goto('https://fuckingfast.co/#digrab-demo');
   await runScript(page, { config: FAST });
-  await page.locator('#ff-grabber .demo-frame.att').waitFor({ timeout: 15_000 });
+  await page.locator('#digrab .demo-frame.att').waitFor({ timeout: 15_000 });
   await page.waitForTimeout(1600);
   await shot(page, '11-demo-captcha');
   await context.close();
@@ -111,7 +111,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
 { // fuckingfast: input view with Recent
   const { context, page } = await fresh();
   await page.goto('https://fuckingfast.co/');
-  await page.evaluate((h) => localStorage.setItem('ffgrab:history', JSON.stringify(h)), history);
+  await page.evaluate((h) => localStorage.setItem('digrab:history', JSON.stringify(h)), history);
   await runScript(page);
   await shot(page, '12-ff-input-recent');
   await context.close();
@@ -121,7 +121,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.goto(hashUrl(withFail));
   await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1, firstClick: 700, secondClick: 700 } });
   await pressStart(page);
-  await page.locator('#ff-grabber .dot.fail').waitFor({ timeout: 15_000 });
+  await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
   await btn(page, 'Stop', 'Parar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
   await shot(page, '13-narrow-stopped-with-failure');

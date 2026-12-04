@@ -25,12 +25,12 @@ if (prev && newer(version, prev) <= 0) die(`${version} is not newer than the las
 // Local date: the day the maintainer actually releases (UTC is already tomorrow in the evening in Brazil).
 const d = new Date();
 const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const repo = 'https://github.com/paodelonga/ff-grabber';
+const repo = 'https://github.com/paodelonga/digrab';
 const write = (p, s) => fs.writeFileSync(file(p), s);
 
-write('ff-grabber.user.js', read('ff-grabber.user.js').replace(/^(\/\/ @version\s+)\S+$/m, `$1${version}`));
+write('digrab.user.js', read('digrab.user.js').replace(/^(\/\/ @version\s+)\S+$/m, `$1${version}`));
 write('package.json', read('package.json').replace(/"version": "[^"]+"/, `"version": "${version}"`));
-write('package-lock.json', read('package-lock.json').replace(/("name": "ff-grabber",\s*"version": )"[^"]+"/g, `$1"${version}"`));
+write('package-lock.json', read('package-lock.json').replace(/("name": "digrab",\s*"version": )"[^"]+"/g, `$1"${version}"`));
 write('CHANGELOG.md', changelog
   .replace(/^## \[Unreleased\]\n/m, `## [Unreleased]\n\n## [${version}] - ${today}\n`)
   .replace(/^\[Unreleased\]: .*$/m,
