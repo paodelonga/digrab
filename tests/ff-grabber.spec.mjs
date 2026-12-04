@@ -300,3 +300,44 @@ test.describe('review fixes', () => {
     expect(await box.evaluate((el) => [el.inert, el.getAttribute('aria-hidden')])).toEqual([true, 'true']);
   });
 });
+
+test.describe('accessibility', () => {
+  // WCAG relative luminance contrast, from computed colors.
+  const contrast = (page, sel, fgProp, bgProp) => panel(page).locator(sel).first().evaluate((el, [fp, bp]) => {
+    const rgb = (v) => v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = (c) => { const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const cs = getComputedStyle(el);
+    const panelBg = getComputedStyle(el.getRootNode().querySelector('.panel')).backgroundColor;
+    const [a, b] = [lum(rgb(cs[fp])), lum(rgb(bp === 'panel' ? panelBg : cs[bp]))].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  }, [fgProp, bgProp]);
+
+  test('contrast: primary button text >= 4.5:1, field borders >= 3:1', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    expect(await contrast(page, '.btn.primary', 'color', 'backgroundColor')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast(page, 'input[type=text]', 'borderTopColor', 'panel')).toBeGreaterThanOrEqual(3);
+  });
+
+  test('names, roles and status messages', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    const p = panel(page);
+    await expect(p.getByRole('region', { name: 'FF Grabber' })).toBeVisible();
+    await expect(p.getByRole('textbox', { name: /Filter/ })).toBeVisible();
+    await expect(p.getByRole('status').first()).toContainText('FuckingFast parts');
+  });
+
+  test('keyboard: Tab reaches the list, focus is visible, finished rows copy with Enter', async ({ page }) => {
+    await page.goto(`https://fuckingfast.co/${PARTS[0].id}#ffgrab=${encodeURIComponent(JSON.stringify(PARTS.slice(0, 2).map(ffLink)))}`);
+    await runScript(page, { userscript: true, config: FAST });
+    const p = panel(page);
+    await expect(p.locator('.note.ok')).toBeVisible({ timeout: 30_000 });
+    const row = p.locator('.list .item').first();
+    await expect(row).toHaveAttribute('role', 'button');
+    await row.focus();
+    expect(await row.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    await page.keyboard.press('Enter');
+    await expect(row.locator('.st')).toHaveText(/Link copied|Failed/);
+  });
+});

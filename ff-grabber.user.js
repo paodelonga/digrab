@@ -333,11 +333,12 @@
       padding: 7px 12px; border-radius: 8px; cursor: pointer; }
     .btn:hover:not(:disabled) { background: #262b35; }
     .btn:disabled { opacity: .45; cursor: default; }
-    .btn.primary { background: #3b82f6; border-color: #3b82f6; color: #fff; }
-    .btn.primary:hover:not(:disabled) { background: #2f6fd8; }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; } /* 5.2:1 with white text */
+    .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
     .btn.danger { background: #3a1d1d; border-color: #5b2a2a; color: #ffc9c9; }
     .btn.big { width: 100%; padding: 10px; font-size: 14px; }
     .btn[hidden] { display: none; }
+    :is(button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .row .sp { flex: 1; }
     .note { background: #1e2430; border-radius: 8px; padding: 8px 10px; color: #c9d1e0; font-size: 12px; }
@@ -370,7 +371,7 @@
     .item input { margin: 0; accent-color: #3b82f6; }
     .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .st { color: #9aa3b2; font-size: 11px; white-space: nowrap; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4b5260; flex: none; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex: none; }
     .dot.run { background: #f59e0b; animation: pulse 1s infinite; }
     .dot.ok { background: #22c55e; }
     .dot.fail { background: #ef4444; }
@@ -408,7 +409,7 @@
     .frames { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 114px; } /* keeps its height while frames come and go */
     .frames iframe { width: 300px; height: 110px; border: 1px solid #2c313a; border-radius: 6px; background: #fff; flex: none; }
     .frames iframe.att { outline: 2px solid #a855f7; height: 300px; } /* room for a full captcha */
-    input[type=text], textarea, select { font: inherit; color: #e7e9ee; background: #0f1115; border: 1px solid #2c313a;
+    input[type=text], textarea, select { font: inherit; color: #e7e9ee; background: #0f1115; border: 1px solid #677080;
       border-radius: 8px; padding: 6px 8px; }
     textarea { width: 100%; min-height: 140px; resize: vertical; font: 12px/1.4 ui-monospace, monospace; }
     input[type=text] { flex: 1; min-width: 120px; }
@@ -443,7 +444,7 @@
       close() { if (api.onclose?.() === false) return; host.remove(); delete window.__ffGrabber; },
       show() { panel.classList.remove('min'); if (!host.isConnected) document.body.append(host); },
     };
-    const panel = h('div', { class: 'panel' },
+    const panel = h('div', { class: 'panel', role: 'region', 'aria-label': 'FF Grabber' },
       h('div', { class: 'head', ondblclick: () => panel.classList.toggle('min') },
         title, badge, h('span', { class: 'sp' }),
         h('button', { class: 'iconbtn', title: T.minimize, onclick: () => panel.classList.toggle('min') }, '–'),
@@ -460,6 +461,8 @@
   const setNote = (el, kind, ...content) => {
     const changed = el.dataset.kind !== (kind || '');
     el.dataset.kind = kind || '';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', changed ? 'polite' : 'off'); // announce new messages, not every countdown tick
     fill(el, ...content);
     if (!changed) return; // same kind (e.g. a countdown tick): update the text, no animation
     el.className = `note ${kind || ''}`;
@@ -531,7 +534,7 @@
 
     let last = -1;
     const go = h('button', { class: 'btn primary big' });
-    const filter = h('input', { type: 'text', placeholder: T.filter });
+    const filter = h('input', { type: 'text', placeholder: T.filter, 'aria-label': T.filter });
     const list = h('div', { class: 'list' });
     const help = h('div', { class: 'note' });
 
@@ -904,7 +907,7 @@
       h('div', { class: 'row' }, btnStart, btnRetry, conc, h('span', { class: 'sp' }), btnCopy, btnSave));
 
     // Input view, used when no list came from the paste page.
-    const ta = h('textarea', { placeholder: 'https://fuckingfast.co/…' });
+    const ta = h('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': T.inputHelp });
     const taInfo = h('span', { class: 'hint' }, T.linksCount(0));
     const btnLoad = h('button', { class: 'btn primary', disabled: true, onclick: () => { setLinks(parseLinks(ta.value)); start(); } }, T.begin);
     ta.addEventListener('input', () => {
@@ -936,6 +939,7 @@
       job.stEl.textContent = text;
       job.stEl.title = text;
       job.row.classList.toggle('clickable', !!job.url);
+      if (job.url && !job.row.hasAttribute('tabindex')) { job.row.tabIndex = 0; job.row.setAttribute('role', 'button'); }
       if (kind === 'ok' && !job.flashed) { job.flashed = true; job.row.classList.add('just-done'); }
     }
 
@@ -952,6 +956,7 @@
         job.row = h('div', {
           class: 'item',
           onclick: async () => { if (job.url) setJob(job, 'ok', (await copyText(job.url)) ? T.linkCopied : T.copyFailed); },
+          onkeydown: (e) => { if (job.url && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); job.row.click(); } },
         }, job.dot, job.nameEl, job.stEl);
         return job;
       });
@@ -973,7 +978,7 @@
         h('span', {}, h('b', {}, ok), ` ${T.statOk}`),
         h('span', {}, h('b', {}, fail), ` ${T.statFail}`),
         h('span', {}, h('b', {}, left), ` ${T.statLeft}`),
-        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc)), ` ${T.statEta}`) : null,
+        S.running && avg && left ? h('span', {}, '~', h('b', {}, fmtTime((left * avg) / S.conc + Math.max(0, S.cooldownUntil - Date.now()))), ` ${T.statEta}`) : null,
       ]);
       ui.badge.textContent = `${ok}/${total}`;
       document.title = S.running ? `(${ok}/${total}) FF Grabber` : (ok || fail ? `${fail ? '!' : '✓'} ${ok}/${total} FF Grabber` : baseTitle);
@@ -998,6 +1003,7 @@
       if (now < S.cooldownUntil) return; // another part already started this cooldown
       S.backoff = Math.min(S.backoff ? S.backoff * 2 : CFG.backoff429, CFG.backoffMax);
       S.cooldownUntil = now + S.backoff;
+      if (!S.active.size) showFrames(false); // nothing will run during the pause
       if (S.conc > 1) { S.conc = Math.max(1, Math.floor(S.conc / 2)); conc.value = String(S.conc); }
       clearInterval(cooldownTimer);
       const tick = () => {
@@ -1008,6 +1014,7 @@
           return;
         }
         setNote(note, 'warn', T.cooldown(left, S.conc));
+        refresh(); // the time left includes the pause
       };
       tick();
       cooldownTimer = setInterval(tick, 1000);
@@ -1043,7 +1050,10 @@
         const res = await r.promise;
         S.active.delete(r);
         // Close a moment later, so the next part starting right away doesn't make it blink.
-        if (!S.active.size) setTimeout(() => { if (!S.active.size) showFrames(false); }, 400);
+        if (!S.active.size) {
+          if (Date.now() < S.cooldownUntil) showFrames(false); // paused: nothing will start soon
+          else setTimeout(() => { if (!S.active.size) showFrames(false); }, 400);
+        }
 
         if (res.title && !job.link.includes('#') && res.status !== 429) { job.file = res.title; job.nameEl.textContent = job.nameEl.title = res.title; }
         if (res.url) {

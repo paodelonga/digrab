@@ -14,6 +14,8 @@ All notable changes to FF Grabber. Versions follow the `@version` in `ff-grabber
 ### Changed
 - A part that needs a captcha grows to 300 px so the whole widget fits.
 - The frames area is inert and hidden from assistive tech while closed.
+- Accessibility (WCAG 2.1 AA): primary buttons and field borders now meet contrast, a visible focus ring on every control, the panel is a named region, notes are announced as status messages (countdown ticks are not), the text fields have labels, and finished parts can be copied with Enter or Space.
+- During a rate-limit pause the frames area closes at once and the time left includes the pause.
 
 ## [2.3.1] - 2026-12-04
 
