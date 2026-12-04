@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Two pushes of the same tag never publish at the same time.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
@@ -28,6 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -42,11 +48,21 @@ jobs:
       - name: Release notes from CHANGELOG.md
         run: node scripts/changelog.mjs "${TAG#v}" > notes.md
 
+      # The script goes up in the same call that creates the release, so the release never
+      # appears without it (the README links to releases/latest/download/ff-grabber.user.js).
+      # Only the highest version is marked Latest. Immutable releases: once published, a release
+      # (and its script) can't be changed, so what users installed is exactly what was released.
       - name: Create or update the release
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TAG" --notes-file notes.md --latest
-          else
-            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag --latest
-          fi
-          gh release upload "$TAG" ff-grabber.user.js --clobber
+          highest=$(git tag -l 'v*.*.*' --sort=-v:refname | head -n1)
+          if [ "$TAG" = "$highest" ]; then latest=--latest; else latest=--latest=false; fi
+          # Releases are immutable once published: a re-run of an already published tag stops here.
+          # A draft left by a run that failed halfway is completed and published.
+          state=$(gh release view "$TAG" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2>/dev/null || echo none)
+          case "$state" in
+            published) echo "::notice::$TAG is already published (releases are immutable); nothing to do." ;;
+            draft)
+              gh release upload "$TAG" ff-grabber.user.js --clobber
+              gh release edit "$TAG" --title "$TAG" --notes-file notes.md --draft=false "$latest" ;;
+            *) gh release create "$TAG" ff-grabber.user.js --title "$TAG" --notes-file notes.md --verify-tag "$latest" ;;
+          esac
