@@ -5,8 +5,15 @@
     "noEmit": true,
     "strict": true,
     "target": "es2022",
-    "lib": ["es2024", "dom", "dom.iterable"],
+    "lib": [
+      "es2024",
+      "dom",
+      "dom.iterable"
+    ],
     "types": []
   },
-  "files": ["digrab.user.js"]
+  "files": [
+    "digrab.user.js",
+    "digrab-globals.d.ts"
+  ]
 }

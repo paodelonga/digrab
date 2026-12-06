@@ -51,6 +51,77 @@
     return window.__digrab.show();
   }
 
+  // ------------------------------------------------------------------- types
+  // The data the script passes around, described once (the checker reads these).
+
+  /** @typedef {'pending' | 'run' | 'att' | 'ok' | 'fail'} PartStatusValue One of the PART_STATUS values. */
+
+  /** @typedef {(text: string, status: PartStatusValue) => void} OnState Reports what a part is doing. */
+
+  /**
+   * One part of a list, with the elements that show it.
+   * @typedef {object} Part
+   * @property {string} link The part page address, as given.
+   * @property {string} file The file name shown for it.
+   * @property {PartStatusValue} status
+   * @property {string | null} url The direct link, once resolved.
+   * @property {string | null} error Why it failed.
+   * @property {string | null} [code] A short reason ('removed', 'nobutton', ...) the retry logic reads.
+   * @property {HTMLElement} dot
+   * @property {HTMLElement} nameEl
+   * @property {HTMLElement} stEl
+   * @property {HTMLElement} row
+   */
+
+  /**
+   * How one try at a part ended.
+   * @typedef {object} PartResult
+   * @property {string} [url] The direct link, when it worked.
+   * @property {string} [title] The title of the part page.
+   * @property {string} [error] What to show when it did not.
+   * @property {string} [code]
+   * @property {number} [status] The HTTP status, when the server refused.
+   * @property {number} [retryAfter] How long to pause, in ms, when the server said so.
+   * @property {boolean} [cancelled] The user stopped it.
+   */
+
+  /**
+   * A try in progress: wait for its result, or cancel it.
+   * @typedef {object} AttemptHandle
+   * @property {Promise<PartResult>} promise
+   * @property {() => void} cancel
+   */
+
+  /**
+   * A finished run, as kept in Recent and sent to the FitGirl tab.
+   * @typedef {object} RecentEntry
+   * @property {number} id
+   * @property {number} at When it ended (ms since the epoch).
+   * @property {string} game
+   * @property {number} total How many parts the run had.
+   * @property {number} ok How many links it got.
+   * @property {string[]} links
+   */
+
+  /**
+   * The state of a run on the fuckingfast tab.
+   * @typedef {object} RunState
+   * @property {Part[]} parts
+   * @property {string} phase One of the RUN_PHASE values.
+   * @property {boolean} isPanelClosed
+   * @property {Set<AttemptHandle>} active The tries in progress.
+   * @property {number[]} times How long each resolved part took (ms).
+   * @property {number} conc How many parts go at a time.
+   * @property {string} prefix The file-name start the parts share.
+   * @property {string} game
+   * @property {number} cooldownUntil When the rate-limit pause ends (ms since the epoch).
+   * @property {number} backoff The current pause length (ms).
+   * @property {number} badPages Parts in a row that showed an unexpected page.
+   * @property {boolean} siteChanged
+   * @property {number} [run] Counts the runs, so a late result can tell it is stale.
+   * @property {number} [runId] The id the run is saved under.
+   */
+
   // ------------------------------------------------------------------ config
   const CFG = {
     concurrency: 2,         // parts resolved at the same time
