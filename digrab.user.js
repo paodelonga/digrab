@@ -58,19 +58,54 @@
 
   /** @typedef {(text: string, status: PartStatusValue) => void} OnState Reports what a part is doing. */
 
+  /** @typedef {Node | string | number | boolean | null | undefined} Child What createElement can put in an element. */
+
   /**
    * One part of a list, with the elements that show it.
    * @typedef {object} Part
    * @property {string} link The part page address, as given.
    * @property {string} file The file name shown for it.
    * @property {PartStatusValue} status
-   * @property {string | null} url The direct link, once resolved.
-   * @property {string | null} error Why it failed.
+   * @property {string | null | undefined} url The direct link, once resolved.
+   * @property {string | null | undefined} error Why it failed.
    * @property {string | null} [code] A short reason ('removed', 'nobutton', ...) the retry logic reads.
    * @property {HTMLElement} dot
-   * @property {HTMLElement} nameEl
-   * @property {HTMLElement} stEl
+   * @property {HTMLElement} nameElement
+   * @property {HTMLElement} statusElement
    * @property {HTMLElement} row
+   */
+
+  /**
+   * A part as the list on a FitGirl page shows it.
+   * @typedef {object} ListItem
+   * @property {string} link
+   * @property {string} file
+   * @property {boolean} checked
+   * @property {HTMLInputElement} box
+   * @property {HTMLElement} row
+   */
+
+  /**
+   * The box around a part frame, with a way to stop watching its size.
+   * @typedef {HTMLElement & { release: () => void }} PartFrameBox
+   */
+
+  /**
+   * How many parts are resolved, failed and still to go.
+   * @typedef {object} PartCounts
+   * @property {number} total
+   * @property {number} resolved
+   * @property {number} failed
+   * @property {number} left
+   */
+
+  /**
+   * How a run on the fuckingfast tab starts.
+   * @typedef {object} FuckingfastRunOptions
+   * @property {boolean} [demo] Simulate the parts instead of opening them.
+   * @property {boolean} [autostart] Start at once (a confirmed list, or the demo).
+   * @property {Promise<boolean> | null} [waitConfirm] The FitGirl tab's confirmation of the list.
+   * @property {number} [capped] The cap applied to a list that was too long.
    */
 
   /**
@@ -123,6 +158,7 @@
    */
 
   // ------------------------------------------------------------------ config
+  /** @type {Record<string, number>} */
   const CFG = {
     concurrency: 2,         // parts resolved at the same time
     timeout: 60_000,        // max time per part
@@ -144,6 +180,7 @@
   // Each key has its own range, so not even a hostile page script can turn this into a
   // click storm or hundreds of frames.
   const TEST_CFG = window.__digrabTestConfig;
+  /** @type {Record<string, { min: number, max: number }>} */
   const RANGE = {
     concurrency: { min: 1, max: 8 },
     retries: { min: 0, max: 3 },
@@ -154,6 +191,10 @@
     secondClick: { min: 50, max: 600_000 },
   };
   const DEFAULT_TEST_RANGE = { min: 0, max: 3_600_000 }; // any other wait: up to an hour
+  /**
+   * Takes the test hook's values for the known keys, each only inside its range.
+   * @param {Record<string, number> | undefined} testConfig
+   */
   function applyTestConfig(testConfig) {
     if (!testConfig || typeof testConfig !== 'object') {
       return;
@@ -247,14 +288,14 @@
       minimize: 'Minimizar', close: 'Fechar',
       reading: 'Procurando os links...',
       noLinks: 'Nenhum link do fuckingfast.co nesta página.',
-      found: (count) => `${count} parte${count === 1 ? '' : 's'} do FuckingFast. Marque as que você quer baixar.`,
+      found: (/** @type {number} */ count) => `${count} parte${count === 1 ? '' : 's'} do FuckingFast. Marque as que você quer baixar.`,
       filter: 'Filtrar (ex.: part0, optional)',
       all: 'Todas', none: 'Nenhuma',
-      go: (count) => `Obter links diretos (${count})`,
+      go: (/** @type {number} */ count) => `Obter links diretos (${count})`,
       goNone: 'Marque pelo menos uma parte',
       popupBlocked: 'O navegador bloqueou a nova aba. ',
       openHere: 'Abra ela aqui',
-      openedUS: (count) => `A aba do FuckingFast já está aberta e processando ${count} parte${count === 1 ? '' : 's'}, acompanhe por ela.`,
+      openedUS: (/** @type {number} */ count) => `A aba do FuckingFast já está aberta e processando ${count} parte${count === 1 ? '' : 's'}, acompanhe por ela.`,
       consoleStep: 'Na nova aba aperte: F12, aba Console, Ctrl+V e Enter. ',
       scriptCopied: 'O script já foi copiado para a área de transferência, basta colar. ',
       scriptNotCopied: 'Não consegui copiar o Script, use o botão abaixo. ',
@@ -266,14 +307,14 @@
       history: 'Recentes',
       historyEmpty: 'Os links que você obtiver aparecem aqui.',
       historyNote: 'Links antigos podem parar de funcionar; se isso acontecer, rode de novo.',
-      historyItem: (readyCount, total) => `${readyCount} de ${total} link${total === 1 ? '' : 's'}`,
+      historyItem: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} de ${total} link${total === 1 ? '' : 's'}`,
       clearHistory: 'Limpar', copyShort: 'Copiar',
       inputHelp: 'Cole os links do fuckingfast.co, um por linha (o texto inteiro da paste também serve).',
-      linksCount: (count) => `${count} link${count === 1 ? '' : 's'}`,
+      linksCount: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'}`,
       begin: 'Iniciar',
       queued: 'Na fila', queuedRetry: 'Na fila (nova tentativa)',
       opening: 'Abrindo', checking: 'Verificando',
-      retrying: (attempt, maxAttempts) => `Nova tentativa (${attempt}/${maxAttempts})`,
+      retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Nova tentativa (${attempt}/${maxAttempts})`,
       requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Parada',
       timeout: 'Tempo esgotado',
       leftSite: 'A página da parte abriu outro site (pode ser o download ou um anúncio). Tente de novo.',
@@ -282,30 +323,30 @@
       siteChanged: 'Várias partes seguidas mostraram uma página diferente do esperado, então parei. O site pode ter mudado: abra uma parte no navegador para conferir.',
       cfCheck: 'Cloudflare: clique no quadro',
       stuck: 'Travou, veja se tem algum Captcha no quadro',
-      wait429: (seconds) => `Pausa: ${seconds}s`,
+      wait429: (/** @type {number} */ seconds) => `Pausa: ${seconds}s`,
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
-      cooldown: (seconds, count) => `O FuckingFast limitou as requisições. Aguardando ${seconds}s para continuar com ${count} parte${count === 1 ? '' : 's'} por vez.`,
-      runDone: (readyCount, total) => `Links prontos: ${readyCount} de ${total}. `,
-      fromLink: (count) => `Lista recebida pelo link (${count} parte${count === 1 ? '' : 's'}). Confira e clique em Iniciar.`,
-      capped: (count) => ` Só as primeiras ${count} partes foram carregadas.`,
+      cooldown: (/** @type {number} */ seconds, /** @type {number} */ count) => `O FuckingFast limitou as requisições. Aguardando ${seconds}s para continuar com ${count} parte${count === 1 ? '' : 's'} por vez.`,
+      runDone: (/** @type {number} */ readyCount, /** @type {number} */ total) => `Links prontos: ${readyCount} de ${total}. `,
+      fromLink: (/** @type {number} */ count) => `Lista recebida pelo link (${count} parte${count === 1 ? '' : 's'}). Confira e clique em Iniciar.`,
+      capped: (/** @type {number} */ count) => ` Só as primeiras ${count} partes foram carregadas.`,
       noValidLinks: 'O link trouxe uma lista, mas nenhum item é uma página de parte do fuckingfast.co (fuckingfast.co/<id>). Nada foi aberto.',
       demoBadge: 'Demo',
       demoNote: 'Modo demonstração: links de exemplo, nenhuma página de parte é aberta e nada é baixado. Quando carrega, o captcha é o widget real da Cloudflare com a chave de teste oficial.',
       framesHint: 'Se aparecer um Captcha aqui, clique nele.',
-      perTime: (count) => `${count} parte${count === 1 ? '' : 's'} por vez`,
+      perTime: (/** @type {number} */ count) => `${count} parte${count === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
       statOk: 'prontas', statFail: 'falhas', statLeft: 'restantes', statEta: 'faltando',
       start: 'Iniciar', stop: 'Parar', resume: 'Continuar',
-      retryFails: (count) => `Tentar de novo (${count})`,
-      copyLinks: (count) => `Copiar ${count} link${count === 1 ? '' : 's'}`,
+      retryFails: (/** @type {number} */ count) => `Tentar de novo (${count})`,
+      copyLinks: (/** @type {number} */ count) => `Copiar ${count} link${count === 1 ? '' : 's'}`,
       save: 'Salvar como .txt',
       working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
       background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
-      retryPass: (count) => `Tentando de novo ${count} parte${count === 1 ? '' : 's'}, uma de cada vez.`,
+      retryPass: (/** @type {number} */ count) => `Tentando de novo ${count} parte${count === 1 ? '' : 's'}, uma de cada vez.`,
       stoppedNote: 'Parado. "Continuar" retoma de onde parou.',
       allDone: 'Terminou. ',
-      someFailed: (readyCount, total) => `${readyCount} de ${total} prontas. `,
-      linksCopied: (count) => `${count} link${count === 1 ? '' : 's'} copiado${count === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
+      someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} de ${total} prontas. `,
+      linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copiado${count === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
       useButtons: 'Use "Copiar" ou "Salvar como .txt" para pegar os links.',
       retryHint: ' As partes que falharam podem ser tentadas de novo em "Tentar de novo".',
       confirmClose: 'O Digrab ainda está rodando. Parar e fechar?',
@@ -316,14 +357,14 @@
       minimize: 'Minimize', close: 'Close',
       reading: 'Looking for links...',
       noLinks: 'No fuckingfast.co links on this page.',
-      found: (count) => `${count} FuckingFast part${count === 1 ? '' : 's'}. Tick the ones you want.`,
+      found: (/** @type {number} */ count) => `${count} FuckingFast part${count === 1 ? '' : 's'}. Tick the ones you want.`,
       filter: 'Filter (e.g. part0, optional)',
       all: 'All', none: 'None',
-      go: (count) => `Get direct links (${count})`,
+      go: (/** @type {number} */ count) => `Get direct links (${count})`,
       goNone: 'Tick at least one part',
       popupBlocked: 'The browser blocked the new tab. ',
       openHere: 'Open it here',
-      openedUS: (count) => `The fuckingfast tab is open and working on ${count} part${count === 1 ? '' : 's'}. Follow it there.`,
+      openedUS: (/** @type {number} */ count) => `The fuckingfast tab is open and working on ${count} part${count === 1 ? '' : 's'}. Follow it there.`,
       consoleStep: 'In the new tab: F12, Console tab, Ctrl+V, Enter. ',
       scriptCopied: 'The script is already in your clipboard. ',
       scriptNotCopied: 'Could not copy the script, use the button below. ',
@@ -335,14 +376,14 @@
       history: 'Recent',
       historyEmpty: 'Links you grab show up here.',
       historyNote: 'Old links may stop working; if so, run it again.',
-      historyItem: (readyCount, total) => `${readyCount} of ${total} link${total === 1 ? '' : 's'}`,
+      historyItem: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} of ${total} link${total === 1 ? '' : 's'}`,
       clearHistory: 'Clear', copyShort: 'Copy',
       inputHelp: 'Paste the fuckingfast.co links, one per line (the whole paste text works too).',
-      linksCount: (count) => `${count} link${count === 1 ? '' : 's'}`,
+      linksCount: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'}`,
       begin: 'Start',
       queued: 'Queued', queuedRetry: 'Queued (retry)',
       opening: 'Opening', checking: 'Checking',
-      retrying: (attempt, maxAttempts) => `Retrying (${attempt}/${maxAttempts})`,
+      retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Retrying (${attempt}/${maxAttempts})`,
       requesting: 'Asking for the link', ready: 'Done', stopped: 'Stopped',
       timeout: 'Timed out',
       leftSite: 'The part page went to another site (the download or an ad). Try again.',
@@ -351,30 +392,30 @@
       siteChanged: 'Several parts in a row showed an unexpected page, so the run stopped. The site may have changed: open a part in the browser to check.',
       cfCheck: 'Cloudflare: click the frame',
       stuck: 'Stuck, check the frame for a captcha',
-      wait429: (seconds) => `Paused: ${seconds}s`,
+      wait429: (/** @type {number} */ seconds) => `Paused: ${seconds}s`,
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
-      cooldown: (seconds, count) => `FuckingFast is rate limiting. Waiting ${seconds}s, then continuing with ${count} part${count === 1 ? '' : 's'} at a time.`,
-      runDone: (readyCount, total) => `Links ready: ${readyCount} of ${total}. `,
-      fromLink: (count) => `List received from the link (${count} part${count === 1 ? '' : 's'}). Check it and press Start.`,
-      capped: (count) => ` Only the first ${count} parts were loaded.`,
+      cooldown: (/** @type {number} */ seconds, /** @type {number} */ count) => `FuckingFast is rate limiting. Waiting ${seconds}s, then continuing with ${count} part${count === 1 ? '' : 's'} at a time.`,
+      runDone: (/** @type {number} */ readyCount, /** @type {number} */ total) => `Links ready: ${readyCount} of ${total}. `,
+      fromLink: (/** @type {number} */ count) => `List received from the link (${count} part${count === 1 ? '' : 's'}). Check it and press Start.`,
+      capped: (/** @type {number} */ count) => ` Only the first ${count} parts were loaded.`,
       noValidLinks: 'The link carried a list, but none of it is a fuckingfast.co part page (fuckingfast.co/<id>). Nothing was opened.',
       demoBadge: 'Demo',
       demoNote: 'Demo mode: sample links, no part page is opened and nothing is downloaded. When it loads, the captcha is the real Cloudflare widget with its official test key.',
       framesHint: 'If a captcha shows up here, click it.',
-      perTime: (count) => `${count} part${count === 1 ? '' : 's'} at a time`,
+      perTime: (/** @type {number} */ count) => `${count} part${count === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
       statOk: 'done', statFail: 'failed', statLeft: 'left', statEta: 'remaining',
       start: 'Start', stop: 'Stop', resume: 'Resume',
-      retryFails: (count) => `Retry failed (${count})`,
-      copyLinks: (count) => `Copy ${count} link${count === 1 ? '' : 's'}`,
+      retryFails: (/** @type {number} */ count) => `Retry failed (${count})`,
+      copyLinks: (/** @type {number} */ count) => `Copy ${count} link${count === 1 ? '' : 's'}`,
       save: 'Save as .txt',
       working: 'Working. Keep this tab open (you can minimize the panel). A purple frame needs a click from you.',
       background: 'This tab is in the background and the browser may slow it down.',
-      retryPass: (count) => `Retrying ${count} part${count === 1 ? '' : 's'}, one at a time.`,
+      retryPass: (/** @type {number} */ count) => `Retrying ${count} part${count === 1 ? '' : 's'}, one at a time.`,
       stoppedNote: 'Stopped. "Resume" picks up where it left off.',
       allDone: 'Finished. ',
-      someFailed: (readyCount, total) => `${readyCount} of ${total} done. `,
-      linksCopied: (count) => `${count} link${count === 1 ? '' : 's'} copied, paste ${count === 1 ? 'it' : 'them'} into your download manager.`,
+      someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} of ${total} done. `,
+      linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copied, paste ${count === 1 ? 'it' : 'them'} into your download manager.`,
       useButtons: 'Use "Copy" or "Save as .txt" to get the links.',
       retryHint: ' Failed parts can be retried with "Retry failed".',
       confirmClose: 'Digrab is still running. Stop and close?',
@@ -384,11 +425,19 @@
   };
   const TEXT = STRINGS[/^pt/i.test(navigator.language || '') ? 'pt' : 'en'];
 
-  // ------------------------------------------------------------------ utils
+  /**
+   * ------------------------------------------------------------------ utils
+   * @param {number} milliseconds
+   * @returns {Promise<void>}
+   */
   const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-  // Trailing punctuation from prose ("see https://…/abc)." or "'https://…/abc',") is not part
-  // of the link; a ) or ] is kept when the link itself opened it, as in "Game (v1.2).part01.rar".
+  /**
+   * Trailing punctuation from prose ("see https://…/abc)." or "'https://…/abc',") is not part of the link; a ) or ]
+   * is kept when the link itself opened it, as in "Game (v1.2).part01.rar".
+   * @param {string} link
+   * @returns {string}
+   */
   const trimLink = (link) => {
     for (;;) {
       const last = link.slice(-1);
@@ -400,14 +449,23 @@
       }
     }
   };
-  // Every way links come in (a FitGirl page, pasted text, the #digrab= address) goes through
-  // here: http and www become the canonical https://fuckingfast.co, and only part pages
-  // (fuckingfast.co/<id>) are kept, so a crafted or odd link cannot point the run elsewhere.
+  /**
+   * Every way links come in (a FitGirl page, pasted text, the #digrab= address) goes through here: http and www
+   * become the canonical https://fuckingfast.co, and only part pages (fuckingfast.co/<id>) are kept, so a crafted or
+   * odd link cannot point the run elsewhere.
+   * @param {string | string[] | undefined} input
+   * @returns {string[]}
+   */
   const parseLinks = (input) => {
     const text = Array.isArray(input) ? input.join('\n') : String(input ?? '');
     const links = (text.match(FF_RE) || []).map(trimLink).map((link) => link.replace(/^https?:\/\/(?:www\.)?/i, 'https://'));
     return [...new Set(links.filter((link) => isPartLink(link.split('#')[0])))];
   };
+  /**
+   * Whether a link is a fuckingfast part page: https, the right host and a single path segment.
+   * @param {string} link
+   * @returns {boolean}
+   */
   const isPartLink = (link) => {
     try {
       const url = new URL(link);
@@ -421,9 +479,19 @@
   // otherwise start a new line in the .txt export (a download manager reads that as input).
   // eslint-disable-next-line no-control-regex -- matching control characters is the point
   const CTRL_RE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+  /**
+   * Text with control characters and runs of whitespace turned into single spaces.
+   * @param {unknown} text
+   * @returns {string}
+   */
   const clean = (text) => String(text ?? '').replace(CTRL_RE, ' ').replace(/\s+/g, ' ').trim();
+  /**
+   * The file name a part link carries after the #, cleaned, or the part id when it has none.
+   * @param {string} link
+   * @returns {string}
+   */
   const fileNameOf = (link) => {
-    const raw = link.includes('#') ? link.split('#').pop() : link.split('/').pop();
+    const raw = (link.includes('#') ? link.split('#').pop() : link.split('/').pop()) ?? '';
     let name;
     try {
       name = decodeURIComponent(raw);
@@ -432,11 +500,19 @@
     }
     return clean(name).slice(0, LIMITS.FILE_NAME_LENGTH) || raw.slice(0, LIMITS.FILE_NAME_LENGTH);
   };
-  // Safe for a saved file name on every OS, keeping letters of any script (é, ü, 日本).
+  /**
+   * Safe for a saved file name on every OS, keeping letters of any script (é, ü, 日本).
+   * @param {unknown} text
+   * @returns {string}
+   */
   const safeFileName = (text) => clean(text).replace(/[^\p{L}\p{N}._-]+/gu, '_').replace(/^[_.]+|_+$/g, '').slice(0, LIMITS.SAVED_FILE_NAME_LENGTH) || 'links';
 
-  // Common prefix of the file names, so the list shows just "part01.rar".
-  // Optional files (fg-optional-*.bin) don't share it, so the parts decide when present.
+  /**
+   * Common prefix of the file names, so the list shows just "part01.rar". Optional files (fg-optional-*.bin) don't
+   * share it, so the parts decide when present.
+   * @param {string[]} all
+   * @returns {string}
+   */
   const namePrefix = (all) => {
     const parts = all.filter((name) => /\.part\d+\.rar$/i.test(name));
     const names = parts.length >= LIMITS.MIN_FILES_FOR_PREFIX ? parts : all;
@@ -452,16 +528,40 @@
     prefix = prefix.replace(/[^._\-\s]*$/, '');
     return prefix.length >= LIMITS.MIN_PREFIX_LENGTH ? prefix : '';
   };
+  /**
+   * The file name without the start the parts share (the whole name when it has none).
+   * @param {string} name
+   * @param {string} prefix
+   * @returns {string}
+   */
   const shortName = (name, prefix) => (prefix && name.startsWith(prefix) && name.slice(prefix.length)) || name;
+  /**
+   * The game name a shared file-name start spells out, or an empty string.
+   * @param {string} prefix
+   * @returns {string}
+   */
   const gameName = (prefix) => prefix
     .replace(/fitgirl-repacks\.site/i, '').replace(/[_.]+/g, ' ').replace(/(\s*-+\s*)+$/, '').trim();
 
+  /**
+   * A duration written as 45s or 3min 05s.
+   * @param {number} milliseconds
+   * @returns {string}
+   */
   const fmtTime = (milliseconds) => {
     const seconds = Math.max(0, Math.round(milliseconds / MS_PER_SECOND));
     return seconds < SECONDS_PER_MINUTE ? `${seconds}s`
       : `${Math.floor(seconds / SECONDS_PER_MINUTE)}min ${String(seconds % SECONDS_PER_MINUTE).padStart(TWO_DIGITS, '0')}s`;
   };
 
+  /**
+   * Calls check until it gives a value or the time is up, and resolves to the last value it gave.
+   * @template T
+   * @param {() => T} check
+   * @param {number} timeout
+   * @param {number} [every]
+   * @returns {Promise<T>}
+   */
   const waitFor = async (check, timeout, every = 300) => {
     const end = Date.now() + timeout;
     for (;;) {
@@ -478,14 +578,22 @@
   const HISTORY_KEY = 'digrab:history';
   const HISTORY_MAX = 15;
   const recent = {
-    list() { // storage is shared with the page's own scripts, so every entry is checked on read
+    /**
+     * The saved runs, newest first. Storage is shared with the page's own scripts, so every entry is checked on read.
+     * @returns {RecentEntry[]}
+     */
+    list() {
       try {
-        const all = JSON.parse(localStorage.getItem(HISTORY_KEY));
-        return Array.isArray(all) ? all.map(cleanEntry).filter(Boolean).slice(0, HISTORY_MAX) : [];
+        const all = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? 'null');
+        return Array.isArray(all) ? all.map(cleanEntry).filter((entry) => entry !== null).slice(0, HISTORY_MAX) : [];
       } catch {
         return [];
       }
     },
+    /**
+     * Saves a run at the top, keeping the last few.
+     * @param {RecentEntry} entry
+     */
     add(entry) {
       try {
         const all = [entry, ...this.list().filter((savedEntry) => savedEntry.id !== entry.id)].slice(0, HISTORY_MAX);
@@ -494,6 +602,7 @@
         // Ignored: storage full or blocked (private mode): Recent is a convenience, the run itself is unaffected.
       }
     },
+    /** Forgets every saved run. */
     clear() {
       try {
         localStorage.removeItem(HISTORY_KEY);
@@ -502,6 +611,11 @@
       }
     },
   };
+  /**
+   * A timestamp as a short local date and time.
+   * @param {number} timestamp
+   * @returns {string}
+   */
   const fmtDate = (timestamp) => {
     try {
       return new Date(timestamp).toLocaleString(navigator.language, { dateStyle: 'short', timeStyle: 'short' });
@@ -510,6 +624,11 @@
     }
   };
 
+  /**
+   * Copies text to the clipboard and resolves to whether it worked.
+   * @param {string} text
+   * @returns {Promise<boolean>}
+   */
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -531,6 +650,11 @@
     }
   }
 
+  /**
+   * Offers text as a file to download.
+   * @param {string} name
+   * @param {string} text
+   */
   function saveFile(name, text) {
     const anchor = document.createElement('a');
     anchor.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -541,7 +665,14 @@
     setTimeout(() => URL.revokeObjectURL(anchor.href), TIMING.SAVED_FILE_URL_LIFETIME_MS);
   }
 
-  // createElement('div', { class: 'x', onclick }, 'text', child)
+  /**
+   * createElement('div', { class: 'x', onclick }, 'text', child)
+   * @template {keyof HTMLElementTagNameMap} Tag
+   * @param {Tag} tag
+   * @param {Record<string, unknown>} [attributes]
+   * @param {...(Child | Child[])} children
+   * @returns {HTMLElementTagNameMap[Tag]}
+   */
   function createElement(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
     for (const [key, value] of Object.entries(attributes)) {
@@ -557,27 +688,46 @@
     return element;
   }
 
-  // null, undefined and false mean "nothing here" (handy in conditional lists).
+  /**
+   * null, undefined and false mean "nothing here" (handy in conditional lists).
+   * @template T
+   * @param {T} value
+   * @returns {value is Exclude<T, null | undefined | false>}
+   */
   function isShown(value) {
     return value !== null && value !== undefined && value !== false;
   }
 
+  /**
+   * Sets one attribute: the class, the inline style, an on... listener, a property or a plain attribute.
+   * @param {HTMLElement} element
+   * @param {string} key
+   * @param {unknown} value
+   */
   function applyAttribute(element, key, value) {
     if (key === 'class') {
-      element.className = value;
+      element.className = String(value);
     } else if (key === 'style') {
-      element.style.cssText = value;
+      element.style.cssText = String(value);
     } else if (key.startsWith(EVENT_HANDLER_PREFIX)) {
-      element.addEventListener(key.slice(EVENT_HANDLER_PREFIX.length), value);
+      element.addEventListener(key.slice(EVENT_HANDLER_PREFIX.length), /** @type {EventListener} */ (value));
     } else if (key in element) {
-      element[key] = value;
+      Reflect.set(element, key, value);
     } else {
-      element.setAttribute(key, value);
+      element.setAttribute(key, String(value));
     }
   }
 
-  // replaceChildren() turns null/false into the text "null"/"false"; this skips them.
-  const fill = (element, ...children) => element.replaceChildren(...children.flat().filter(isShown));
+  /**
+   * replaceChildren() turns null/false into the text "null"/"false"; this skips them.
+   * @param {HTMLElement} element
+   * @param {...(Child | Child[])} children
+   */
+  const fill = (element, ...children) => {
+    // Elements of another document (the demo's frame) are not `instanceof Node` here, and replaceChildren
+    // turns the strings and numbers it is given into text by itself.
+    element.replaceChildren(...(/** @type {(Node | string)[]} */ (children.flat().filter(isShown))));
+  };
 
   // ---------------------------------------------------------------------- UI
   // Design system: every colour, size, space, radius and duration the panel uses is a token
@@ -767,7 +917,10 @@
     }
   `;
 
-  // The paste site has a CSP that blocks inline <style>; a constructed sheet is allowed.
+  /**
+   * The paste site has a CSP that blocks inline <style>; a constructed sheet is allowed.
+   * @param {ShadowRoot} root
+   */
   function applyCss(root) {
     try {
       const sheet = new CSSStyleSheet();
@@ -782,6 +935,30 @@
   // and a body the modes fill. window.__digrab points at it, so a second paste of the
   // script shows this panel instead of a new one.
   class Panel {
+    /** @type {HTMLDivElement} */
+    host;
+    /** @type {HTMLDivElement} */
+    body;
+    /** @type {HTMLSpanElement} */
+    badge;
+    /** @type {HTMLSpanElement} */
+    titleElement;
+    /** @type {(() => boolean | void) | null} */
+    onclose;
+    /** @type {AbortController} */
+    life;
+    /** @type {AbortSignal} */
+    signal;
+    /** @type {number} */
+    openedAt;
+    /** @type {HTMLButtonElement} */
+    minimizeButton;
+    /** @type {HTMLDivElement} */
+    element;
+
+    /**
+     * Builds the panel and puts it on the page.
+     */
     constructor() {
       this.host = createElement('div', { id: 'digrab' });
       this.body = createElement('div', { class: 'body' });
@@ -805,41 +982,59 @@
       window.__digrab = this;
     }
 
-    // Minimized: one click anywhere on the bar opens it. Open: double-click minimizes,
-    // unless that double-click is the one whose first click just opened it.
+    /**
+     * Minimized: one click anywhere on the bar opens it. Open: double-click minimizes, unless that double-click is
+     * the one whose first click just opened it.
+     * @returns {HTMLElement}
+     */
     buildHead() {
       const closeButton = createElement('button', {
         class: 'iconbtn', title: TEXT.close, 'aria-label': TEXT.close, onclick: () => this.close(),
       }, '×');
       return createElement('div', {
         class: 'head',
-        onclick: (event) => {
-          if (this.isMin() && !event.target.closest('button')) {
+        onclick: (/** @type {MouseEvent} */ event) => {
+          if (this.isMin() && !/** @type {Element} */ (event.target).closest('button')) {
             this.restore();
           }
         },
-        ondblclick: (event) => {
-          if (!event.target.closest('button') && Date.now() - this.openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
+        ondblclick: (/** @type {MouseEvent} */ event) => {
+          const onButton = /** @type {Element} */ (event.target).closest('button');
+          if (!onButton && Date.now() - this.openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
             this.minimize();
           }
         },
       }, this.titleElement, this.badge, createElement('span', { class: 'sp' }), this.minimizeButton, closeButton);
     }
 
+    /**
+     * Shows a title in the bar, usually the game name.
+     * @param {string} newTitle
+     */
     setTitle(newTitle) {
       this.titleElement.textContent = newTitle;
       this.titleElement.title = newTitle;
     }
 
+    /**
+     * Collapses the panel to its title bar.
+     */
     minimize() {
       this.element.classList.add('min');
       this.minimizeButton.setAttribute('aria-expanded', 'false');
     }
 
+    /**
+     * Whether the panel is collapsed to its title bar.
+     * @returns {boolean}
+     */
     isMin() {
       return this.element.classList.contains('min');
     }
 
+    /**
+     * Opens a collapsed panel.
+     */
     restore() {
       if (!this.isMin()) {
         return;
@@ -849,6 +1044,9 @@
       this.openedAt = Date.now();
     }
 
+    /**
+     * Opens a collapsed panel and collapses an open one.
+     */
     toggle() {
       if (this.isMin()) {
         this.restore();
@@ -857,6 +1055,9 @@
       }
     }
 
+    /**
+     * Closes the panel unless its owner objects, and removes everything it was listening to.
+     */
     close() {
       if (this.onclose?.() === false) {
         return;
@@ -866,6 +1067,9 @@
       delete window.__digrab;
     }
 
+    /**
+     * Opens the panel, and puts it back on the page if it was closed.
+     */
     show() {
       this.restore();
       if (!this.host.isConnected) {
@@ -874,11 +1078,20 @@
     }
   }
 
+  /**
+   * Puts a new panel on the page.
+   * @returns {Panel}
+   */
   function createPanel() {
     return new Panel();
   }
 
-  // Replace the content and style of a message box. No innerHTML anywhere.
+  /**
+   * Replace the content and style of a message box. No innerHTML anywhere.
+   * @param {HTMLElement} element
+   * @param {string | undefined} kind
+   * @param {...(Child | Child[])} content
+   */
   const setNote = (element, kind, ...content) => {
     const changed = element.dataset.kind !== (kind || '');
     element.dataset.kind = kind || '';
@@ -899,26 +1112,41 @@
   // on both sites even though each site has its own storage.
   const OPENER_ORIGINS = ['https://fitgirl-repacks.site', 'https://paste.fitgirl-repacks.site'];
   const DL_HOST_RE = /^https:\/\/([\w-]+\.)*fuckingfast\.co\//;
+  /**
+   * A Recent entry checked and cleaned, or null when it is not a valid one.
+   * @param {unknown} entry
+   * @returns {RecentEntry | null}
+   */
   const cleanEntry = (entry) => {
-    if (!entry || typeof entry !== 'object' || !Array.isArray(entry.links)) {
+    const fields = /** @type {Record<string, unknown>} */ (entry);
+    if (!entry || typeof entry !== 'object' || !Array.isArray(fields.links)) {
       return null;
     }
-    const links = entry.links.filter((link) => typeof link === 'string' && DL_HOST_RE.test(link) && !/\s/.test(link) && clean(link) === link).slice(0, LIMITS.RECENT_LINKS_PER_RUN);
+    const links = fields.links.filter((link) => typeof link === 'string' && DL_HOST_RE.test(link) && !/\s/.test(link) && clean(link) === link).slice(0, LIMITS.RECENT_LINKS_PER_RUN);
     if (!links.length) {
       return null;
     }
     return {
-      id: Number(entry.id) || Date.now(),
-      at: Number(entry.at) || Date.now(),
-      game: clean(entry.game).slice(0, LIMITS.RECENT_GAME_NAME_LENGTH),
-      total: Math.max(links.length, Math.min(Number(entry.total) || 0, LIMITS.RECENT_LINKS_PER_RUN)),
+      id: Number(fields.id) || Date.now(),
+      at: Number(fields.at) || Date.now(),
+      game: clean(fields.game).slice(0, LIMITS.RECENT_GAME_NAME_LENGTH),
+      total: Math.max(links.length, Math.min(Number(fields.total) || 0, LIMITS.RECENT_LINKS_PER_RUN)),
       ok: links.length,
       links,
     };
   };
 
+  /**
+   * The Recent list: its entries with Copy and .txt buttons, and Clear. render() draws it again.
+   * @param {object} [options]
+   * @param {boolean} [options.heading]
+   * @returns {{ el: HTMLElement, render: () => void }}
+   */
   function recentView({ heading = true } = {}) {
     const element = createElement('div', { class: 'hist' });
+    /**
+     * Draws the Recent list again from what is stored.
+     */
     const render = () => {
       const all = recent.list();
       const clear = createElement('button', { class: 'btn sm', onclick: () => {
@@ -955,11 +1183,25 @@
     return { el: element, render };
   }
 
-  // ================================================ part list (paste or game page)
-  // `scope`: where to look for links. `minimized`: start as a small bar (game pages,
-  // where people are just browsing). `title`: game name when the page has one.
+  /**
+   * ================================================ part list (paste or game page) `scope`: where to look for links.
+   * `minimized`: start as a small bar (game pages, where people are just browsing). `title`: game name when the page
+   * has one.
+   * @param {object} [options]
+   * @param {ParentNode} [options.scope]
+   * @param {boolean} [options.minimized]
+   * @param {string} [options.title]
+   * @returns {Promise<void>}
+   */
   async function listMode({ scope = document, minimized = false, title = '' } = {}) {
-    const collect = () => parseLinks([...scope.querySelectorAll('a[href*="fuckingfast.co"]')].map((anchor) => anchor.href));
+    /**
+     * The part links found in the page, or in the part of it being read.
+     * @returns {string[]}
+     */
+    const collect = () => {
+      const anchors = /** @type {NodeListOf<HTMLAnchorElement>} */ (scope.querySelectorAll('a[href*="fuckingfast.co"]'));
+      return parseLinks([...anchors].map((anchor) => anchor.href));
+    };
     // A game page is complete at document-idle: no links now means none at all, and no panel.
     if (minimized && !collect().length) {
       return;
@@ -983,7 +1225,12 @@
     }
   }
 
-  // A minimized bar on a game page just goes away; an open panel says what happened.
+  /**
+   * A minimized bar on a game page just goes away; an open panel says what happened.
+   * @param {Panel} panel
+   * @param {HTMLElement} note
+   * @param {boolean} minimized
+   */
   function showNoLinks(panel, note, minimized) {
     if (minimized) {
       panel.close();
@@ -995,12 +1242,48 @@
   // The list of parts on a FitGirl page or paste: tick the ones to get, then open them on
   // fuckingfast. Recent runs come back from that tab and show up here too.
   class PartList {
+    /** @type {Panel} */
+    panel;
+    /** @type {HTMLElement} */
+    note;
+    /** @type {string[]} */
+    links;
+    /** @type {string} */
+    prefix;
+    /** @type {number} */
+    lastIndex;
+    /** @type {{ value: boolean } | null} */
+    drag;
+    /** @type {boolean} */
+    swallowClick;
+    /** @type {Set<string>} */
+    sentNonces;
+    /** @type {HTMLButtonElement} */
+    getLinksButton;
+    /** @type {HTMLInputElement} */
+    filter;
+    /** @type {HTMLDivElement} */
+    list;
+    /** @type {HTMLDivElement} */
+    help;
+    /** @type {{ el: HTMLElement, render: () => void }} */
+    recentList;
+    /** @type {HTMLDetailsElement} */
+    recentBox;
+    /** @type {ListItem[]} */
+    items;
+
+    /**
+     * Prepares the list for the links found: one item per part and the elements around them.
+     * @param {Panel} panel
+     * @param {HTMLElement} note
+     * @param {string[]} links
+     */
     constructor(panel, note, links) {
       this.panel = panel;
       this.note = note;
       this.links = links;
-      this.items = links.map((link) => ({ link, file: fileNameOf(link), checked: true }));
-      this.prefix = namePrefix(this.items.map((item) => item.file));
+      this.prefix = namePrefix(links.map(fileNameOf));
       this.lastIndex = -1; // the row a Shift+click range starts from
       this.drag = null; // { value } while a drag ticks or unticks rows
       this.swallowClick = false;
@@ -1012,15 +1295,20 @@
       this.recentList = recentView({ heading: false });
       this.recentBox = createElement('details', { class: 'recent' },
         createElement('summary', {}, TEXT.history), this.recentList.el);
+      this.items = links.map((link, index) => this.createItem(link, index));
     }
 
+    /**
+     * Builds the list on the panel; a title the page gives names the game.
+     * @param {string | undefined} title
+     */
     show(title) {
       const game = title || gameName(this.prefix);
       if (game) {
         this.panel.setTitle(game);
       }
       this.listenForDragEnd();
-      this.items.forEach((item, index) => this.addRow(item, index));
+      this.items.forEach((item) => this.list.append(item.row));
       this.filter.addEventListener('input', () => this.applyFilter());
       this.getLinksButton.addEventListener('click', () => this.openOnFuckingfast());
       window.addEventListener('message', (event) => this.onMessage(event), { signal: this.panel.signal });
@@ -1035,10 +1323,17 @@
       this.update();
     }
 
+    /**
+     * The links of the ticked parts.
+     * @returns {string[]}
+     */
     checkedLinks() {
       return this.items.filter((item) => item.checked).map((item) => item.link);
     }
 
+    /**
+     * Updates the button and the badge for the number of ticked parts.
+     */
     update() {
       const checkedCount = this.items.filter((item) => item.checked).length;
       this.getLinksButton.textContent = checkedCount ? TEXT.go(checkedCount) : TEXT.goNone;
@@ -1046,6 +1341,10 @@
       this.panel.badge.textContent = `${checkedCount}/${this.items.length}`;
     }
 
+    /**
+     * Ticks or unticks every part the filter shows.
+     * @param {boolean} checked
+     */
     setAll(checked) {
       this.items.filter((item) => !item.row.classList.contains('hide')).forEach((item) => {
         item.checked = item.box.checked = checked;
@@ -1053,6 +1352,9 @@
       this.update();
     }
 
+    /**
+     * Reads the checkboxes back into the items.
+     */
     sync() {
       this.items.forEach((item) => {
         item.checked = item.box.checked;
@@ -1060,20 +1362,29 @@
       this.update();
     }
 
+    /**
+     * Hides the parts whose file name does not contain the filter text.
+     */
     applyFilter() {
       const query = this.filter.value.trim().toLowerCase();
       this.items.forEach((item) => item.row.classList.toggle('hide', !!query && !item.file.toLowerCase().includes(query)));
     }
 
-    // Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every
-    // row it passes (the first row decides which), Shift+click applies a range.
-    // The mouse path sets the state itself and swallows the click that follows, because
-    // the click a <label> forwards to its box can lose the Shift key in some browsers.
-    // Touch and keyboard keep the native checkbox behaviour.
-    addRow(item, index) {
-      item.box = createElement('input', { type: 'checkbox', checked: true });
-      item.row = createElement('label', { class: 'item clickable', title: item.file },
-        item.box, createElement('span', { class: 'name' }, shortName(item.file, this.prefix)));
+    /**
+     * Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every row it passes (the first row
+     * decides which), Shift+click applies a range. The mouse path sets the state itself and swallows the click that
+     * follows, because the click a <label> forwards to its box can lose the Shift key in some browsers. Touch and
+     * keyboard keep the native checkbox behaviour.
+     * @param {string} link
+     * @param {number} index
+     * @returns {ListItem}
+     */
+    createItem(link, index) {
+      const file = fileNameOf(link);
+      const box = createElement('input', { type: 'checkbox', checked: true });
+      const row = createElement('label', { class: 'item clickable', title: file },
+        box, createElement('span', { class: 'name' }, shortName(file, this.prefix)));
+      const item = { link, file, checked: true, box, row };
       item.row.addEventListener('pointerdown', (event) => this.onRowPointerDown(event, item, index));
       item.row.addEventListener('pointerenter', (event) => this.onRowPointerEnter(event, item));
       item.row.addEventListener('click', (event) => {
@@ -1089,9 +1400,15 @@
         this.lastIndex = index; // keyboard (Space) or touch: the box already toggled itself
         this.sync();
       });
-      this.list.append(item.row);
+      return item;
     }
 
+    /**
+     * Mouse down on a row: toggles it, starts a drag, or ticks a range with Shift.
+     * @param {PointerEvent} event
+     * @param {ListItem} item
+     * @param {number} index
+     */
     onRowPointerDown(event, item, index) {
       if (event.button !== 0 || event.pointerType === 'touch') {
         return;
@@ -1110,6 +1427,12 @@
       this.sync();
     }
 
+    /**
+     * Sets the parts between two rows, leaving hidden ones alone.
+     * @param {number} fromIndex
+     * @param {number} toIndex
+     * @param {boolean} value
+     */
     tickRange(fromIndex, toIndex, value) {
       const rangeEnd = Math.max(fromIndex, toIndex);
       for (let rangeIndex = Math.min(fromIndex, toIndex); rangeIndex <= rangeEnd; rangeIndex++) {
@@ -1119,6 +1442,11 @@
       }
     }
 
+    /**
+     * The pointer enters a row during a drag: gives it the drag's value.
+     * @param {PointerEvent} event
+     * @param {ListItem} item
+     */
     onRowPointerEnter(event, item) {
       if (this.drag && !(event.buttons & 1)) {
         this.endDrag(); // released outside the window
@@ -1131,13 +1459,24 @@
       this.sync();
     }
 
+    /**
+     * Ends a drag wherever the pointer is released, or when the window loses focus.
+     */
     listenForDragEnd() {
-      const endDrag = () => this.endDrag();
+      /**
+       * Ends the drag.
+       */
+      const endDrag = () => {
+        this.endDrag();
+      };
       for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
         window.addEventListener(eventName, endDrag, { signal: this.panel.signal });
       }
     }
 
+    /**
+     * Ends a drag; the click that follows it is ignored just this once.
+     */
     endDrag() {
       this.drag = null;
       this.list.classList.remove('dragging');
@@ -1146,6 +1485,10 @@
       }, 0); // the click (if any) fires before this
     }
 
+    /**
+     * Opens the ticked parts on fuckingfast in a new tab and says how to go on.
+     * @returns {Promise<void>}
+     */
     async openOnFuckingfast() {
       if (this.getLinksButton.dataset.busy) {
         return; // a double click opens one tab, not two
@@ -1166,6 +1509,14 @@
       this.showOpenedNote({ tab, target, copied, count: selectedLinks.length });
     }
 
+    /**
+     * Says what became of the new tab: blocked, opened, or (in the console) the script to paste.
+     * @param {object} options
+     * @param {Window | null} options.tab
+     * @param {URL} options.target
+     * @param {boolean} options.copied
+     * @param {number} options.count
+     */
     showOpenedNote({ tab, target, copied, count }) {
       if (!tab) {
         const openHere = createElement('a', { href: target.href, target: '_blank', rel: 'opener' }, TEXT.openHere);
@@ -1182,6 +1533,10 @@
       }
     }
 
+    /**
+     * The button that copies the ticked links.
+     * @returns {HTMLElement}
+     */
     copyListButton() {
       const copyList = createElement('button', {
         class: 'btn end',
@@ -1196,15 +1551,18 @@
       return copyList;
     }
 
-    // Messages from the fuckingfast tab this page opened: its check-in before starting,
-    // and the finished run, which goes into Recent here too.
+    /**
+     * Messages from the fuckingfast tab this page opened: its check-in before starting, and the finished run, which
+     * goes into Recent here too.
+     * @param {MessageEvent} event
+     */
     onMessage(event) {
       if (event.origin !== 'https://fuckingfast.co') {
         return;
       }
       if (event.data?.type === 'digrab:hello') {
         if (this.sentNonces.delete(event.data.nonce)) {
-          event.source?.postMessage({ type: 'digrab:go', nonce: event.data.nonce }, event.origin);
+          /** @type {Window} */ (event.source).postMessage({ type: 'digrab:go', nonce: event.data.nonce }, event.origin);
         }
         return;
       }
@@ -1217,6 +1575,10 @@
       }
     }
 
+    /**
+     * Adds a run that came back from the fuckingfast tab to Recent, and says so.
+     * @param {RecentEntry} entry
+     */
     showFinishedRun(entry) {
       recent.add(entry);
       this.recentList.render();
@@ -1231,7 +1593,10 @@
     }
   }
 
-  // A random hex token for the handshake between the FitGirl tab and the tab it opens.
+  /**
+   * A random hex token for the handshake between the FitGirl tab and the tab it opens.
+   * @returns {string}
+   */
   function makeNonce() {
     const bytes = crypto.getRandomValues(new Uint8Array(LIMITS.NONCE_BYTES));
     return [...bytes].map((byte) => byte.toString(HEX_RADIX).padStart(TWO_DIGITS, '0')).join('');
@@ -1243,29 +1608,72 @@
   const frameSizer = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
     for (const resizeEntry of entries) {
       if (resizeEntry.contentRect.width) {
-        resizeEntry.target.style.setProperty('--s', String(resizeEntry.contentRect.width / VIEW_W));
+        /** @type {HTMLElement} */ (resizeEntry.target).style.setProperty('--s', String(resizeEntry.contentRect.width / VIEW_W));
       }
     }
   }) : null;
+  /**
+   * The box around a part frame: it scales the page into a thumbnail, hides the scrollbars and has a release() that
+   * stops watching its size.
+   * @param {HTMLIFrameElement} iframe
+   * @param {string} [extraClass]
+   * @returns {PartFrameBox}
+   */
   function partFrame(iframe, extraClass = '') {
     const box = createElement('div', { class: `pf ${extraClass}`.trim() }, iframe);
     frameSizer?.observe(box);
     // No scrollbars drawn over the page (it still scrolls, e.g. to centre a captcha).
     iframe.addEventListener('load', () => {
       try {
-        iframe.contentDocument.documentElement.style.scrollbarWidth = 'none';
+        const frameDocument = iframe.contentDocument;
+        if (frameDocument) {
+          frameDocument.documentElement.style.scrollbarWidth = 'none';
+        }
       } catch {
         // Ignored: the part page navigated to another origin (an ad): its scrollbars are not ours to hide.
       }
     });
-    box.release = () => frameSizer?.unobserve(box);
-    return box;
+    return Object.assign(box, { release: () => frameSizer?.unobserve(box) });
   }
 
   // One try at resolving a part: the part page in a frame, the site's own flow (Turnstile,
   // htmx), and the link read from the answer. Times out, asks for the user when it looks
   // stuck, and always ends with one result.
   class PartAttempt {
+    /** @type {URL} */
+    page;
+    /** @type {OnState} */
+    onState;
+    /** @type {HTMLIFrameElement} */
+    frame;
+    /** @type {PartFrameBox} */
+    box;
+    /** @type {boolean} */
+    done;
+    /** @type {Document | null} */
+    armed;
+    /** @type {string} */
+    title;
+    /** @type {number} */
+    clicker;
+    /** @type {number} */
+    timer;
+    /** @type {number} */
+    attentionTimer;
+    /** @type {boolean} */
+    inFlight;
+    /** @type {number[]} */
+    clickTimers;
+    /** @type {Promise<PartResult>} */
+    promise;
+    /** @type {(result: PartResult) => void} */
+    resolvePromise;
+
+    /**
+     * Starts the clock and watches the frame; nothing loads until start().
+     * @param {string} link
+     * @param {OnState} onState
+     */
     constructor(link, onState) {
       this.page = new URL(link);
       this.page.hash = '';
@@ -1288,23 +1696,37 @@
       this.frame.addEventListener('load', () => this.onPartPageLoad());
     }
 
+    /**
+     * Puts the frame in its container and loads the part page.
+     * @param {HTMLElement} mount
+     */
     start(mount) {
       this.onState(TEXT.opening, PART_STATUS.WORKING);
       this.frame.src = this.page.href;
       mount.append(this.box);
     }
 
+    /**
+     * Ends the try as stopped by the user.
+     */
     cancel() {
       this.finish({ error: TEXT.stopped, cancelled: true });
     }
 
-    // The time limit runs while the script is working. While a part waits for you
-    // (a captcha) it gets a much longer one, so solving it never races the clock.
+    /**
+     * The time limit runs while the script is working. While a part waits for you (a captcha) it gets a much longer
+     * one, so solving it never races the clock.
+     * @param {number} timeoutMs
+     */
     limit(timeoutMs) {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.finish({ error: TEXT.timeout, code: 'timeout' }), timeoutMs);
     }
 
+    /**
+     * Flags the part as needing the user (a captcha or a check) and gives it the long time limit.
+     * @param {string} text
+     */
     needsYou(text) {
       if (this.done) {
         return;
@@ -1316,6 +1738,9 @@
       this.onState(text, PART_STATUS.NEEDS_YOU);
     }
 
+    /**
+     * Back to normal once a check is solved: the normal time limit, and watching for a stall again.
+     */
     working() {
       if (!this.box.classList.contains('att')) {
         return;
@@ -1325,7 +1750,10 @@
       this.watch(CFG.attentionAfter); // a second check on the same part gets flagged too
     }
 
-    // Waiting on the server is not "stuck": check again later instead of asking for a click.
+    /**
+     * Waiting on the server is not "stuck": check again later instead of asking for a click.
+     * @param {number} delayMs
+     */
     watch(delayMs) {
       clearTimeout(this.attentionTimer);
       this.attentionTimer = setTimeout(() => {
@@ -1337,6 +1765,10 @@
       }, delayMs);
     }
 
+    /**
+     * Ends the try with one result: stops the timers and the clicks, removes the frame and resolves.
+     * @param {PartResult} result
+     */
     finish(result) {
       if (this.done) {
         return;
@@ -1356,8 +1788,12 @@
       this.resolvePromise({ title: this.title, ...result });
     }
 
-    // Only accept a fuckingfast download URL. The first click on the page opens
-    // an ad through window.open; those URLs are ignored and the popup never opens.
+    /**
+     * Only accept a fuckingfast download URL. The first click on the page opens an ad through window.open; those URLs
+     * are ignored and the popup never opens.
+     * @param {string | null | undefined} candidate
+     * @returns {boolean}
+     */
     take(candidate) {
       const url = toDirectLink(candidate, this.page);
       if (!url) {
@@ -1367,7 +1803,9 @@
       return true;
     }
 
-    // A new page in the frame: tell what it is, then watch it and click its download button.
+    /**
+     * A new page in the frame: tell what it is, then watch it and click its download button.
+     */
     onPartPageLoad() {
       if (this.done) {
         return;
@@ -1391,7 +1829,7 @@
         return;
       }
       this.installSafetyNet();
-      const downloadButton = partDocument.querySelector('[hx-post$="/go"], a.link-button');
+      const downloadButton = /** @type {HTMLElement | null} */ (partDocument.querySelector('[hx-post$="/go"], a.link-button'));
       if (!downloadButton) {
         this.finish(classifyPageWithoutButton(partDocument));
         return;
@@ -1400,6 +1838,10 @@
       this.scheduleClicks(downloadButton);
     }
 
+    /**
+     * Starts over on a page that just loaded: the clicks meant for the old page are void.
+     * @param {Document} partDocument
+     */
     armForNewPage(partDocument) {
       this.armed = partDocument;
       clearInterval(this.clicker);
@@ -1407,16 +1849,25 @@
       this.inFlight = false;
     }
 
-    // Old page layout: the link is right in the HTML.
+    /**
+     * Old page layout: the link is right in the HTML.
+     * @param {Document} partDocument
+     * @returns {boolean}
+     */
     takeOldLayoutLink(partDocument) {
       const oldLayoutLink = partDocument.documentElement.innerHTML.match(/window\.open\(["']([^"']+)["']\)/);
       return Boolean(oldLayoutLink && this.take(oldLayoutLink[1]));
     }
 
-    // Safety net: catch window.open and fetch inside the page.
+    /**
+     * Safety net: catch window.open and fetch inside the page.
+     */
     installSafetyNet() {
       try {
         const partWindow = this.frame.contentWindow;
+        if (!partWindow) {
+          return;
+        }
         partWindow.open = (url) => {
           this.take(String(url));
           return null;
@@ -1434,13 +1885,19 @@
       }
     }
 
+    /**
+     * Follows the page's htmx requests: to read the answer, and to know when one is in flight.
+     * @param {Document} partDocument
+     */
     listenToHtmx(partDocument) {
       partDocument.addEventListener('htmx:beforeRequest', () => {
         this.inFlight = true;
         this.working();
         this.onState(TEXT.requesting, PART_STATUS.WORKING);
       }, true);
-      partDocument.addEventListener('htmx:beforeOnLoad', (event) => this.onHtmxResponse(event), true);
+      partDocument.addEventListener('htmx:beforeOnLoad', (event) => {
+        this.onHtmxResponse(/** @type {CustomEvent<{ xhr: XMLHttpRequest }>} */ (event));
+      }, true);
       // Every way a request can end (error, timeout, abort) frees the next click.
       for (const eventName of HTMX_REQUEST_END_EVENTS) {
         partDocument.addEventListener(eventName, () => {
@@ -1449,7 +1906,10 @@
       }
     }
 
-    // Main path: read the htmx response and cancel the redirect.
+    /**
+     * Main path: read the htmx response and cancel the redirect.
+     * @param {CustomEvent<{ xhr: XMLHttpRequest }>} event
+     */
     onHtmxResponse(event) {
       this.inFlight = false;
       const xhr = event.detail.xhr;
@@ -1465,10 +1925,16 @@
       }
     }
 
-    // The page says "first click opens ads, second starts the download", so the
-    // second click comes right after. After that, click again only if nothing happened.
+    /**
+     * The page says "first click opens ads, second starts the download", so the second click comes right after. After
+     * that, click again only if nothing happened.
+     * @param {HTMLElement} downloadButton
+     */
     scheduleClicks(downloadButton) {
       let clicks = 0;
+      /**
+       * One click on the download button, unless a request is in flight; gives up after the maximum number of clicks.
+       */
       const click = () => {
         if (this.done || this.inFlight) {
           return;
@@ -1488,14 +1954,27 @@
     }
   }
 
+  /**
+   * Starts a try at a part in a frame and hands back its result and a way to cancel it.
+   * @param {string} link
+   * @param {object} options
+   * @param {HTMLElement} options.mount
+   * @param {OnState} options.onState
+   * @returns {AttemptHandle}
+   */
   function resolvePart(link, { mount, onState }) {
     const attempt = new PartAttempt(link, onState);
     attempt.start(mount);
     return { promise: attempt.promise, cancel: () => attempt.cancel() };
   }
 
-  // A fuckingfast download URL found in the answer, or null: https only, on fuckingfast.co,
-  // and a download host or path (the ad the first click opens is neither).
+  /**
+   * A fuckingfast download URL found in the answer, or null: https only, on fuckingfast.co, and a download host or
+   * path (the ad the first click opens is neither).
+   * @param {string | null | undefined} candidate
+   * @param {URL} base
+   * @returns {string | null}
+   */
   function toDirectLink(candidate, base) {
     if (!candidate) {
       return null;
@@ -1515,7 +1994,11 @@
     return url.href;
   }
 
-  // The document of a same-origin frame, or null once it shows a page from another origin.
+  /**
+   * The document of a same-origin frame, or null once it shows a page from another origin.
+   * @param {HTMLIFrameElement} iframe
+   * @returns {Document | null}
+   */
   function readFrameDocument(iframe) {
     try {
       return iframe.contentDocument;
@@ -1524,7 +2007,11 @@
     }
   }
 
-  // A part page without the download button: rate limited, removed, or something unexpected.
+  /**
+   * A part page without the download button: rate limited, removed, or something unexpected.
+   * @param {Document} partDocument
+   * @returns {PartResult}
+   */
   function classifyPageWithoutButton(partDocument) {
     const pageText = partDocument.body.innerText.replace(/\s+/g, ' ').trim().slice(0, LIMITS.PAGE_TEXT_SAMPLE_LENGTH);
     const visibleText = `${pageText} ${partDocument.title}`;
@@ -1538,7 +2025,11 @@
     return { error: TEXT.noButton, code: 'nobutton' };
   }
 
-  // The result for a request the server refused: the error to show and how long to pause.
+  /**
+   * The result for a request the server refused: the error to show and how long to pause.
+   * @param {XMLHttpRequest} xhr
+   * @returns {PartResult}
+   */
   function describeHttpFailure(xhr) {
     const errorText = clean((xhr.responseText || '').replace(/<[^>]+>/g, ' ')).slice(0, LIMITS.ERROR_TEXT_LENGTH);
     const detail = errorText ? ` (${errorText})` : '';
@@ -1550,7 +2041,11 @@
     };
   }
 
-  // Retry-After is either seconds or an HTTP date. NaN when there is none.
+  /**
+   * Retry-After is either seconds or an HTTP date. NaN when there is none.
+   * @param {string | null} header
+   * @returns {number}
+   */
   function parseRetryAfter(header) {
     if (!header) {
       return NaN;
@@ -1561,19 +2056,23 @@
     return Date.parse(header) - Date.now();
   }
 
-  // Scroll the part page (only the page inside the frame, never the panel or the host page)
-  // so the captcha widget sits in the middle of the frame, whole and visible.
+  /**
+   * Scroll the part page (only the page inside the frame, never the panel or the host page) so the captcha widget
+   * sits in the middle of the frame, whole and visible.
+   * @param {HTMLIFrameElement} iframe
+   */
   function centerCaptcha(iframe) {
     try {
       const partDocument = iframe.contentDocument;
       const widget = partDocument?.querySelector('#ts, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]');
-      if (!widget) {
+      const frameWindow = iframe.contentWindow;
+      if (!partDocument || !widget || !frameWindow) {
         return;
       }
       const box = widget.getBoundingClientRect();
       const scroller = partDocument.scrollingElement || partDocument.documentElement;
       const widgetHeight = Math.max(box.height, LIMITS.MIN_CAPTCHA_HEIGHT_PX);
-      scroller.scrollTop += box.top - Math.max(0, (iframe.contentWindow.innerHeight - widgetHeight) / HALVE);
+      scroller.scrollTop += box.top - Math.max(0, (frameWindow.innerHeight - widgetHeight) / HALVE);
     } catch {
       // Ignored: the frame left the page or changed origin while centring: the captcha stays where it is.
     }
@@ -1605,14 +2104,25 @@
     return `https://fuckingfast.co/demo${partNumber}aaaaaa#Example_Game_--_fitgirl-repacks.site_--_.part${partNumber}.rar`;
   });
 
-  // What a part frame shows in the real run: the top of the fuckingfast part page. Built with
-  // the DOM and element.style (CSSOM) instead of inline markup, because some hosts' CSP
-  // (paste.fitgirl-repacks.site: style-src 'self') drops inline style attributes.
+  /**
+   * What a part frame shows in the real run: the top of the fuckingfast part page. Built with the DOM and
+   * element.style (CSSOM) instead of inline markup, because some hosts' CSP (paste.fitgirl-repacks.site: style-src
+   * 'self') drops inline style attributes.
+   * @param {HTMLIFrameElement} iframe
+   * @param {string} file
+   */
   function drawPartPage(iframe, file) {
     const partDocument = iframe.contentDocument;
     if (!partDocument?.body) {
       return;
     }
+    /**
+     * An element of the imitated part page, with inline style.
+     * @param {string} tag
+     * @param {string} css
+     * @param {string} [text]
+     * @returns {HTMLElement}
+     */
     const styledElement = (tag, css, text) => {
       const element = partDocument.createElement(tag);
       element.style.cssText = css;
@@ -1621,11 +2131,23 @@
       }
       return element;
     };
+    /**
+     * A centered paragraph of the imitated page.
+     * @param {string} css
+     * @param {...(Node | string)} children
+     * @returns {HTMLElement}
+     */
     const paragraph = (css, ...children) => {
       const paragraphElement = styledElement('p', `text-align:center;${css}`);
       paragraphElement.append(...children);
       return paragraphElement;
     };
+    /**
+     * A link of the imitated page.
+     * @param {string} text
+     * @param {string} [css]
+     * @returns {HTMLElement}
+     */
     const link = (text, css = '') => styledElement('a', `color:#00e;text-decoration:underline;${css}`, text);
     partDocument.body.style.cssText = 'margin:8px;padding:6px;font-family:sans-serif;font-size:16px;color:#000;background:#fff';
     const nav = paragraph('margin:0 0 16px');
@@ -1642,7 +2164,7 @@
       nav, slot,
       paragraph('font-size:20px;margin:0 0 16px;word-break:break-all', file),
       paragraph('margin:0', link('DOWNLOAD', 'font-size:36px')));
-    partDocument.body.firstChild.append(
+    /** @type {HTMLElement} */ (partDocument.body.firstChild).append(
       paragraph('font-size:30px;line-height:36px;font-weight:700;margin:4px 0 0', 'FUCKINGFAST'),
       paragraph('margin:0 0 16px', 'Fucking fast file hosting service'));
   }
@@ -1653,38 +2175,58 @@
   // load (blocked, offline, CSP), the demo carries on without it.
   const TS_TEST_SITEKEY = '3x00000000000000000000FF';
   const TS_API = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  /**
+   * Draws Cloudflare's test widget in the imitated page and resolves to whether it could load.
+   * @param {HTMLIFrameElement} iframe
+   * @param {() => void} onPass
+   * @returns {Promise<boolean>}
+   */
   function renderTurnstileIn(iframe, onPass) {
     return new Promise((resolve) => {
       const partDocument = iframe.contentDocument;
       const slot = partDocument?.getElementById('ts');
-      if (!slot) {
+      if (!partDocument || !slot) {
         return resolve(false);
       }
       setTimeout(() => resolve(false), TIMING.TURNSTILE_LOAD_TIMEOUT_MS);
+      /**
+       * Renders the widget once Cloudflare's script is there.
+       */
       const renderWidget = () => {
         try {
-          iframe.contentWindow.turnstile.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
+          iframe.contentWindow?.turnstile?.render(slot, { sitekey: TS_TEST_SITEKEY, theme: 'light', size: 'compact', callback: onPass, 'error-callback': onPass });
           CAPTCHA_CENTER_DELAYS_MS.forEach((delayMs) => setTimeout(() => centerCaptcha(iframe), delayMs));
           resolve(true);
         } catch {
           resolve(false);
         }
       };
-      if (iframe.contentWindow.turnstile?.render) {
+      if (iframe.contentWindow?.turnstile?.render) {
         return renderWidget();
       }
       const tag = partDocument.createElement('script');
       tag.src = TS_API;
-      tag.onload = () => (iframe.contentWindow.turnstile?.render ? renderWidget() : resolve(false));
+      tag.onload = () => (iframe.contentWindow?.turnstile?.render ? renderWidget() : resolve(false));
       tag.onerror = () => resolve(false);
       partDocument.head.append(tag);
     });
   }
 
+  /**
+   * A simulated try at a part: the same frame and callbacks, with a scripted outcome.
+   * @param {string} link
+   * @param {object} options
+   * @param {HTMLElement} options.mount
+   * @param {OnState} options.onState
+   * @param {number} seq
+   * @returns {AttemptHandle}
+   */
   function demoPart(link, { mount, onState }, seq) {
     const id = new URL(link).pathname.slice(1);
+    /** @type {number[]} */
     const timers = [];
     let done = false;
+    /** @type {(result: PartResult) => void} */
     let resolveP;
     const promise = new Promise((resolvePromise) => {
       resolveP = resolvePromise;
@@ -1693,11 +2235,22 @@
     page.addEventListener('load', () => drawPartPage(page, fileNameOf(link)), { once: true });
     const frame = partFrame(page, 'demo-frame');
     mount.append(frame);
-    const schedule = (delayMs, action) => timers.push(setTimeout(() => {
-      if (!done) {
-        action();
-      }
-    }, delayMs));
+    /**
+     * Runs an action later, unless the part already ended.
+     * @param {number} delayMs
+     * @param {() => void} action
+     */
+    const schedule = (delayMs, action) => {
+      timers.push(setTimeout(() => {
+        if (!done) {
+          action();
+        }
+      }, delayMs));
+    };
+    /**
+     * Ends the simulated try with one result.
+     * @param {PartResult} result
+     */
     const finish = (result) => {
       if (done) {
         return;
@@ -1708,7 +2261,12 @@
       frame.remove();
       resolveP(result);
     };
-    const ready = () => finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
+    /**
+     * Ends the simulated try with a sample link.
+     */
+    const ready = () => {
+      finish({ url: `https://dl.fuckingfast.co/dl/${id}-sample` });
+    };
     const simulation = { schedule, finish, ready, frame, page, onState };
     onState(TEXT.opening, PART_STATUS.WORKING);
     if (seq === DEMO_RATE_LIMITED_PART) {
@@ -1721,15 +2279,32 @@
     return { promise, cancel: () => finish({ error: TEXT.stopped, cancelled: true }) };
   }
 
+  /**
+   * A part the simulated site rate limits, to show the pause.
+   * @param {object} options
+   * @param {(delayMs: number, action: () => void) => void} options.schedule
+   * @param {(result: PartResult) => void} options.finish
+   */
   function simulateRateLimitedPart({ schedule, finish }) {
     const rateLimited = { error: TEXT.rateLimited, status: HTTP_STATUS.TOO_MANY_REQUESTS };
     schedule(DEMO_TIMING.RATE_LIMITED_AT_MS, () => finish(rateLimited));
   }
 
-  // One part asks for a check, like a real Turnstile challenge: the real widget with the
-  // test sitekey, or a pass after a while when it cannot load (or nobody clicks).
+  /**
+   * One part asks for a check, like a real Turnstile challenge: the real widget with the test sitekey, or a pass
+   * after a while when it cannot load (or nobody clicks).
+   * @param {object} options
+   * @param {(delayMs: number, action: () => void) => void} options.schedule
+   * @param {() => void} options.ready
+   * @param {HTMLElement} options.frame
+   * @param {HTMLIFrameElement} options.page
+   * @param {OnState} options.onState
+   */
   function simulateCaptchaPart({ schedule, ready, frame, page, onState }) {
     let passed = false;
+    /**
+     * The captcha was passed (or the demo gave up waiting): go on to the link.
+     */
     const pass = () => {
       if (passed) {
         return;
@@ -1752,6 +2327,14 @@
     schedule(DEMO_TIMING.CAPTCHA_GIVE_UP_MS, pass);
   }
 
+  /**
+   * A part that resolves after a short, slightly different wait.
+   * @param {object} options
+   * @param {(delayMs: number, action: () => void) => void} options.schedule
+   * @param {() => void} options.ready
+   * @param {OnState} options.onState
+   * @param {number} seq
+   */
   function simulateNormalPart({ schedule, ready, onState }, seq) {
     const jitter = DEMO_TIMING.JITTER_BASE_MS + ((seq * DEMO_TIMING.JITTER_STEP_MS) % DEMO_TIMING.JITTER_SPREAD_MS);
     schedule(DEMO_TIMING.CHECKING_AT_MS, () => onState(TEXT.checking, PART_STATUS.WORKING));
@@ -1759,16 +2342,23 @@
     schedule(DEMO_TIMING.READY_AT_MS + jitter, ready);
   }
 
-  // ========================================================= fuckingfast.co
-  // `autostart`: start at once (a list the FitGirl tab confirmed, or the demo). Otherwise
-  // the list waits for a click on Start, so a link from anywhere cannot start a run by itself.
+  /**
+   * ========================================================= fuckingfast.co `autostart`: start at once (a list the
+   * FitGirl tab confirmed, or the demo). Otherwise the list waits for a click on Start, so a link from anywhere
+   * cannot start a run by itself.
+   * @param {string[]} [initialLinks]
+   * @param {FuckingfastRunOptions} [options]
+   */
   function ffMode(initialLinks = [], options = {}) {
     new FuckingfastRun(options).open(initialLinks);
   }
 
-  // Plain list of links; failures go at the end as "#" comments that name the file only.
-  // No link in them, not even one hidden in a file name: some download managers pick up
-  // links from comment lines too.
+  /**
+   * Plain list of links; failures go at the end as "#" comments that name the file only. No link in them, not even
+   * one hidden in a file name: some download managers pick up links from comment lines too.
+   * @param {string} text
+   * @returns {string}
+   */
   function withoutLinks(text) {
     return clean(text).replace(/\b[a-z][\w+.-]*:\/\//gi, '').replace(/\b(?:[\w-]+\.)+(?:co|com|net|org|to|io|site)\/\S*/gi, '…');
   }
@@ -1776,6 +2366,61 @@
   // The fuckingfast tab: the parts of a list resolved a few at a time, the rate-limit pause,
   // retries, and what to do with the links. Without a list it shows an input box and Recent.
   class FuckingfastRun {
+    /** @type {boolean} */
+    demo;
+    /** @type {boolean} */
+    autostart;
+    /** @type {Promise<boolean> | null} */
+    waitConfirm;
+    /** @type {number} */
+    capped;
+    /** @type {Panel} */
+    panel;
+    /** @type {RunState} */
+    state;
+    /** @type {string} */
+    baseTitle;
+    /** @type {number} */
+    cooldownTimer;
+    /** @type {HTMLDivElement} */
+    note;
+    /** @type {HTMLElement} */
+    bar;
+    /** @type {HTMLDivElement} */
+    progress;
+    /** @type {HTMLDivElement} */
+    stats;
+    /** @type {HTMLDivElement} */
+    frames;
+    /** @type {HTMLDivElement} */
+    framesBox;
+    /** @type {HTMLDivElement} */
+    list;
+    /** @type {HTMLSelectElement} */
+    concurrencySelect;
+    /** @type {HTMLButtonElement} */
+    startButton;
+    /** @type {HTMLButtonElement} */
+    retryButton;
+    /** @type {HTMLButtonElement} */
+    copyButton;
+    /** @type {HTMLButtonElement} */
+    saveButton;
+    /** @type {HTMLDivElement} */
+    runView;
+    /** @type {HTMLTextAreaElement} */
+    linksInput;
+    /** @type {HTMLDivElement} */
+    inputView;
+
+    /**
+     * Builds the panel and the views of a run; open() shows them.
+     * @param {object} options
+     * @param {boolean} [options.demo]
+     * @param {boolean} [options.autostart]
+     * @param {Promise<boolean> | null} [options.waitConfirm]
+     * @param {number} [options.capped]
+     */
     constructor({ demo = false, autostart = false, waitConfirm = null, capped = 0 }) {
       this.demo = demo;
       this.autostart = autostart;
@@ -1793,14 +2438,25 @@
       this.listenToPage();
     }
 
+    /**
+     * Whether parts are being resolved, including while Stop is cancelling them.
+     * @returns {boolean}
+     */
     isRunning() {
       return this.state.phase === RUN_PHASE.RUNNING || this.state.phase === RUN_PHASE.STOPPING;
     }
 
+    /**
+     * Whether Stop was pressed and the run has not been started again.
+     * @returns {boolean}
+     */
     isStopRequested() {
       return this.state.phase === RUN_PHASE.STOPPING || this.state.phase === RUN_PHASE.STOPPED;
     }
 
+    /**
+     * Builds the view of a run: note, progress, counts, frames, list and controls.
+     */
     buildRunView() {
       this.note = createElement('div', { class: 'note' });
       this.bar = createElement('i');
@@ -1823,6 +2479,9 @@
         createElement('div', { class: 'row split' }, this.copyButton, this.saveButton));
     }
 
+    /**
+     * Builds the parts-at-a-time selector and the Start, Retry, Copy and Save buttons.
+     */
     buildControls() {
       this.concurrencySelect = createElement('select', {
         title: TEXT.perTimeTitle, 'aria-label': TEXT.perTimeTitle,
@@ -1847,7 +2506,9 @@
       }, TEXT.save);
     }
 
-    // Input view, used when no list came from the paste page.
+    /**
+     * Input view, used when no list came from the paste page.
+     */
     buildInputView() {
       this.linksInput = createElement('textarea', { placeholder: 'https://fuckingfast.co/…', 'aria-label': TEXT.inputHelp });
       const linkCountHint = createElement('span', { class: 'hint' }, TEXT.linksCount(0));
@@ -1869,6 +2530,9 @@
         recentView().el);
     }
 
+    /**
+     * Warns before leaving the page during a run, and reacts to the panel closing and the tab being hidden.
+     */
     listenToPage() {
       window.addEventListener('beforeunload', (event) => {
         if (this.isRunning()) {
@@ -1880,6 +2544,10 @@
       document.addEventListener('visibilitychange', () => this.runningNote(), { signal: this.panel.signal });
     }
 
+    /**
+     * Asks before closing during a run, and stops the run and the pause timer when the panel closes.
+     * @returns {boolean}
+     */
     onPanelClose() {
       if (this.isRunning() && !confirm(TEXT.confirmClose)) {
         return false;
@@ -1893,6 +2561,10 @@
       return true;
     }
 
+    /**
+     * Shows the run for a list of links (starting it when allowed), or the input box when there is none.
+     * @param {string[]} initialLinks
+     */
     open(initialLinks) {
       if (!initialLinks.length) {
         this.panel.body.append(this.inputView);
@@ -1916,21 +2588,37 @@
       });
     }
 
+    /**
+     * Opens or closes the area that shows the part frames.
+     * @param {boolean} open
+     */
     showFrames(open) {
       this.framesBox.classList.toggle('open', open);
       this.framesBox.inert = !open;
       this.framesBox.setAttribute('aria-hidden', String(!open));
     }
 
+    /**
+     * The direct links resolved so far.
+     * @returns {string[]}
+     */
     resolvedLinks() {
-      return this.state.parts.filter((part) => part.url).map((part) => part.url);
+      return this.state.parts.flatMap((part) => (part.url ? [part.url] : []));
     }
 
+    /**
+     * The base name of the saved .txt: the game name, or the start the file names share.
+     * @returns {string}
+     */
     fileBase() {
       const fromParts = (this.state.parts[0]?.file || 'links').replace(/[._-]*part\d+\.rar$/i, '');
       return safeFileName(this.state.game || fromParts) + '_links';
     }
 
+    /**
+     * The text of the .txt: the links, then one comment line for each part that failed.
+     * @returns {string}
+     */
     exportText() {
       const failures = this.state.parts.filter((part) => !part.url)
         .map((part) => `# ${TEXT.failedLine}: ${withoutLinks(part.file)}: ${withoutLinks(part.error || TEXT.notProcessed)}`);
@@ -1938,7 +2626,12 @@
       return this.resolvedLinks().join('\n') + failureBlock + '\n';
     }
 
-    // A part's status changes only here, so its row always shows it.
+    /**
+     * A part's status changes only here, so its row always shows it.
+     * @param {Part} part
+     * @param {PartStatusValue} status
+     * @param {string} text
+     */
     setPartStatus(part, status, text) {
       part.status = status;
       renderPartRow(part, text);
@@ -1947,6 +2640,10 @@
       }
     }
 
+    /**
+     * Makes a part of each link and shows the run view.
+     * @param {string[]} links
+     */
     setLinks(links) {
       this.state.runId = Date.now();
       this.state.prefix = namePrefix(links.map(fileNameOf));
@@ -1961,13 +2658,17 @@
       this.refresh();
     }
 
-    // A resolved row copies its link on click (or Enter/Space).
+    /**
+     * A resolved row copies its link on click (or Enter/Space).
+     * @param {string} link
+     * @returns {Part}
+     */
     createPart(link) {
-      const part = { link, file: fileNameOf(link), status: PART_STATUS.QUEUED, url: null, error: null };
-      part.dot = createElement('span', { class: 'dot' });
-      part.nameEl = createElement('span', { class: 'name', title: part.file }, shortName(part.file, this.state.prefix));
-      part.stEl = createElement('span', { class: 'st' }, TEXT.queued);
-      part.row = createElement('div', {
+      const file = fileNameOf(link);
+      const dot = createElement('span', { class: 'dot' });
+      const nameElement = createElement('span', { class: 'name', title: file }, shortName(file, this.state.prefix));
+      const statusElement = createElement('span', { class: 'st' }, TEXT.queued);
+      const row = createElement('div', {
         class: 'item',
         onclick: async () => {
           if (part.url) {
@@ -1975,16 +2676,23 @@
             this.setPartStatus(part, PART_STATUS.RESOLVED, copied ? TEXT.linkCopied : TEXT.copyFailed);
           }
         },
-        onkeydown: (event) => {
+        onkeydown: (/** @type {KeyboardEvent} */ event) => {
           if (part.url && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault();
-            part.row.click();
+            row.click();
           }
         },
-      }, part.dot, part.nameEl, part.stEl);
+      }, dot, nameElement, statusElement);
+      /** @type {Part} */
+      const part = {
+        link, file, status: PART_STATUS.QUEUED, url: null, error: null, dot, nameElement, statusElement, row,
+      };
       return part;
     }
 
+    /**
+     * Draws again everything that depends on how far the parts have got.
+     */
     refresh() {
       const counts = this.countParts();
       this.renderProgress(counts);
@@ -1993,7 +2701,10 @@
       this.renderControls(counts);
     }
 
-    // How many parts are resolved, failed and still to go.
+    /**
+     * How many parts are resolved, failed and still to go.
+     * @returns {PartCounts}
+     */
     countParts() {
       const total = this.state.parts.length;
       const resolved = this.state.parts.filter((part) => part.status === PART_STATUS.RESOLVED).length;
@@ -2001,6 +2712,14 @@
       return { total, resolved, failed, left: total - resolved - failed };
     }
 
+    /**
+     * Draws the progress bar.
+     * @param {object} options
+     * @param {number} options.total
+     * @param {number} options.resolved
+     * @param {number} options.failed
+     * @param {number} options.left
+     */
     renderProgress({ total, resolved, failed, left }) {
       const percentDone = total ? Math.round(((resolved + failed) / total) * PERCENT) : 0;
       this.bar.style.width = `${percentDone}%`;
@@ -2008,8 +2727,12 @@
       this.progress.classList.toggle('warn', !!failed && !left); // finished with failures
     }
 
-    // Average time per part so far, and the time left: parts go in waves of state.conc,
-    // so 1 part left still takes a whole part's time, plus any pause still running.
+    /**
+     * Average time per part so far, and the time left: parts go in waves of state.conc, so 1 part left still takes a
+     * whole part's time, plus any pause still running.
+     * @param {number} left
+     * @returns {{ average: number, timeLeft: number }}
+     */
     estimateTimeLeft(left) {
       const totalTime = this.state.times.reduce((sum, time) => sum + time, 0);
       const average = this.state.times.length ? totalTime / this.state.times.length : 0;
@@ -2017,6 +2740,14 @@
       return { average, timeLeft: Math.ceil(left / Math.max(1, this.state.conc)) * average + pauseLeft };
     }
 
+    /**
+     * Draws the counts and the time left.
+     * @param {object} options
+     * @param {number} options.total
+     * @param {number} options.resolved
+     * @param {number} options.failed
+     * @param {number} options.left
+     */
     renderStats({ total, resolved, failed, left }) {
       const { average, timeLeft } = this.estimateTimeLeft(left);
       const showTimeLeft = this.isRunning() && average && left;
@@ -2029,6 +2760,13 @@
       this.panel.badge.textContent = `${resolved}/${total}`;
     }
 
+    /**
+     * Puts the progress in the tab title.
+     * @param {object} options
+     * @param {number} options.total
+     * @param {number} options.resolved
+     * @param {number} options.failed
+     */
     renderTabTitle({ total, resolved, failed }) {
       if (this.state.isPanelClosed) {
         return;
@@ -2043,6 +2781,13 @@
       }
     }
 
+    /**
+     * Sets the buttons for the current phase and counts.
+     * @param {object} options
+     * @param {number} options.resolved
+     * @param {number} options.failed
+     * @param {number} options.left
+     */
     renderControls({ resolved, failed, left }) {
       this.startButton.textContent = this.startButtonLabel(left);
       this.startButton.disabled = this.state.phase === RUN_PHASE.STOPPING; // parts are being cancelled
@@ -2055,7 +2800,11 @@
       this.concurrencySelect.disabled = this.isRunning();
     }
 
-    // Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
+    /**
+     * Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
+     * @param {number} left
+     * @returns {string}
+     */
     startButtonLabel(left) {
       if (this.isRunning()) {
         return TEXT.stop;
@@ -2063,8 +2812,10 @@
       return this.state.phase !== RUN_PHASE.IDLE && left > 0 ? TEXT.resume : TEXT.start;
     }
 
-    // One place decides the running message, so the pause, a hidden tab and the normal
-    // message never overwrite each other.
+    /**
+     * One place decides the running message, so the pause, a hidden tab and the normal message never overwrite each
+     * other.
+     */
     runningNote() {
       if (!this.isRunning() || this.isStopRequested()) {
         return;
@@ -2079,13 +2830,17 @@
       }
     }
 
-    // Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the
-    // cooldown ends, the pause doubles while it keeps happening (or follows Retry-After),
-    // and the number of parts at a time is halved. A rate-limited part goes back to the
-    // queue instead of failing (until it has been limited CFG.rateRetries times).
-    // The pause survives Stop/Resume: resuming never cuts it short.
+    /**
+     * Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the cooldown ends, the pause doubles
+     * while it keeps happening (or follows Retry-After), and the number of parts at a time is halved. A rate-limited
+     * part goes back to the queue instead of failing (until it has been limited CFG.rateRetries times). The pause
+     * survives Stop/Resume: resuming never cuts it short.
+     */
     cooldownTicker() {
       clearInterval(this.cooldownTimer);
+      /**
+       * One tick of the pause countdown.
+       */
       const tick = () => {
         if (Date.now() >= this.state.cooldownUntil || this.isStopRequested() || !this.isRunning()) {
           clearInterval(this.cooldownTimer);
@@ -2097,6 +2852,11 @@
       this.cooldownTimer = setInterval(tick, TIMING.COOLDOWN_TICK_MS);
     }
 
+    /**
+     * Starts the rate-limit pause unless one is already running: it doubles while limits keep coming, follows Retry-
+     * After, and halves the parts at a time.
+     * @param {number} [retryAfter]
+     */
     coolDown(retryAfter = 0) {
       const now = Date.now();
       if (now < this.state.cooldownUntil) {
@@ -2114,7 +2874,11 @@
       this.cooldownTicker();
     }
 
-    // Waits for the cooldown and for a free slot (state.conc can drop while running).
+    /**
+     * Waits for the cooldown and for a free slot (state.conc can drop while running).
+     * @param {Part} part
+     * @returns {Promise<boolean>}
+     */
     async waitTurn(part) {
       while (!this.isStopRequested()) {
         const wait = this.state.cooldownUntil - Date.now();
@@ -2130,9 +2894,21 @@
       return false;
     }
 
-    // One try at a part, in a frame (or simulated in the demo).
+    /**
+     * One try at a part, in a frame (or simulated in the demo).
+     * @param {Part} part
+     * @param {number} attempt
+     * @returns {Promise<PartResult>}
+     */
     async runAttempt(part, attempt) {
-      const onState = (text, status) => this.setPartStatus(part, status, text);
+      /**
+       * Shows what the part is doing on its row.
+       * @param {string} text
+       * @param {PartStatusValue} status
+       */
+      const onState = (text, status) => {
+        this.setPartStatus(part, status, text);
+      };
       const demoSequence = this.state.parts.indexOf(part) + attempt * LIMITS.SEQUENCE_PER_ATTEMPT;
       const attemptHandle = this.demo ? demoPart(part.link, { mount: this.frames, onState }, demoSequence)
         : resolvePart(part.link, { mount: this.frames, onState });
@@ -2144,7 +2920,9 @@
       return result;
     }
 
-    // Close a moment later, so the next part starting right away doesn't make it blink.
+    /**
+     * Close a moment later, so the next part starting right away doesn't make it blink.
+     */
     closeFramesWhenIdle() {
       if (this.state.active.size) {
         return;
@@ -2160,11 +2938,17 @@
       }, TIMING.FRAMES_CLOSE_DELAY_MS);
     }
 
+    /**
+     * Records a resolved part: its link, how long it took, and that things are flowing again.
+     * @param {Part} part
+     * @param {PartResult} result
+     * @param {number} startedAt
+     */
     markResolved(part, result, startedAt) {
       // A link without "#name" gets its name from the part page (only a real part page).
       if (result.title && !part.link.includes('#')) {
         part.file = result.title;
-        part.nameEl.textContent = part.nameEl.title = result.title;
+        part.nameElement.textContent = part.nameElement.title = result.title;
       }
       part.url = result.url;
       part.error = null;
@@ -2174,8 +2958,13 @@
       this.setPartStatus(part, PART_STATUS.RESOLVED, TEXT.ready);
     }
 
+    /**
+     * Records a failed part, and stops the run when the site seems to have changed.
+     * @param {Part} part
+     * @param {PartResult} result
+     */
     markFailed(part, result) {
-      this.setPartStatus(part, PART_STATUS.FAILED, result.error);
+      this.setPartStatus(part, PART_STATUS.FAILED, result.error ?? '');
       // Several unexpected pages in a row: the site probably changed. Stop instead of
       // burning through the whole list (and looking like a bot doing it).
       if (result.code === 'nobutton' && ++this.state.badPages >= CFG.siteChangedAfter && !this.isStopRequested()) {
@@ -2184,6 +2973,11 @@
       }
     }
 
+    /**
+     * Takes one part through its tries until it is resolved, failed or stopped.
+     * @param {Part} part
+     * @returns {Promise<void>}
+     */
     async runJob(part) {
       part.row.scrollIntoView({ block: 'nearest' });
       let limited = 0;
@@ -2214,8 +3008,18 @@
       this.refresh();
     }
 
+    /**
+     * Resolves a queue of parts with a number of workers at once.
+     * @param {Part[]} queue
+     * @param {number} workerCount
+     * @returns {Promise<void>}
+     */
     async runQueue(queue, workerCount) {
       let next = 0;
+      /**
+       * One worker: takes the next part until the queue is empty or Stop is pressed.
+       * @returns {Promise<void>}
+       */
       const worker = async () => {
         while (!this.isStopRequested() && next < queue.length) {
           await this.runJob(queue[next++]);
@@ -2224,7 +3028,17 @@
       await Promise.all(Array.from({ length: Math.min(workerCount, queue.length) }, worker));
     }
 
+    /**
+     * Starts or resumes the run on the parts that are not resolved yet, or only on the failed ones.
+     * @param {boolean} [onlyFailed]
+     * @returns {Promise<void>}
+     */
     async start(onlyFailed = false) {
+      /**
+       * Whether a part belongs in this run's queue.
+       * @param {Part} part
+       * @returns {boolean}
+       */
       const needsAnotherGo = (part) => (onlyFailed
         ? part.status === PART_STATUS.FAILED
         : part.status !== PART_STATUS.RESOLVED);
@@ -2254,7 +3068,10 @@
       this.finished(run);
     }
 
-    // Automatic retries at the end, one part at a time. A removed file stays removed.
+    /**
+     * Automatic retries at the end, one part at a time. A removed file stays removed.
+     * @returns {Promise<void>}
+     */
     async retryFailedParts() {
       for (let pass = 0; pass < CFG.retries && !this.isStopRequested(); pass++) {
         const failed = this.state.parts.filter((part) => part.status === PART_STATUS.FAILED && part.code !== 'removed');
@@ -2267,6 +3084,9 @@
       }
     }
 
+    /**
+     * Stops the run: cancels the parts in progress and says so.
+     */
     stop() {
       this.state.phase = this.isRunning() ? RUN_PHASE.STOPPING : RUN_PHASE.STOPPED;
       this.state.active.forEach((activeAttempt) => activeAttempt.cancel());
@@ -2278,6 +3098,9 @@
       }
     }
 
+    /**
+     * Saves the finished run in Recent and sends it to the FitGirl tab that opened this one.
+     */
     remember() {
       const links = this.resolvedLinks();
       if (!links.length || this.demo) {
@@ -2285,7 +3108,8 @@
       }
       const game = this.state.game || this.fileBase().replace(/_links$/, '').replace(/_/g, ' ');
       const entry = {
-        id: this.state.runId, at: Date.now(), game, total: this.state.parts.length, ok: links.length, links,
+        id: this.state.runId ?? Date.now(), at: Date.now(), game,
+        total: this.state.parts.length, ok: links.length, links,
       };
       recent.add(entry);
       // Only delivered if the opener really is a FitGirl page (targetOrigin check).
@@ -2298,6 +3122,11 @@
       }
     }
 
+    /**
+     * Says how the run ended and copies the links, unless a new run started meanwhile.
+     * @param {number} run
+     * @returns {Promise<void>}
+     */
     async finished(run) {
       this.remember();
       if (this.isStopRequested()) {
@@ -2319,10 +3148,15 @@
     }
   }
 
+  /**
+   * Shows a part's status and text on its row.
+   * @param {Part} part
+   * @param {string} text
+   */
   function renderPartRow(part, text) {
     part.dot.className = `dot ${part.status === PART_STATUS.QUEUED ? '' : part.status}`;
-    part.stEl.textContent = text;
-    part.stEl.title = text;
+    part.statusElement.textContent = text;
+    part.statusElement.title = text;
     part.row.classList.toggle('clickable', !!part.url);
     if (part.url && !part.row.hasAttribute('tabindex')) {
       part.row.tabIndex = 0;
@@ -2333,6 +3167,12 @@
     }
   }
 
+  /**
+   * The sentence that says where the links are.
+   * @param {boolean} copied
+   * @param {number} resolvedCount
+   * @returns {string}
+   */
   function howToGetTheLinks(copied, resolvedCount) {
     if (copied) {
       return TEXT.linksCopied(resolvedCount);
@@ -2340,19 +3180,32 @@
     return resolvedCount ? TEXT.useButtons : '';
   }
 
-  // The FitGirl tab that opened this one answers for the list it sent (same nonce, checked
-  // origins both ways). Only then the run starts by itself.
+  /**
+   * The FitGirl tab that opened this one answers for the list it sent (same nonce, checked origins both ways). Only
+   * then the run starts by itself.
+   * @param {string} nonce
+   * @param {number} [wait]
+   * @returns {Promise<boolean>}
+   */
   function askOpener(nonce, wait = 3000) {
     return new Promise((resolve) => {
       const opener = window.opener;
       if (!opener) {
         return resolve(false);
       }
+      /**
+       * Settles the answer once and stops listening.
+       * @param {boolean} confirmed
+       */
       const done = (confirmed) => {
         window.removeEventListener('message', onMessage);
         clearTimeout(timeoutId);
         resolve(confirmed);
       };
+      /**
+       * The opener's answer: confirms when the nonce matches.
+       * @param {MessageEvent} event
+       */
       const onMessage = (event) => {
         if (event.source === opener && OPENER_ORIGINS.includes(event.origin) && event.data?.type === 'digrab:go' && event.data.nonce === nonce) {
           done(true);
@@ -2371,7 +3224,9 @@
   // ==================================================================== boot
   const FITGIRL_GAME_HOSTS = Object.freeze(['fitgirl-repacks.site', 'www.fitgirl-repacks.site']);
 
-  // Which panel to show depends on the site and on what the address carries.
+  /**
+   * Which panel to show depends on the site and on what the address carries.
+   */
   function boot() {
     if (location.hash === '#digrab-demo') {
       startDemo();
@@ -2386,6 +3241,9 @@
     }
   }
 
+  /**
+   * Starts the simulated run with sample links.
+   */
   function startDemo() {
     history.replaceState(null, '', location.pathname + location.search);
     if (!window.__digrabTestConfig) {
@@ -2394,7 +3252,9 @@
     ffMode(DEMO_LINKS, { demo: true, autostart: true });
   }
 
-  // Game pages only (one post). The FuckingFast spoiler already holds every part link.
+  /**
+   * Game pages only (one post). The FuckingFast spoiler already holds every part link.
+   */
   function bootGamePage() {
     const posts = document.querySelectorAll('article');
     if (posts.length === 1) {
@@ -2405,11 +3265,17 @@
     }
   }
 
+  /**
+   * Says the script does not work on this site.
+   */
   function showWrongSite() {
     const panel = createPanel();
     panel.body.append(createElement('div', { class: 'note warn' }, TEXT.wrongSite));
   }
 
+  /**
+   * Shows the run for a list in the address, the input box, or the small button.
+   */
   function bootFuckingfastPage() {
     const { hadList, links, nonce, capped } = readListFromAddress();
     if (hadList && !links.length) {
@@ -2423,9 +3289,13 @@
     }
   }
 
-  // A list passed in the address (#digrab=...): only fuckingfast part pages, and a sane number
-  // of them, whoever made the link. The list leaves the address so a reload won't start over.
+  /**
+   * A list passed in the address (#digrab=...): only fuckingfast part pages, and a sane number of them, whoever made
+   * the link. The list leaves the address so a reload won't start over.
+   * @returns {{ hadList: boolean, links: string[], nonce: string, capped: number }}
+   */
   function readListFromAddress() {
+    /** @type {{ hadList: boolean, links: string[], nonce: string, capped: number }} */
     const list = { hadList: false, links: [], nonce: '', capped: 0 };
     if (!location.hash.startsWith('#' + HASH_KEY)) {
       return list;
@@ -2446,10 +3316,15 @@
     return list;
   }
 
-  // Userscript on a regular fuckingfast page: only a small button.
+  /**
+   * Userscript on a regular fuckingfast page: only a small button.
+   */
   function showPill() {
     const pillHost = createElement('div');
     const root = pillHost.attachShadow({ mode: 'open' });
+    /**
+     * Replaces the small button with the full panel.
+     */
     const open = () => {
       pillHost.remove();
       ffMode();

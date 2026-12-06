@@ -1,11 +1,14 @@
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import unicorn from 'eslint-plugin-unicorn';
+import { jsdoc } from 'eslint-plugin-jsdoc';
 import globals from 'globals';
 
 export default [
   { ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'video/', '.claude/'] },
   js.configs.recommended,
+  // Types in JSDoc, checked by tsc (npm run typecheck): every function says what it does and takes.
+  { files: ['digrab.user.js'], ...jsdoc({ config: 'flat/recommended-typescript-flavor-error' }) },
   {
     files: ['digrab.user.js'],
     languageOptions: {
@@ -16,6 +19,11 @@ export default [
     plugins: { '@stylistic': stylistic, unicorn },
     // The code style in CONTRIBUTING.md, switched on one family at a time as the script meets it.
     rules: {
+      // A JSDoc says what a function does and the type of what it takes and gives; the names of the
+      // parameters say the rest, so a description for each one is not required.
+      'jsdoc/require-param-description': 'off',
+      'jsdoc/require-property-description': 'off',
+      'jsdoc/require-returns-description': 'off',
       // A catch that ignores an error says why in a comment (storage, clipboard, frames can throw).
       'no-empty': ['error', { allowEmptyCatch: false }],
       // Layout: braces on every block, one statement and one declaration per line, strict equality.

@@ -6,6 +6,8 @@ interface Window {
   __digrab?: { show(): void };
   /** Tests shorten the waits through this hook; nothing sets it in normal use. */
   __digrabTestConfig?: Record<string, number>;
+  /** Cloudflare's Turnstile, once its script has loaded in a frame. */
+  turnstile?: { render(container: HTMLElement, options: Record<string, unknown>): string };
 }
 
 /** Present only when a userscript manager runs the script. */

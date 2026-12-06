@@ -10,7 +10,8 @@
       "dom",
       "dom.iterable"
     ],
-    "types": []
+    "types": [],
+    "strictPropertyInitialization": false
   },
   "files": [
     "digrab.user.js",
