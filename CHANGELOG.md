@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-06
+
 ### Added
 - A clear message when a link carries a list in which nothing is a fuckingfast part page, and when a list is cut at 500 parts.
 
@@ -103,7 +105,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/digrab/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/paodelonga/digrab/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/paodelonga/digrab/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/paodelonga/digrab/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/paodelonga/digrab/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/paodelonga/digrab/compare/v2.2.0...v2.3.0
