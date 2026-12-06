@@ -274,7 +274,7 @@ test.describe('review fixes', () => {
   test('the pause countdown updates the note without replaying its animation', async ({ page }) => {
     await mockSites(page, { limited: rateLimiter({ from: 2, count: 3 }) });
     await page.goto(hashUrl(PARTS.slice(0, 3).map(ffLink)));
-    await runScript(page, { userscript: true, config: { ...FAST, backoff429: 3500 } });
+    await runScript(page, { userscript: true, config: { ...FAST, backoff429: 8000, backoffMax: 10_000 } });
     await pressStart(page);
     const p = panel(page);
     const note = p.locator('.note').first();

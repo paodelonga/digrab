@@ -26,6 +26,16 @@ function partHits(page) {
   return hits;
 }
 
+// Waits until no new part page request has been seen for a moment: a request the page sent
+// just before something happened can reach the test a little later on a busy machine.
+async function waitUntilQuiet(page, hits, quietMs = 500) {
+  let seen = -1;
+  while (hits.length !== seen) {
+    seen = hits.length;
+    await page.waitForTimeout(quietMs);
+  }
+}
+
 // Every visible row of buttons in the run view sits on one line (vertical centres within a few px).
 const rowLines = (page) => panel(page).locator('.body.flat .row').evaluateAll((rows) => rows
   .filter((r) => r.offsetParent)
@@ -91,11 +101,12 @@ test.describe('rate limit', () => {
     await p.getByRole('button', { name: 'Stop', exact: true }).click();
     const again = p.getByRole('button', { name: /^(Start|Resume)$/ }); // nothing finished yet: it reads Start
     await expect(again).toBeVisible();
-    const resumedAt = Date.now();
+    await waitUntilQuiet(page, hits);
+    const requestsBeforeResume = hits.length;
     await again.click();
     await expect(p.locator('.note.warn')).toContainText('rate limiting'); // the pause is still shown
     await page.waitForTimeout(2000);
-    expect(hits.filter((h) => h.at >= resumedAt)).toEqual([]);
+    expect(hits.length).toBe(requestsBeforeResume); // no request while the pause lasts
     await expect(p.locator('.note')).toContainText('Finished', { timeout: 30_000 });
     await expect(p.locator('.dot.ok')).toHaveCount(3);
   });
@@ -287,11 +298,14 @@ test.describe('part pages', () => {
     await p.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(p.locator('.frames iframe')).toHaveCount(0);
     await expect(p.locator('.list .item .st').filter({ hasText: 'Stopped' }).first()).toBeVisible();
+    await waitUntilQuiet(page, hits);
     const before = hits.length;
     await p.getByRole('button', { name: 'Retry failed (1)' }).click();
+    await expect.poll(() => hits.slice(before).map((h) => h.id), { timeout: 10_000 }).toEqual([REMOVED_ID]);
     await expect(p.locator('.dot.fail')).toHaveCount(1, { timeout: 10_000 });
     await expect(p.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
-    expect(hits.slice(before).map((h) => h.id)).toEqual([REMOVED_ID]);
+    await waitUntilQuiet(page, hits);
+    expect(hits.slice(before).map((h) => h.id)).toEqual([REMOVED_ID]); // only the failed part was tried again
   });
 });
 
