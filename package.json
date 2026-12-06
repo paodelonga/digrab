@@ -9,7 +9,7 @@
     "check": "node --check digrab.user.js && node scripts/check.mjs",
     "lint": "eslint .",
     "test": "playwright test",
-    "verify": "npm run check && npm run lint && npm run test:unit && npm test",
+    "verify": "npm run check && npm run lint && npm run typecheck && npm run test:unit && npm test",
     "bump": "node scripts/bump.mjs",
     "screens": "node scripts/screens.mjs",
     "demo-video": "node scripts/demo-video.mjs",

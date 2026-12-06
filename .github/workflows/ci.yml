@@ -67,6 +67,9 @@ jobs:
       - name: Lint
         if: steps.mode.outputs.mode != 'verified'
         run: npm run lint
+      - name: Types
+        if: steps.mode.outputs.mode != 'verified'
+        run: npm run typecheck
       - name: Unit tests
         if: steps.mode.outputs.mode != 'verified'
         run: npm run test:unit
