@@ -26,6 +26,16 @@ function partHits(page) {
   return hits;
 }
 
+// Waits until no new part page request has been seen for a moment: a request the page sent
+// just before something happened can reach the test a little later on a busy machine.
+async function waitUntilQuiet(page, hits, quietMs = 500) {
+  let seen = -1;
+  while (hits.length !== seen) {
+    seen = hits.length;
+    await page.waitForTimeout(quietMs);
+  }
+}
+
 // Every visible row of buttons in the run view sits on one line (vertical centres within a few px).
 const rowLines = (page) => panel(page).locator('.body.flat .row').evaluateAll((rows) => rows
   .filter((r) => r.offsetParent)
@@ -91,11 +101,12 @@ test.describe('rate limit', () => {
     await p.getByRole('button', { name: 'Stop', exact: true }).click();
     const again = p.getByRole('button', { name: /^(Start|Resume)$/ }); // nothing finished yet: it reads Start
     await expect(again).toBeVisible();
-    const resumedAt = Date.now();
+    await waitUntilQuiet(page, hits);
+    const requestsBeforeResume = hits.length;
     await again.click();
     await expect(p.locator('.note.warn')).toContainText('rate limiting'); // the pause is still shown
     await page.waitForTimeout(2000);
-    expect(hits.filter((h) => h.at >= resumedAt)).toEqual([]);
+    expect(hits.length).toBe(requestsBeforeResume); // no request while the pause lasts
     await expect(p.locator('.note')).toContainText('Finished', { timeout: 30_000 });
     await expect(p.locator('.dot.ok')).toHaveCount(3);
   });
@@ -174,7 +185,7 @@ test.describe('export', () => {
 test.describe('Recent', () => {
   test('stored entries are checked when read', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate(() => localStorage.setItem('digrab:history', JSON.stringify([
       'junk', null, { links: ['javascript:alert(1)'] }, { links: 'https://dl.fuckingfast.co/dl/a' },
       { id: 3, at: Date.now(), game: 'Good‮game', total: 1, ok: 1, links: ['https://dl.fuckingfast.co/dl/ok'] },
     ])));
@@ -188,7 +199,7 @@ test.describe('Recent', () => {
 
   test('keeps the last 15 runs', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate(() => localStorage.setItem('ffgrab:history', JSON.stringify(Array.from({ length: 20 }, (_, i) => (
+    await page.evaluate(() => localStorage.setItem('digrab:history', JSON.stringify(Array.from({ length: 20 }, (_, i) => (
       { id: i + 1, at: Date.now() - i * 60_000, game: `Game ${i + 1}`, total: 1, ok: 1, links: [`https://dl.fuckingfast.co/dl/${i}`] })))));
     await runScript(page);
     await expect(panel(page).locator('.hist .item')).toHaveCount(15);
@@ -199,9 +210,9 @@ test.describe('Recent', () => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
     await runScript(page);
     await expect(panel(page).locator('label.item').first()).toBeVisible();
-    await page.evaluate(() => window.postMessage({ type: 'ffgrab:run', entry: { id: 1, links: ['https://dl.fuckingfast.co/dl/x'] } }, '*'));
+    await page.evaluate(() => window.postMessage({ type: 'digrab:run', entry: { id: 1, links: ['https://dl.fuckingfast.co/dl/x'] } }, '*'));
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => localStorage.getItem('ffgrab:history'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('digrab:history'))).toBeNull();
   });
 });
 
@@ -287,11 +298,14 @@ test.describe('part pages', () => {
     await p.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(p.locator('.frames iframe')).toHaveCount(0);
     await expect(p.locator('.list .item .st').filter({ hasText: 'Stopped' }).first()).toBeVisible();
+    await waitUntilQuiet(page, hits);
     const before = hits.length;
     await p.getByRole('button', { name: 'Retry failed (1)' }).click();
+    await expect.poll(() => hits.slice(before).map((h) => h.id), { timeout: 10_000 }).toEqual([REMOVED_ID]);
     await expect(p.locator('.dot.fail')).toHaveCount(1, { timeout: 10_000 });
     await expect(p.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
-    expect(hits.slice(before).map((h) => h.id)).toEqual([REMOVED_ID]);
+    await waitUntilQuiet(page, hits);
+    expect(hits.slice(before).map((h) => h.id)).toEqual([REMOVED_ID]); // only the failed part was tried again
   });
 });
 
@@ -313,7 +327,7 @@ test.describe('fuckingfast side', () => {
     await page.goto('https://fuckingfast.co/');
     await runScript(page, { userscript: true });
     await expect(panel(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'FF Grabber' }).click();
+    await page.getByRole('button', { name: 'Digrab' }).click();
     await expect(panel(page).getByRole('textbox')).toBeVisible();
   });
 
@@ -358,7 +372,7 @@ test.describe('texts', () => {
 test.describe('design system', () => {
   test('controls follow the size tokens, and disabled never looks like a primary action', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
-    await page.evaluate((links) => localStorage.setItem('ffgrab:history', JSON.stringify([
+    await page.evaluate((links) => localStorage.setItem('digrab:history', JSON.stringify([
       { id: 1, at: Date.now(), game: 'Example Game', total: 2, ok: 2, links },
     ])), PARTS.slice(0, 2).map((x) => dlLink(x.id)));
     await runScript(page);

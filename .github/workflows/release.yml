@@ -54,7 +54,7 @@ jobs:
         run: node scripts/changelog.mjs "${TAG#v}" > notes.md
 
       # The script goes up in the same call that creates the release, so the release never
-      # appears without it (the README links to releases/latest/download/ff-grabber.user.js).
+      # appears without it (the README links to releases/latest/download/digrab.user.js).
       # Only the highest version is marked Latest. Immutable releases: once published, a release
       # (and its script) can't be changed, so what users installed is exactly what was released.
       - name: Create or update the release
@@ -67,7 +67,7 @@ jobs:
           case "$state" in
             published) echo "::notice::$TAG is already published (releases are immutable); nothing to do." ;;
             draft)
-              gh release upload "$TAG" ff-grabber.user.js --clobber
+              gh release upload "$TAG" digrab.user.js --clobber
               gh release edit "$TAG" --title "$TAG" --notes-file notes.md --draft=false "$latest" ;;
-            *) gh release create "$TAG" ff-grabber.user.js --title "$TAG" --notes-file notes.md --verify-tag "$latest" ;;
+            *) gh release create "$TAG" digrab.user.js --title "$TAG" --notes-file notes.md --verify-tag "$latest" ;;
           esac
