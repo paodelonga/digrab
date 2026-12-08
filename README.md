@@ -162,7 +162,7 @@ Open one part page by hand and see whether Cloudflare shows a challenge. Pass it
 <details>
 <summary><b>HTTP 429</b></summary>
 
-FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Pause and Resume does not shorten the pause. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
+FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Pause and Resume does not shorten the wait. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
 </details>
 
 <details>

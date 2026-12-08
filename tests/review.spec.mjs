@@ -62,7 +62,7 @@ test.describe('footer', () => {
       await btn('Pause', 'Pausar').click();
       await expect(btn('Resume', 'Continuar')).toBeVisible();
       await expect(panel(page).getByRole('button', { name: /^(Retry failed|Tentar de novo) \(1\)$/ })).toBeVisible();
-      expect(await rowLines(page)).toEqual([true, true]); // stopped, with a failure: the widest state
+      expect(await rowLines(page)).toEqual([true, true]); // paused, with a failure: the widest state
 
       await btn('Resume', 'Continuar').click();
       await expect(panel(page).locator('.note')).toContainText(pt ? 'prontas' : 'done', { timeout: 45_000 });
@@ -90,6 +90,14 @@ test.describe('footer', () => {
 });
 
 test.describe('rate limit', () => {
+  test('each part counts down as waiting, not as paused by you', async ({ page }) => {
+    await mockSites(page, { limited: rateLimiter({ from: 1, count: 1 }) });
+    await page.goto(hashUrl(PARTS.slice(0, 3).map(ffLink)));
+    await runScript(page, { userscript: true, config: { ...FAST, backoff429: 8000, backoffMax: 10000 } });
+    await pressStart(page);
+    await expect(panel(page).locator('.item .st').filter({ hasText: /^Waiting: \d+s$/ }).first()).toBeVisible({ timeout: 10_000 });
+  });
+
   test('Resume during a pause keeps the pause (no request before it ends)', async ({ page }) => {
     await mockSites(page, { limited: rateLimiter({ from: 1, count: 1 }) });
     const hits = partHits(page);
