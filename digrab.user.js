@@ -786,7 +786,7 @@
       --text: #e7e9ee; --text-2: #c9d1e0; --text-muted: #9aa3b2; --text-faint: #8b93a1; --text-off: #6b7280; --text-max: #fff;
       /* accent and interaction */
       --accent: #2563eb; --accent-hover: #1d4ed8; --on-accent: #fff; /* 5.2:1 */
-      --focus: #93c5fd; --link: #7fb0ff; --scroll: #4b5361;
+      --focus: #93c5fd; --link: #60a5fa; --scroll: #4b5361;
       /* status: the dot/bar colour, plus a background and a foreground for messages */
       --ok: #22c55e;   --ok-bg: #13281b;   --ok-fg: #b8f0c9;   --ok-flash: rgba(34, 197, 94, .18);
       --warn: #f59e0b; --warn-bg: #33270f; --warn-fg: #fcd9a0;

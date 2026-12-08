@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - New Digrab icon in the userscript manager, with a 64 px version for the places that show it larger.
 - The panel title bar and the small button on fuckingfast show the Digrab symbol.
+- Links in the panel use the brand's light blue.
 
 ## [3.0.0] - 2026-12-06
 
