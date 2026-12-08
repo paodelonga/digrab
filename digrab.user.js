@@ -1264,6 +1264,8 @@
     /** @type {boolean} */
     hasLeftAnchor;
     /** @type {number} */
+    pressY;
+    /** @type {number} */
     pointerY;
     /** @type {number} */
     scrollTimer;
@@ -1285,6 +1287,7 @@
       this.anchorIndex = anchorIndex;
       this.coveredIndex = anchorIndex;
       this.hasLeftAnchor = false;
+      this.pressY = pointerY;
       this.pointerY = pointerY;
       this.coverUpTo(anchorIndex);
       this.scrollTimer = setInterval(() => this.scrollAtEdge(), TIMING.DRAG_SCROLL_TICK_MS);
@@ -1355,8 +1358,19 @@
     }
 
     /**
-     * How far to scroll now: negative up, positive down, 0 away from the edges. A press that has not left its row
-     * only scrolls from outside the list, so a click on a row at the edge stays a click.
+     * Whether the strip inside an edge may scroll towards it: only once the drag has left its row, so a click on a
+     * row at the edge stays a click, and only on the side of the press the pointer has moved to, so dragging away
+     * from a cut-off row does not scroll back past it.
+     * @param {boolean} isUp
+     * @returns {boolean}
+     */
+    canScrollInside(isUp) {
+      const isTowardsEdge = isUp ? this.pointerY < this.pressY : this.pointerY > this.pressY;
+      return this.hasLeftAnchor && isTowardsEdge;
+    }
+
+    /**
+     * How far to scroll now: negative up, positive down, 0 away from the edges. Outside the list it always scrolls.
      * @returns {number}
      */
     scrollStep() {
@@ -1364,12 +1378,13 @@
       const intoTop = top + DRAG_SCROLL.EDGE_PX - this.pointerY;
       const intoBottom = this.pointerY - (bottom - DRAG_SCROLL.EDGE_PX);
       const distance = Math.max(intoTop, intoBottom, 0);
+      const isUp = intoTop > intoBottom;
       const isOutside = this.pointerY < top || this.pointerY > bottom;
-      if (!isOutside && !this.hasLeftAnchor) {
+      if (!isOutside && !this.canScrollInside(isUp)) {
         return 0;
       }
       const step = Math.min(Math.ceil(distance / DRAG_SCROLL.DISTANCE_PER_STEP_PX), DRAG_SCROLL.MAX_STEP_PX);
-      return intoTop > intoBottom ? -step : step;
+      return isUp ? -step : step;
     }
 
     /**
@@ -1604,7 +1619,7 @@
 
     /**
      * Follows a drag wherever the pointer goes and while the list scrolls under it, and ends it when the button is
-     * released, the window loses focus or the panel closes.
+     * released, the window loses focus, a context menu opens (it can swallow the release) or the panel closes.
      */
     listenForDrag() {
       const { signal } = this.panel;
@@ -1614,7 +1629,7 @@
       const endDrag = () => {
         this.endDrag();
       };
-      for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
+      for (const eventName of ['pointerup', 'pointercancel', 'blur', 'contextmenu']) {
         window.addEventListener(eventName, endDrag, { signal });
       }
       signal.addEventListener('abort', endDrag);
@@ -1630,8 +1645,10 @@
       if (!this.drag || event.pointerType === 'touch') {
         return;
       }
-      if (!(event.buttons & 1)) {
-        this.endDrag(); // released outside the window
+      const isReleased = !(event.buttons & 1); // released outside the window
+      const isListHidden = !this.list.getClientRects().length; // minimized: no row has a place any more
+      if (isReleased || isListHidden) {
+        this.endDrag();
         return;
       }
       this.drag.moveTo(event.clientY);

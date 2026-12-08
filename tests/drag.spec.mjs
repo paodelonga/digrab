@@ -8,6 +8,8 @@ const NAME_OFFSET_PX = 40; // how far into a row the pointer goes: on the file n
 const BEYOND_EDGE_PX = 60;
 const MOVE_STEPS = 8;
 const SCROLL_PAUSE_MS = 300;
+const SLIVER_PX = 6; // how much of a cut-off row still shows
+const NUDGE_PX = 6; // enough to leave that row, not the strip that scrolls
 
 const partNumber = (number) => String(number).padStart(2, '0');
 const longPaste = `<!doctype html><meta charset="utf-8"><div id="prettymessage">${Array.from({ length: PART_COUNT }, (_, index) => {
@@ -175,10 +177,56 @@ test('after the button is released the list stops scrolling and ignores the poin
   await page.mouse.move(edges.x, edges.bottom + BEYOND_EDGE_PX, { steps: MOVE_STEPS });
   await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
   await page.mouse.up();
-  const stoppedAt = { scroll: await scrollTop(page), ticked: await ticked(page) };
+  await list(page).evaluate((element) => { element.scrollTop = 0; }); // room to move, if anything still scrolls
+  const tickedAtRelease = await ticked(page);
   await page.waitForTimeout(SCROLL_PAUSE_MS);
   await page.mouse.move(edges.x, edges.top + 40, { steps: MOVE_STEPS });
-  expect({ scroll: await scrollTop(page), ticked: await ticked(page) }).toEqual(stoppedAt);
+  expect({ scroll: await scrollTop(page), ticked: await ticked(page) }).toEqual({ scroll: 0, ticked: tickedAtRelease });
+});
+
+// Scrolls the list so that only a sliver of one row shows at its top or bottom edge.
+const leaveSliver = (page, number, edge) => list(page).evaluate((element, { index, edge, sliver }) => {
+  const shown = element.getBoundingClientRect();
+  const row = element.children[index].getBoundingClientRect();
+  element.scrollTop += edge === 'top' ? row.bottom - shown.top - sliver : row.top - shown.top - element.clientHeight + sliver;
+}, { index: number - 1, edge, sliver: SLIVER_PX });
+
+for (const { edge, direction, inward } of [{ edge: 'top', direction: 'down', inward: 1 }, { edge: 'bottom', direction: 'up', inward: -1 }]) {
+  test(`dragging ${direction} from a cut-off row at the ${edge} does not scroll the other way`, async ({ page }) => {
+    await leaveSliver(page, 12, edge);
+    const edges = await listEdges(page);
+    const start = await scrollTop(page);
+    const pressY = edges[edge] + inward * (SLIVER_PX / 2);
+    await page.mouse.move(edges.x, pressY);
+    await page.mouse.down();
+    await page.mouse.move(edges.x, pressY + inward * NUDGE_PX, { steps: 3 });
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+    await page.mouse.up();
+    expect(await scrollTop(page)).toBe(start);
+    expect(await ticked(page)).toBe(inward === 1 ? '12-13' : '11-12');
+  });
+}
+
+test('a panel minimized during a drag ends it', async ({ page }) => {
+  await panel(page).getByRole('button', { name: 'Minimize' }).focus();
+  await pressOn(page, 8);
+  await moveTo(page, 10);
+  const point = await pointOn(page, 10);
+  await page.keyboard.press('Enter');
+  await expect(panel(page).locator('.panel.min')).toBeVisible();
+  await page.mouse.move(point.x + 3, point.y + 1);
+  await page.mouse.up();
+  expect(await ticked(page)).toBe('8-10');
+});
+
+test('a context menu during a drag ends it', async ({ page }) => {
+  await pressOn(page, 2);
+  await moveTo(page, 4);
+  await page.mouse.down({ button: 'right' });
+  await moveTo(page, 7);
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.up();
+  expect(await ticked(page)).toBe('2-4');
 });
 
 test('the keyboard still toggles one part after a drag', async ({ page }) => {
