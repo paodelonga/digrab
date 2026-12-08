@@ -14,20 +14,20 @@ const errors = [];
 const fail = (msg) => errors.push(msg);
 
 // ---- icons ------------------------------------------------------------------
-// Both come from the brand kit and travel inside the file, so installing needs no extra request.
+// Both are the Digrab symbol and travel inside the file, so installing needs no extra request.
 // Managers without @icon64 scale @icon, hence a vector there and a 64 px bitmap in @icon64.
 function checkIcons(meta) {
   const ICON64_SIDE_PX = 64;
   // A PNG starts with its signature and the IHDR chunk header; width and height follow.
   const PNG_WIDTH_OFFSET = 16;
   const PNG_HEIGHT_OFFSET = 20;
+  const PNG_DIMENSION_BYTES = 4;
   const icon = decodeDataUri(meta.icon?.[0], 'image/svg+xml');
   if (!icon?.toString('utf8').includes('<title>Digrab</title>')) {
     fail('@icon should be the Digrab symbol as a base64 SVG data URI');
   }
-  checkPanelSymbol(icon?.toString('utf8') ?? '');
   const icon64 = decodeDataUri(meta.icon64?.[0], 'image/png');
-  const isExpectedSize = icon64?.length > PNG_HEIGHT_OFFSET
+  const isExpectedSize = icon64?.length >= PNG_HEIGHT_OFFSET + PNG_DIMENSION_BYTES
     && icon64.readUInt32BE(PNG_WIDTH_OFFSET) === ICON64_SIDE_PX
     && icon64.readUInt32BE(PNG_HEIGHT_OFFSET) === ICON64_SIDE_PX;
   if (!isExpectedSize) {
@@ -35,11 +35,20 @@ function checkIcons(meta) {
   }
 }
 
-// The panel draws the symbol itself; a change to one drawing must reach the other.
-function checkPanelSymbol(iconSvg) {
-  for (const name of ['TILE_PATH', 'STRANDS_PATH', 'STRANDS_TRANSFORM']) {
-    const drawing = SRC.match(new RegExp(`\\b${name}: '([^']+)'`))?.[1];
-    if (!drawing || !iconSvg.includes(`"${drawing}"`)) {
+// The panel draws the symbol itself; a change to the shape of one drawing must reach the other.
+// Colours are not compared: the panel paints the symbol from its design tokens.
+function checkPanelSymbol(meta) {
+  const iconSvg = decodeDataUri(meta.icon?.[0], 'image/svg+xml')?.toString('utf8') ?? '';
+  const SVG_ATTRIBUTE_BY_NAME = {
+    TILE_PATH: 'd',
+    STRANDS_PATH: 'd',
+    STRANDS_TRANSFORM: 'transform',
+    STRANDS_WIDTH: 'stroke-width',
+    STRANDS_LINECAP: 'stroke-linecap',
+  };
+  for (const [name, attribute] of Object.entries(SVG_ATTRIBUTE_BY_NAME)) {
+    const value = SRC.match(new RegExp(`\\b${name}: '([^']+)'`))?.[1];
+    if (!value || !iconSvg.includes(`${attribute}="${value}"`)) {
       fail(`BRAND_MARK.${name} differs from the drawing in @icon`);
     }
   }
@@ -88,6 +97,7 @@ if (!header) {
   // Some managers read @include, others @match: both lists must say the same.
   if ((meta.include || []).join() !== (meta.match || []).join()) fail('@include and @match should list the same sites');
   checkIcons(meta);
+  checkPanelSymbol(meta);
   console.log(`header ok: ${meta.name?.[0] ?? '(no @name)'} ${version}`);
 }
 

@@ -291,6 +291,8 @@
     TILE_PATH: 'M0 19.4C0 2.91 2.91 0 19.4 0L28.6 0C45.09 0 48 2.91 48 19.4L48 28.6C48 45.09 45.09 48 28.6 48L19.4 48C2.91 48 0 45.09 0 28.6Z',
     STRANDS_PATH: 'M12 10.5L12 23.77A6 6 0 0 0 13.76 28.01L24 38.25M24 16.5L24 38.25M36 22.5L36 23.77A6 6 0 0 1 34.24 28.01L24 38.25',
     STRANDS_TRANSFORM: 'translate(0 -0.375)',
+    STRANDS_WIDTH: '5.8',
+    STRANDS_LINECAP: 'round',
   });
 
   // ------------------------------------------------------------------- i18n
@@ -725,6 +727,7 @@
       createSvgElement('path', { class: 'mark-tile', d: BRAND_MARK.TILE_PATH }),
       createSvgElement('path', {
         class: 'mark-strands', d: BRAND_MARK.STRANDS_PATH, transform: BRAND_MARK.STRANDS_TRANSFORM,
+        'stroke-width': BRAND_MARK.STRANDS_WIDTH, 'stroke-linecap': BRAND_MARK.STRANDS_LINECAP,
       }),
     );
     return mark;
@@ -831,7 +834,7 @@
     /* ---- brand symbol (its geometry is BRAND_MARK) ---- */
     .mark { flex: none; width: var(--mark); height: var(--mark); }
     .mark-tile { fill: var(--accent); }
-    .mark-strands { fill: none; stroke: var(--on-accent); stroke-width: 5.8; stroke-linecap: round; }
+    .mark-strands { fill: none; stroke: var(--on-accent); }
 
     /* ---- badge ---- */
     .badge { font-weight: var(--fw-medium); font-size: var(--fs-xs); color: var(--text-muted); background: var(--surface-2);

@@ -17,7 +17,7 @@ npm run verify
 
 That runs the same checks CI runs (plus `npm run test:unit`, the unit tests of the scripts):
 
-- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs, `@icon` and `@icon64`, and that the symbol the panel draws matches `@icon`) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `TEXT.key` the code uses exists), and that no file uses the project's old name (the changelog and `tests/legacy-names.mjs` excepted).
+- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs, `@icon` and `@icon64`, and that the shape of the symbol the panel draws matches `@icon`) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `TEXT.key` the code uses exists), and that no file uses the project's old name (the changelog and `tests/legacy-names.mjs` excepted).
 - `npm run lint`: ESLint, with the code style below (names, constants, function size, JSDoc).
 - `npm run typecheck`: TypeScript checks the script's JSDoc types without building anything (`tsconfig.json`, strict).
 - `npm test`: Playwright in Chromium and Firefox. The FitGirl paste, a game page and fuckingfast part pages are served from local fixtures (`tests/fixtures.mjs`), so the tests never reach the real sites or Cloudflare. The part pages copy the real flow: the first click opens an ad, the second answers with `HX-Redirect`.
