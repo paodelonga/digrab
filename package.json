@@ -1,6 +1,6 @@
 {
   "name": "digrab",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Development tooling for the Digrab userscript (the script itself has no dependencies).",
   "license": "MIT",

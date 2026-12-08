@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-08
+
 ### Changed
 - New Digrab icon in the userscript manager, with a 64 px version for the places that show it larger.
 - The panel title bar and the small button on fuckingfast show the Digrab symbol.
@@ -116,7 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/digrab/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/paodelonga/digrab/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/paodelonga/digrab/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/paodelonga/digrab/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/paodelonga/digrab/compare/v2.3.1...v2.4.0
 [2.3.1]: https://github.com/paodelonga/digrab/compare/v2.3.0...v2.3.1
