@@ -67,7 +67,7 @@ As atualizações chegam pelo mesmo link.
 ## Como usar
 
 1. Abra a página do jogo no site da FitGirl. Com o userscript, o painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
-2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre a lista para marcar ou desmarcar várias de uma vez, ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
+2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre as linhas para inverter a marcação delas (marcadas são desmarcadas e vice-versa; a lista rola quando você chega às bordas), ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
    - Userscript: ela começa sozinha (a aba da FitGirl confirma a lista que mandou). Se o navegador bloquear a aba nova, use o link *Abra ela aqui*; essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#digrab=` que não veio da sua aba da FitGirl.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.

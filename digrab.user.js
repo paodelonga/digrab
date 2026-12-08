@@ -227,6 +227,13 @@
     COOLDOWN_TICK_MS: 1_000, // the pause countdown in the note
     COOLDOWN_POLL_MS: 250, // how often a waiting part checks for a free slot
     FRAMES_CLOSE_DELAY_MS: 400, // the next part starting right away should not make the frames blink
+    DRAG_SCROLL_TICK_MS: 16, // how often a drag at the edge of the part list scrolls it
+  });
+  // A drag at the edge of the part list, or beyond it, scrolls it: faster the further the pointer goes.
+  const DRAG_SCROLL = Object.freeze({
+    EDGE_PX: 16, // the strip inside each edge that already scrolls
+    DISTANCE_PER_STEP_PX: 4, // each tick scrolls 1px for this much distance into the strip and beyond
+    MAX_STEP_PX: 24,
   });
   // The captcha widget sizes itself as it loads, so it is centered more than once.
   const CAPTCHA_CENTER_DELAYS_MS = Object.freeze(Object.values({ atOnce: 0, early: 400, late: 1_200 }));
@@ -301,7 +308,7 @@
       scriptNotCopied: 'Não consegui copiar o Script, use o botão abaixo. ',
       allowPasting: 'Na primeira vez o navegador pede para digitar "allow pasting" e dar Enter.',
       copyScript: 'Copiar script', copied: 'Copiado', copyFailed: 'Não copiou',
-      shiftTip: 'Arraste para marcar várias. Shift+clique marca um intervalo.',
+      shiftTip: 'Arraste para marcar ou desmarcar várias. Shift+clique marca um intervalo.',
       copyList: 'Copiar lista de partes',
       wrongSite: 'Abra a página de um jogo da FitGirl, uma paste da FitGirl ou uma página do fuckingfast.co.',
       history: 'Recentes',
@@ -370,7 +377,7 @@
       scriptNotCopied: 'Could not copy the script, use the button below. ',
       allowPasting: 'The first time, the browser asks you to type "allow pasting".',
       copyScript: 'Copy script', copied: 'Copied', copyFailed: 'Couldn’t copy',
-      shiftTip: 'Drag to tick several. Shift+click ticks a range.',
+      shiftTip: 'Drag to tick or untick several. Shift+click ticks a range.',
       copyList: 'Copy part list',
       wrongSite: 'Open a FitGirl game page, a FitGirl paste or a fuckingfast.co page.',
       history: 'Recent',
@@ -1239,6 +1246,150 @@
     }
   }
 
+  // One press-and-drag over the part list. Every row between the one it started on and the one under the pointer is
+  // flipped from the state it had when the button went down; a row the drag no longer covers gets that state back.
+  class DragSelection {
+    /** @type {HTMLElement} */
+    list;
+    /** @type {ListItem[]} */
+    items;
+    /** @type {() => void} */
+    onChange;
+    /** @type {boolean[]} */
+    checkedBefore;
+    /** @type {number} */
+    anchorIndex;
+    /** @type {number} */
+    coveredIndex;
+    /** @type {boolean} */
+    hasLeftAnchor;
+    /** @type {number} */
+    pointerY;
+    /** @type {number} */
+    scrollTimer;
+
+    /**
+     * Flips the row the drag starts on and starts watching the edges of the list.
+     * @param {object} options
+     * @param {HTMLElement} options.list The element that holds the rows and scrolls.
+     * @param {ListItem[]} options.items
+     * @param {number} options.anchorIndex The row the button went down on.
+     * @param {number} options.pointerY
+     * @param {() => void} options.onChange Called after the checkboxes change.
+     */
+    constructor({ list, items, anchorIndex, pointerY, onChange }) {
+      this.list = list;
+      this.items = items;
+      this.onChange = onChange;
+      this.checkedBefore = items.map((item) => item.box.checked);
+      this.anchorIndex = anchorIndex;
+      this.coveredIndex = anchorIndex;
+      this.hasLeftAnchor = false;
+      this.pointerY = pointerY;
+      this.coverUpTo(anchorIndex);
+      this.scrollTimer = setInterval(() => this.scrollAtEdge(), TIMING.DRAG_SCROLL_TICK_MS);
+    }
+
+    /**
+     * Takes the pointer's new height and covers up to the row there.
+     * @param {number} pointerY
+     */
+    moveTo(pointerY) {
+      this.pointerY = pointerY;
+      this.follow();
+    }
+
+    /**
+     * Covers up to the row now under the pointer, if it is another one.
+     */
+    follow() {
+      const index = this.rowIndexAtPointer();
+      if (index !== this.coveredIndex) {
+        this.hasLeftAnchor = true;
+        this.coverUpTo(index);
+        this.onChange();
+      }
+    }
+
+    /**
+     * Flips the shown rows from the anchor to this one and gives every other row its state from before.
+     * @param {number} toIndex
+     */
+    coverUpTo(toIndex) {
+      this.coveredIndex = toIndex;
+      const first = Math.min(this.anchorIndex, toIndex);
+      const last = Math.max(this.anchorIndex, toIndex);
+      for (const [index, item] of this.items.entries()) {
+        const isCovered = index >= first && index <= last && !item.row.classList.contains('hide');
+        item.box.checked = isCovered ? !this.checkedBefore[index] : this.checkedBefore[index];
+      }
+    }
+
+    /**
+     * The part of the list the window shows, top and bottom.
+     * @returns {{ top: number, bottom: number }}
+     */
+    shownEdges() {
+      const bounds = this.list.getBoundingClientRect();
+      return { top: Math.max(bounds.top, 0), bottom: Math.min(bounds.bottom, window.innerHeight) };
+    }
+
+    /**
+     * The shown row at the pointer's height; beyond an edge of the list, the row at that edge.
+     * @returns {number}
+     */
+    rowIndexAtPointer() {
+      const { top, bottom } = this.shownEdges();
+      const height = Math.min(Math.max(this.pointerY, top), bottom - 1);
+      let lastShownIndex = this.anchorIndex;
+      for (const [index, item] of this.items.entries()) {
+        if (item.row.classList.contains('hide')) {
+          continue;
+        }
+        if (item.row.getBoundingClientRect().bottom > height) {
+          return index;
+        }
+        lastShownIndex = index;
+      }
+      return lastShownIndex;
+    }
+
+    /**
+     * How far to scroll now: negative up, positive down, 0 away from the edges. A press that has not left its row
+     * only scrolls from outside the list, so a click on a row at the edge stays a click.
+     * @returns {number}
+     */
+    scrollStep() {
+      const { top, bottom } = this.shownEdges();
+      const intoTop = top + DRAG_SCROLL.EDGE_PX - this.pointerY;
+      const intoBottom = this.pointerY - (bottom - DRAG_SCROLL.EDGE_PX);
+      const distance = Math.max(intoTop, intoBottom, 0);
+      const isOutside = this.pointerY < top || this.pointerY > bottom;
+      if (!isOutside && !this.hasLeftAnchor) {
+        return 0;
+      }
+      const step = Math.min(Math.ceil(distance / DRAG_SCROLL.DISTANCE_PER_STEP_PX), DRAG_SCROLL.MAX_STEP_PX);
+      return intoTop > intoBottom ? -step : step;
+    }
+
+    /**
+     * Scrolls the list while the pointer is at an edge; the scroll event then covers the rows that came into view.
+     */
+    scrollAtEdge() {
+      const step = this.scrollStep();
+      if (step) {
+        this.list.scrollTop += step;
+      }
+    }
+
+    /**
+     * Stops watching the edges.
+     */
+    stop() {
+      clearInterval(this.scrollTimer);
+    }
+  }
+
   // The list of parts on a FitGirl page or paste: tick the ones to get, then open them on
   // fuckingfast. Recent runs come back from that tab and show up here too.
   class PartList {
@@ -1252,7 +1403,7 @@
     prefix;
     /** @type {number} */
     lastIndex;
-    /** @type {{ value: boolean } | null} */
+    /** @type {DragSelection | null} */
     drag;
     /** @type {boolean} */
     swallowClick;
@@ -1285,7 +1436,7 @@
       this.links = links;
       this.prefix = namePrefix(links.map(fileNameOf));
       this.lastIndex = -1; // the row a Shift+click range starts from
-      this.drag = null; // { value } while a drag ticks or unticks rows
+      this.drag = null; // set while the mouse button is down on a row
       this.swallowClick = false;
       this.sentNonces = new Set();
       this.getLinksButton = createElement('button', { class: 'btn primary big' });
@@ -1307,7 +1458,7 @@
       if (game) {
         this.panel.setTitle(game);
       }
-      this.listenForDragEnd();
+      this.listenForDrag();
       this.items.forEach((item) => this.list.append(item.row));
       this.filter.addEventListener('input', () => this.applyFilter());
       this.getLinksButton.addEventListener('click', () => this.openOnFuckingfast());
@@ -1371,10 +1522,10 @@
     }
 
     /**
-     * Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every row it passes (the first row
-     * decides which), Shift+click applies a range. The mouse path sets the state itself and swallows the click that
-     * follows, because the click a <label> forwards to its box can lose the Shift key in some browsers. Touch and
-     * keyboard keep the native checkbox behaviour.
+     * Mouse on any part of a row (box or name): click toggles, drag flips every row it covers, Shift+click applies a
+     * range. The mouse path sets the state itself and swallows the click that follows, because the click a <label>
+     * forwards to its box can lose the Shift key in some browsers. Touch and keyboard keep the native checkbox
+     * behaviour.
      * @param {string} link
      * @param {number} index
      * @returns {ListItem}
@@ -1386,7 +1537,6 @@
         box, createElement('span', { class: 'name' }, shortName(file, this.prefix)));
       const item = { link, file, checked: true, box, row };
       item.row.addEventListener('pointerdown', (event) => this.onRowPointerDown(event, item, index));
-      item.row.addEventListener('pointerenter', (event) => this.onRowPointerEnter(event, item));
       item.row.addEventListener('click', (event) => {
         if (this.swallowClick) {
           event.preventDefault(); // stops the label from toggling the box again
@@ -1404,7 +1554,7 @@
     }
 
     /**
-     * Mouse down on a row: toggles it, starts a drag, or ticks a range with Shift.
+     * Mouse down on a row: starts a drag from it, or ticks a range with Shift.
      * @param {PointerEvent} event
      * @param {ListItem} item
      * @param {number} index
@@ -1415,16 +1565,26 @@
       }
       event.preventDefault();
       this.swallowClick = true;
-      const value = !item.box.checked;
       if (event.shiftKey && this.lastIndex >= 0) {
-        this.tickRange(this.lastIndex, index, value);
+        this.tickRange(this.lastIndex, index, !item.box.checked);
       } else {
-        item.box.checked = value;
-        this.drag = { value };
-        this.list.classList.add('dragging');
+        this.startDrag(index, event.clientY);
       }
       this.lastIndex = index;
       this.sync();
+    }
+
+    /**
+     * Starts a drag, which flips the row it starts on at once.
+     * @param {number} anchorIndex
+     * @param {number} pointerY
+     */
+    startDrag(anchorIndex, pointerY) {
+      this.drag?.stop();
+      this.drag = new DragSelection({
+        list: this.list, items: this.items, anchorIndex, pointerY, onChange: () => this.sync(),
+      });
+      this.list.classList.add('dragging');
     }
 
     /**
@@ -1443,26 +1603,11 @@
     }
 
     /**
-     * The pointer enters a row during a drag: gives it the drag's value.
-     * @param {PointerEvent} event
-     * @param {ListItem} item
+     * Follows a drag wherever the pointer goes and while the list scrolls under it, and ends it when the button is
+     * released, the window loses focus or the panel closes.
      */
-    onRowPointerEnter(event, item) {
-      if (this.drag && !(event.buttons & 1)) {
-        this.endDrag(); // released outside the window
-        return;
-      }
-      if (!this.drag || item.box.checked === this.drag.value) {
-        return;
-      }
-      item.box.checked = this.drag.value;
-      this.sync();
-    }
-
-    /**
-     * Ends a drag wherever the pointer is released, or when the window loses focus.
-     */
-    listenForDragEnd() {
+    listenForDrag() {
+      const { signal } = this.panel;
       /**
        * Ends the drag.
        */
@@ -1470,14 +1615,33 @@
         this.endDrag();
       };
       for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
-        window.addEventListener(eventName, endDrag, { signal: this.panel.signal });
+        window.addEventListener(eventName, endDrag, { signal });
       }
+      signal.addEventListener('abort', endDrag);
+      window.addEventListener('pointermove', (event) => this.onDragMove(event), { signal });
+      this.list.addEventListener('scroll', () => this.drag?.follow(), { signal });
+    }
+
+    /**
+     * The pointer moves during a drag.
+     * @param {PointerEvent} event
+     */
+    onDragMove(event) {
+      if (!this.drag || event.pointerType === 'touch') {
+        return;
+      }
+      if (!(event.buttons & 1)) {
+        this.endDrag(); // released outside the window
+        return;
+      }
+      this.drag.moveTo(event.clientY);
     }
 
     /**
      * Ends a drag; the click that follows it is ignored just this once.
      */
     endDrag() {
+      this.drag?.stop();
       this.drag = null;
       this.list.classList.remove('dragging');
       setTimeout(() => {

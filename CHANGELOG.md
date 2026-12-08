@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- Dragging over the part list now flips every row it covers: ticked rows get unticked and unticked rows get ticked. Coming back before releasing the button restores the rows you leave. Before, the first row decided between ticking and unticking, and undoing took another click.
+
+### Fixed
+- A drag now scrolls the part list when it reaches the top or bottom edge, so one drag can go through a long list.
+- A fast drag no longer skips rows.
+
 ## [3.0.0] - 2026-12-06
 
 ### Added

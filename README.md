@@ -67,7 +67,7 @@ Updates come through the same link.
 ## Usage
 
 1. Open the game page on FitGirl's site. With the userscript, the panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
-2. The panel lists the parts. Untick the ones you don't want. Click anywhere on a row, drag over the list to tick or untick several at once, or <kbd>Shift</kbd>+click to tick a range. The filter box helps with long lists.
+2. The panel lists the parts. Untick the ones you don't want. Click anywhere on a row, drag over rows to flip them (ticked become unticked and the other way round; the list scrolls when you reach its edges), or <kbd>Shift</kbd>+click to tick a range. The filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own (the FitGirl tab confirms the list it sent). If the browser blocked the new tab, use the *Open it here* link; that tab shows the list and waits for **Start**, as does any `#digrab=` link that did not come from your FitGirl tab.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
