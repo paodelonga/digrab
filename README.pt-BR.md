@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Digrab" width="100%">
+  <img src="assets/hero.png" alt="Digrab: pronto para qualquer gerenciador de downloads" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -36,10 +36,6 @@ O Digrab pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas
 
 Roda no seu próprio navegador, como userscript ou colado no console. Sem Python, Selenium ou driver.
 
-<p align="center">
-  <img src="assets/demo.gif" alt="Demo do Digrab: escolher as partes na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
-</p>
-
 ## Instalação
 
 ### Userscript (recomendado)
@@ -51,10 +47,6 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 > No Chrome e nos outros navegadores Chromium, o Tampermonkey e o Violentmonkey só rodam scripts com a opção **Permitir scripts de usuário** (*Allow User Scripts*) ligada. Clique com o botão direito no ícone da extensão, *Gerenciar extensão*, e ative a opção. Em versões mais antigas do Chrome, ative o *Modo do desenvolvedor* em `chrome://extensions`.
 
 As atualizações chegam pelo mesmo link.
-
-<p align="center">
-  <img src="assets/install.gif" alt="Instalando o Digrab: abrir o link de instalação e clicar em Instalar no Tampermonkey" width="80%">
-</p>
 
 ### Console (sem extensão)
 
@@ -101,12 +93,10 @@ Clique numa parte pronta, ou aperte <kbd>Enter</kbd> nela, para copiar o link de
 <table>
   <tr>
     <td align="center" width="33%"><img src="assets/paste-panel.pt-BR.png" alt="Escolhendo as partes na paste"><br><sub>Escolhendo as partes na paste</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.pt-BR.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.pt-BR.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
   </tr>
 </table>
-
-<sub>Gravado no Firefox com Tampermonkey: 9 partes resolvidas em uns 9 segundos. A interface segue o idioma do navegador.</sub>
 
 ## O que você recebe
 

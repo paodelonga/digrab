@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Digrab" width="100%">
+  <img src="assets/hero.png" alt="Digrab: ready for any download manager" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -36,10 +36,6 @@ Digrab gets the direct download links (`dl.fuckingfast.co/dl/...`) for every par
 
 It runs in your own browser, as a userscript or pasted into the console. No Python, Selenium or driver.
 
-<p align="center">
-  <img src="assets/demo.gif" alt="Digrab demo: pick parts on the paste, the fuckingfast tab resolves them and the links get copied" width="100%">
-</p>
-
 ## Install
 
 ### Userscript (recommended)
@@ -51,10 +47,6 @@ It runs in your own browser, as a userscript or pasted into the console. No Pyth
 > On Chrome and other Chromium browsers, Tampermonkey and Violentmonkey only run scripts with **Allow User Scripts** turned on. Right-click the extension icon, choose *Manage extension* and turn it on. On older Chrome versions, turn on *Developer mode* in `chrome://extensions` instead.
 
 Updates come through the same link.
-
-<p align="center">
-  <img src="assets/install.gif" alt="Installing Digrab: open the install link and click Install in Tampermonkey" width="80%">
-</p>
 
 ### Console (no extension)
 
@@ -101,12 +93,10 @@ Click a finished part, or press <kbd>Enter</kbd> on it, to copy its link. Double
 <table>
   <tr>
     <td align="center" width="33%"><img src="assets/paste-panel.en.png" alt="Picking parts on the paste"><br><sub>Picking parts on the paste</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolving, 2 at a time"><br><sub>Resolving, 2 at a time</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Done, ready to copy"><br><sub>Done, ready to copy</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.en.png" alt="Resolving, 2 at a time"><br><sub>Resolving, 2 at a time</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.en.png" alt="Done, ready to copy"><br><sub>Done, ready to copy</sub></td>
   </tr>
 </table>
-
-<sub>Recorded on Firefox with Tampermonkey: 9 parts resolved in about 9 seconds.</sub>
 
 ## What you get
 
