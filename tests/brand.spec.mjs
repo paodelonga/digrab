@@ -13,8 +13,9 @@ async function openGamePagePanel(page) {
   await runScript(page, { userscript: true });
 }
 
-test('the title bar shows the symbol, minimized included', async ({ page }) => {
+test('the minimized title bar shows the symbol', async ({ page }) => {
   await openGamePagePanel(page);
+  await expect(panel(page).locator('.body')).toBeHidden();
   await expect(panel(page).locator('.head .mark')).toBeVisible();
 });
 
@@ -30,6 +31,7 @@ test('the symbol tile is painted in Digrab Blue', async ({ page }) => {
 
 test('a click on the symbol opens a minimized panel', async ({ page }) => {
   await openGamePagePanel(page);
+  await expect(panel(page).locator('.body')).toBeHidden();
   await panel(page).locator('.head .mark').click();
   await expect(panel(page).locator('.body')).toBeVisible();
 });
