@@ -10,8 +10,6 @@
   <a href="https://github.com/paodelonga/digrab/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/paodelonga/digrab?style=flat-square&label=vers%C3%A3o&color=22c55e"></a>
   <a href="https://github.com/paodelonga/digrab/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/digrab/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/paodelonga/digrab?style=flat-square&label=licen%C3%A7a&color=blue"></a>
-  <img alt="Tamanho do script" src="https://img.shields.io/github/size/paodelonga/digrab/digrab.user.js?style=flat-square&label=tamanho">
-  <a href="https://github.com/paodelonga/digrab/commits/main"><img alt="Último commit" src="https://img.shields.io/github/last-commit/paodelonga/digrab?style=flat-square&label=%C3%BAltimo%20commit"></a>
   <br>
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-suportado-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox-suportado-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
@@ -59,14 +57,14 @@ As atualizações chegam pelo mesmo link.
 ## Como usar
 
 1. Abra a página do jogo no site da FitGirl. Com o userscript, o painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
-2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre as linhas para inverter a marcação delas (marcadas são desmarcadas e vice-versa; a lista rola quando você chega às bordas), ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
+2. O painel lista as partes. Desmarque as que você não quer. Clique numa linha para marcar ou desmarcar, ou arraste sobre várias para inverter todas; a lista rola nas bordas. <kbd>Shift</kbd>+clique marca um intervalo, e o filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
    - Userscript: ela começa sozinha (a aba da FitGirl confirma a lista que mandou). Se o navegador bloquear a aba nova, use o link *Abra ela aqui*; essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#digrab=` que não veio da sua aba da FitGirl.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar como .txt** grava num arquivo.
 
-Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#digrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#digrab-demo` (se a página já estava aberta, recarregue), e o Digrab faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma pausa por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
+Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#digrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#digrab-demo` (se a página já estava aberta, recarregue), e o Digrab faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma espera por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
 
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *Digrab* no canto, ou pelo console) e colar uma lista de links na mão.
 

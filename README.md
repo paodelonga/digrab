@@ -10,8 +10,6 @@
   <a href="https://github.com/paodelonga/digrab/releases"><img alt="Version" src="https://img.shields.io/github/v/release/paodelonga/digrab?style=flat-square&label=version&color=22c55e"></a>
   <a href="https://github.com/paodelonga/digrab/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/digrab/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/paodelonga/digrab?style=flat-square&color=blue"></a>
-  <img alt="Script size" src="https://img.shields.io/github/size/paodelonga/digrab/digrab.user.js?style=flat-square&label=size">
-  <a href="https://github.com/paodelonga/digrab/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/paodelonga/digrab?style=flat-square"></a>
   <br>
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-supported-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox-supported-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
@@ -59,14 +57,14 @@ Updates come through the same link.
 ## Usage
 
 1. Open the game page on FitGirl's site. With the userscript, the panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
-2. The panel lists the parts. Untick the ones you don't want. Click anywhere on a row, drag over rows to flip them (ticked become unticked and the other way round; the list scrolls when you reach its edges), or <kbd>Shift</kbd>+click to tick a range. The filter box helps with long lists.
+2. The panel lists the parts. Untick the ones you don't want. Click a row to tick or untick it, or drag over several to flip them all; the list scrolls at its edges. <kbd>Shift</kbd>+click ticks a range, and the filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own (the FitGirl tab confirms the list it sent). If the browser blocked the new tab, use the *Open it here* link; that tab shows the list and waits for **Start**, as does any `#digrab=` link that did not come from your FitGirl tab.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save as .txt** writes them to a file.
 
-Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#digrab-demo` at the end of the address, for example `https://fuckingfast.co/#digrab-demo` (if the page was already open, reload it), and Digrab plays a full simulated run with the real panel: sample links, a captcha moment and a rate-limit pause. Nothing is downloaded and no part page is opened. On fuckingfast.co the captcha moment shows Cloudflare's real Turnstile widget with Cloudflare's official test key (it carries Cloudflare's "testing only" mark). If the widget can't load, the demo goes on without it.
+Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#digrab-demo` at the end of the address, for example `https://fuckingfast.co/#digrab-demo` (if the page was already open, reload it), and Digrab plays a full simulated run with the real panel: sample links, a captcha moment and a rate-limit wait. Nothing is downloaded and no part page is opened. On fuckingfast.co the captcha moment shows Cloudflare's real Turnstile widget with Cloudflare's official test key (it carries Cloudflare's "testing only" mark). If the widget can't load, the demo goes on without it.
 
 You can also open any fuckingfast.co page, open the panel (the *Digrab* button in the corner, or the console) and paste a list of links by hand.
 
