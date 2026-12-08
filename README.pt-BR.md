@@ -1,17 +1,15 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Digrab" width="100%">
+  <img src="assets/hero.png" alt="Digrab: pronto para qualquer gerenciador de downloads" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/paodelonga/digrab/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/paodelonga/digrab?style=flat-square&label=vers%C3%A3o&color=22c55e"></a>
   <a href="https://github.com/paodelonga/digrab/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/digrab/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/paodelonga/digrab?style=flat-square&label=licen%C3%A7a&color=blue"></a>
-  <img alt="Tamanho do script" src="https://img.shields.io/github/size/paodelonga/digrab/digrab.user.js?style=flat-square&label=tamanho">
-  <a href="https://github.com/paodelonga/digrab/commits/main"><img alt="Último commit" src="https://img.shields.io/github/last-commit/paodelonga/digrab?style=flat-square&label=%C3%BAltimo%20commit"></a>
   <br>
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-suportado-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox-suportado-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
@@ -36,10 +34,6 @@ O Digrab pega os links diretos de download (`dl.fuckingfast.co/dl/...`) de todas
 
 Roda no seu próprio navegador, como userscript ou colado no console. Sem Python, Selenium ou driver.
 
-<p align="center">
-  <img src="assets/demo.gif" alt="Demo do Digrab: escolher as partes na paste, a aba do fuckingfast resolve e os links são copiados" width="100%">
-</p>
-
 ## Instalação
 
 ### Userscript (recomendado)
@@ -52,10 +46,6 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 
 As atualizações chegam pelo mesmo link.
 
-<p align="center">
-  <img src="assets/install.gif" alt="Instalando o Digrab: abrir o link de instalação e clicar em Instalar no Tampermonkey" width="80%">
-</p>
-
 ### Console (sem extensão)
 
 1. Baixe o [digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js) da última release, abra num editor de texto, selecione tudo e copie.
@@ -67,14 +57,14 @@ As atualizações chegam pelo mesmo link.
 ## Como usar
 
 1. Abra a página do jogo no site da FitGirl. Com o userscript, o painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast; clique para abrir. A paste (`paste.fitgirl-repacks.site/?...#...`) também funciona.
-2. O painel lista as partes. Desmarque as que você não quer. Clique em qualquer parte da linha, arraste sobre a lista para marcar ou desmarcar várias de uma vez, ou use <kbd>Shift</kbd>+clique para marcar um intervalo. O filtro ajuda em listas grandes.
+2. O painel lista as partes. Desmarque as que você não quer. Clique numa linha para marcar ou desmarcar, ou arraste sobre várias para inverter todas; a lista rola nas bordas. <kbd>Shift</kbd>+clique marca um intervalo, e o filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
    - Userscript: ela começa sozinha (a aba da FitGirl confirma a lista que mandou). Se o navegador bloquear a aba nova, use o link *Abra ela aqui*; essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#digrab=` que não veio da sua aba da FitGirl.
    - Console: o script já está na área de transferência. Na aba nova, <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar como .txt** grava num arquivo.
 
-Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#digrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#digrab-demo` (se a página já estava aberta, recarregue), e o Digrab faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma pausa por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
+Quer ver antes? Abra qualquer página do fuckingfast.co (ou do site da FitGirl) com `#digrab-demo` no fim do endereço, por exemplo `https://fuckingfast.co/#digrab-demo` (se a página já estava aberta, recarregue), e o Digrab faz uma execução simulada completa com o painel de verdade: links de exemplo, um momento de captcha e uma espera por limite de requisições. Nada é baixado e nenhuma página de parte é aberta. No fuckingfast.co, o momento de captcha mostra o widget real do Turnstile da Cloudflare com a chave de teste oficial da Cloudflare (ele traz a marca "somente para teste" da própria Cloudflare). Se o widget não carregar, a demonstração segue sem ele.
 
 Também dá para abrir qualquer página do fuckingfast.co, abrir o painel (botão *Digrab* no canto, ou pelo console) e colar uma lista de links na mão.
 
@@ -89,7 +79,7 @@ Cada parte carrega num quadrinho dentro do painel, mostrado em tamanho reduzido.
 | Botão | O que faz |
 | --- | --- |
 | 1 a 8 partes por vez | Partes resolvidas ao mesmo tempo (1, 2, 3, 4, 6 ou 8). O padrão é 2. Valores altos terminam antes, mas podem esbarrar no limite do servidor ou trazer mais captchas. |
-| Iniciar / Parar / Continuar | Começa a fila, para a fila e segue com as partes que faltam. |
+| Iniciar / Pausar / Continuar | Começa a fila, pausa a fila e segue com as partes que faltam. As partes interrompidas pela pausa recomeçam do zero. |
 | Tentar de novo (N) | Roda só as partes que falharam. No fim, as falhas também têm uma nova tentativa automática, menos os arquivos removidos. |
 | Copiar N links | Copia só os links que deram certo. |
 | Salvar como .txt | Salva os links. As falhas vão no fim como comentários `#`. |
@@ -101,12 +91,10 @@ Clique numa parte pronta, ou aperte <kbd>Enter</kbd> nela, para copiar o link de
 <table>
   <tr>
     <td align="center" width="33%"><img src="assets/paste-panel.pt-BR.png" alt="Escolhendo as partes na paste"><br><sub>Escolhendo as partes na paste</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.pt-BR.png" alt="Resolvendo, 2 por vez"><br><sub>Resolvendo, 2 por vez</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.pt-BR.png" alt="Pronto para copiar"><br><sub>Pronto para copiar</sub></td>
   </tr>
 </table>
-
-<sub>Gravado no Firefox com Tampermonkey: 9 partes resolvidas em uns 9 segundos. A interface segue o idioma do navegador.</sub>
 
 ## O que você recebe
 
@@ -172,7 +160,7 @@ Abra uma parte na mão e veja se o Cloudflare mostra um desafio. Passe por ele e
 <details>
 <summary><b>HTTP 429</b></summary>
 
-O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes depois de umas 100 partes). Quando isso acontece, o painel avisa, todas as partes esperam (15 s, dobrando enquanto continuar, ou o tempo que o servidor pedir, até 15 minutos), o número de partes por vez cai pela metade e a fila continua sozinha. Parar e Continuar não encurta a pausa. Nenhuma parte é marcada como falha por isso, a não ser que seja limitada 8 vezes. O padrão de 2 por vez evita a maior parte.
+O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes depois de umas 100 partes). Quando isso acontece, o painel avisa, todas as partes esperam (15 s, dobrando enquanto continuar, ou o tempo que o servidor pedir, até 15 minutos), o número de partes por vez cai pela metade e a fila continua sozinha. Pausar e Continuar não encurta a espera. Nenhuma parte é marcada como falha por isso, a não ser que seja limitada 8 vezes. O padrão de 2 por vez evita a maior parte.
 </details>
 
 <details>

@@ -59,10 +59,10 @@ test.describe('footer', () => {
       expect(await rowLines(page)).toEqual([true, true]); // running
 
       await expect(panel(page).locator('.dot.fail')).toHaveCount(1, { timeout: 10_000 });
-      await btn('Stop', 'Parar').click();
+      await btn('Pause', 'Pausar').click();
       await expect(btn('Resume', 'Continuar')).toBeVisible();
       await expect(panel(page).getByRole('button', { name: /^(Retry failed|Tentar de novo) \(1\)$/ })).toBeVisible();
-      expect(await rowLines(page)).toEqual([true, true]); // stopped, with a failure: the widest state
+      expect(await rowLines(page)).toEqual([true, true]); // paused, with a failure: the widest state
 
       await btn('Resume', 'Continuar').click();
       await expect(panel(page).locator('.note')).toContainText(pt ? 'prontas' : 'done', { timeout: 45_000 });
@@ -90,6 +90,14 @@ test.describe('footer', () => {
 });
 
 test.describe('rate limit', () => {
+  test('each part counts down as waiting, not as paused by you', async ({ page }) => {
+    await mockSites(page, { limited: rateLimiter({ from: 1, count: 1 }) });
+    await page.goto(hashUrl(PARTS.slice(0, 3).map(ffLink)));
+    await runScript(page, { userscript: true, config: { ...FAST, backoff429: 8000, backoffMax: 10000 } });
+    await pressStart(page);
+    await expect(panel(page).locator('.item .st').filter({ hasText: /^Waiting: \d+s$/ }).first()).toBeVisible({ timeout: 10_000 });
+  });
+
   test('Resume during a pause keeps the pause (no request before it ends)', async ({ page }) => {
     await mockSites(page, { limited: rateLimiter({ from: 1, count: 1 }) });
     const hits = partHits(page);
@@ -98,7 +106,7 @@ test.describe('rate limit', () => {
     await pressStart(page);
     const p = panel(page);
     await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 10_000 });
-    await p.getByRole('button', { name: 'Stop', exact: true }).click();
+    await p.getByRole('button', { name: 'Pause', exact: true }).click();
     const again = p.getByRole('button', { name: /^(Start|Resume)$/ }); // nothing finished yet: it reads Start
     await expect(again).toBeVisible();
     await waitUntilQuiet(page, hits);
@@ -287,7 +295,7 @@ test.describe('part pages', () => {
     await expect(row.locator('.name')).toHaveText(REMOVED_ID);
   });
 
-  test('Stop cancels the parts in progress; Retry runs only the failed ones', async ({ page }) => {
+  test('Pause cancels the parts in progress; Retry runs only the failed ones', async ({ page }) => {
     const hits = partHits(page);
     await page.goto(hashUrl([`https://fuckingfast.co/${REMOVED_ID}#gone.part09.rar`, ...PARTS.slice(0, 3).map(ffLink)]));
     await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1, retries: 0, firstClick: 600 } });
@@ -295,9 +303,9 @@ test.describe('part pages', () => {
     const p = panel(page);
     await expect(p.locator('.dot.fail')).toHaveCount(1, { timeout: 10_000 });
     await expect(p.locator('.frames iframe')).toHaveCount(1);
-    await p.getByRole('button', { name: 'Stop', exact: true }).click();
+    await p.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(p.locator('.frames iframe')).toHaveCount(0);
-    await expect(p.locator('.list .item .st').filter({ hasText: 'Stopped' }).first()).toBeVisible();
+    await expect(p.locator('.list .item .st').filter({ hasText: 'Paused' }).first()).toBeVisible();
     await waitUntilQuiet(page, hits);
     const before = hits.length;
     await p.getByRole('button', { name: 'Retry failed (1)' }).click();

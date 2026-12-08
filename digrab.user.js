@@ -11,7 +11,8 @@
 // @supportURL        https://github.com/paodelonga/digrab/issues
 // @updateURL         https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js
 // @downloadURL       https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js
-// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE3MWMiLz48cGF0aCBkPSJNMzIgMTJ2MjhtLTEyLTEyIDEyIDEyIDEyLTEyTTE2IDUwaDMyIiBzdHJva2U9IiMzYjgyZjYiIHN0cm9rZS13aWR0aD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+
+// @icon              data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHRpdGxlPkRpZ3JhYjwvdGl0bGU+PHBhdGggZmlsbD0iIzI1NjNlYiIgZD0iTTAgMTkuNEMwIDIuOTEgMi45MSAwIDE5LjQgMEwyOC42IDBDNDUuMDkgMCA0OCAyLjkxIDQ4IDE5LjRMNDggMjguNkM0OCA0NS4wOSA0NS4wOSA0OCAyOC42IDQ4TDE5LjQgNDhDMi45MSA0OCAwIDQ1LjA5IDAgMjguNloiLz48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIC0wLjM3NSkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1LjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTEyIDEwLjVMMTIgMjMuNzdBNiA2IDAgMCAwIDEzLjc2IDI4LjAxTDI0IDM4LjI1TTI0IDE2LjVMMjQgMzguMjVNMzYgMjIuNUwzNiAyMy43N0E2IDYgMCAwIDEgMzQuMjQgMjguMDFMMjQgMzguMjUiLz48L3N2Zz4=
+// @icon64            data:image/png;base64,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
 // @match             https://fitgirl-repacks.site/*
 // @match             https://paste.fitgirl-repacks.site/*
 // @match             https://fuckingfast.co/*
@@ -227,6 +228,13 @@
     COOLDOWN_TICK_MS: 1_000, // the pause countdown in the note
     COOLDOWN_POLL_MS: 250, // how often a waiting part checks for a free slot
     FRAMES_CLOSE_DELAY_MS: 400, // the next part starting right away should not make the frames blink
+    DRAG_SCROLL_TICK_MS: 16, // how often a drag at the edge of the part list scrolls it
+  });
+  // A drag at the edge of the part list, or beyond it, scrolls it: faster the further the pointer goes.
+  const DRAG_SCROLL = Object.freeze({
+    EDGE_PX: 16, // the strip inside each edge that already scrolls
+    DISTANCE_PER_STEP_PX: 4, // each tick scrolls 1px for this much distance into the strip and beyond
+    MAX_STEP_PX: 24,
   });
   // The captcha widget sizes itself as it loads, so it is centered more than once.
   const CAPTCHA_CENTER_DELAYS_MS = Object.freeze(Object.values({ atOnce: 0, early: 400, late: 1_200 }));
@@ -260,8 +268,8 @@
   const RUN_PHASE = Object.freeze({
     IDLE: 'idle', // nothing started yet
     RUNNING: 'running',
-    STOPPING: 'stopping', // Stop was pressed; the parts in progress are being cancelled
-    STOPPED: 'stopped', // stopped by the user (or by a site change); Start resumes
+    STOPPING: 'stopping', // Pause was pressed; the parts in progress are being cancelled
+    STOPPED: 'stopped', // paused by the user (or stopped by a site change); Resume continues
     FINISHED: 'finished', // every part went through the queue
   });
   // The status of one part. The values double as the CSS class of its status dot.
@@ -282,6 +290,18 @@
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
   const SOURCE = `(${digrab.toString()})();`;
 
+  // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
+  // The strands sit a little higher than their construction so that their box is centred in the tile.
+  const BRAND_MARK = Object.freeze({
+    NAMESPACE: 'http://www.w3.org/2000/svg',
+    VIEW_BOX: '0 0 48 48',
+    TILE_PATH: 'M0 19.4C0 2.91 2.91 0 19.4 0L28.6 0C45.09 0 48 2.91 48 19.4L48 28.6C48 45.09 45.09 48 28.6 48L19.4 48C2.91 48 0 45.09 0 28.6Z',
+    STRANDS_PATH: 'M12 10.5L12 23.77A6 6 0 0 0 13.76 28.01L24 38.25M24 16.5L24 38.25M36 22.5L36 23.77A6 6 0 0 1 34.24 28.01L24 38.25',
+    STRANDS_TRANSFORM: 'translate(0 -0.375)',
+    STRANDS_WIDTH: '5.8',
+    STRANDS_LINECAP: 'round',
+  });
+
   // ------------------------------------------------------------------- i18n
   const STRINGS = {
     pt: {
@@ -301,7 +321,7 @@
       scriptNotCopied: 'Não consegui copiar o Script, use o botão abaixo. ',
       allowPasting: 'Na primeira vez o navegador pede para digitar "allow pasting" e dar Enter.',
       copyScript: 'Copiar script', copied: 'Copiado', copyFailed: 'Não copiou',
-      shiftTip: 'Arraste para marcar várias. Shift+clique marca um intervalo.',
+      shiftTip: 'Arraste para marcar ou desmarcar várias. Shift+clique marca um intervalo.',
       copyList: 'Copiar lista de partes',
       wrongSite: 'Abra a página de um jogo da FitGirl, uma paste da FitGirl ou uma página do fuckingfast.co.',
       history: 'Recentes',
@@ -315,7 +335,7 @@
       queued: 'Na fila', queuedRetry: 'Na fila (nova tentativa)',
       opening: 'Abrindo', checking: 'Verificando',
       retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Nova tentativa (${attempt}/${maxAttempts})`,
-      requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Parada',
+      requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Pausada',
       timeout: 'Tempo esgotado',
       leftSite: 'A página da parte abriu outro site (pode ser o download ou um anúncio). Tente de novo.',
       removed: 'Arquivo removido',
@@ -323,7 +343,7 @@
       siteChanged: 'Várias partes seguidas mostraram uma página diferente do esperado, então parei. O site pode ter mudado: abra uma parte no navegador para conferir.',
       cfCheck: 'Cloudflare: clique no quadro',
       stuck: 'Travou, veja se tem algum Captcha no quadro',
-      wait429: (/** @type {number} */ seconds) => `Pausa: ${seconds}s`,
+      wait429: (/** @type {number} */ seconds) => `Aguardando: ${seconds}s`,
       rateLimited: 'O FuckingFast limitou as requisições (HTTP 429)',
       cooldown: (/** @type {number} */ seconds, /** @type {number} */ count) => `O FuckingFast limitou as requisições. Aguardando ${seconds}s para continuar com ${count} parte${count === 1 ? '' : 's'} por vez.`,
       runDone: (/** @type {number} */ readyCount, /** @type {number} */ total) => `Links prontos: ${readyCount} de ${total}. `,
@@ -336,14 +356,14 @@
       perTime: (/** @type {number} */ count) => `${count} parte${count === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
       statOk: 'prontas', statFail: 'falhas', statLeft: 'restantes', statEta: 'faltando',
-      start: 'Iniciar', stop: 'Parar', resume: 'Continuar',
+      start: 'Iniciar', stop: 'Pausar', resume: 'Continuar',
       retryFails: (/** @type {number} */ count) => `Tentar de novo (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copiar ${count} link${count === 1 ? '' : 's'}`,
       save: 'Salvar como .txt',
       working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
       background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
       retryPass: (/** @type {number} */ count) => `Tentando de novo ${count} parte${count === 1 ? '' : 's'}, uma de cada vez.`,
-      stoppedNote: 'Parado. "Continuar" retoma de onde parou.',
+      stoppedNote: 'Pausado. "Continuar" retoma de onde parou.',
       allDone: 'Terminou. ',
       someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} de ${total} prontas. `,
       linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copiado${count === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
@@ -370,7 +390,7 @@
       scriptNotCopied: 'Could not copy the script, use the button below. ',
       allowPasting: 'The first time, the browser asks you to type "allow pasting".',
       copyScript: 'Copy script', copied: 'Copied', copyFailed: 'Couldn’t copy',
-      shiftTip: 'Drag to tick several. Shift+click ticks a range.',
+      shiftTip: 'Drag to tick or untick several. Shift+click ticks a range.',
       copyList: 'Copy part list',
       wrongSite: 'Open a FitGirl game page, a FitGirl paste or a fuckingfast.co page.',
       history: 'Recent',
@@ -384,7 +404,7 @@
       queued: 'Queued', queuedRetry: 'Queued (retry)',
       opening: 'Opening', checking: 'Checking',
       retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Retrying (${attempt}/${maxAttempts})`,
-      requesting: 'Asking for the link', ready: 'Done', stopped: 'Stopped',
+      requesting: 'Asking for the link', ready: 'Done', stopped: 'Paused',
       timeout: 'Timed out',
       leftSite: 'The part page went to another site (the download or an ad). Try again.',
       removed: 'File removed',
@@ -392,7 +412,7 @@
       siteChanged: 'Several parts in a row showed an unexpected page, so the run stopped. The site may have changed: open a part in the browser to check.',
       cfCheck: 'Cloudflare: click the frame',
       stuck: 'Stuck, check the frame for a captcha',
-      wait429: (/** @type {number} */ seconds) => `Paused: ${seconds}s`,
+      wait429: (/** @type {number} */ seconds) => `Waiting: ${seconds}s`,
       rateLimited: 'FuckingFast is rate limiting (HTTP 429)',
       cooldown: (/** @type {number} */ seconds, /** @type {number} */ count) => `FuckingFast is rate limiting. Waiting ${seconds}s, then continuing with ${count} part${count === 1 ? '' : 's'} at a time.`,
       runDone: (/** @type {number} */ readyCount, /** @type {number} */ total) => `Links ready: ${readyCount} of ${total}. `,
@@ -405,14 +425,14 @@
       perTime: (/** @type {number} */ count) => `${count} part${count === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
       statOk: 'done', statFail: 'failed', statLeft: 'left', statEta: 'remaining',
-      start: 'Start', stop: 'Stop', resume: 'Resume',
+      start: 'Start', stop: 'Pause', resume: 'Resume',
       retryFails: (/** @type {number} */ count) => `Retry failed (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copy ${count} link${count === 1 ? '' : 's'}`,
       save: 'Save as .txt',
       working: 'Working. Keep this tab open (you can minimize the panel). A purple frame needs a click from you.',
       background: 'This tab is in the background and the browser may slow it down.',
       retryPass: (/** @type {number} */ count) => `Retrying ${count} part${count === 1 ? '' : 's'}, one at a time.`,
-      stoppedNote: 'Stopped. "Resume" picks up where it left off.',
+      stoppedNote: 'Paused. "Resume" picks up where it left off.',
       allDone: 'Finished. ',
       someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} of ${total} done. `,
       linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copied, paste ${count === 1 ? 'it' : 'them'} into your download manager.`,
@@ -689,6 +709,38 @@
   }
 
   /**
+   * An SVG element: it needs its namespace, and its attributes are all plain attributes.
+   * @param {string} tag
+   * @param {Record<string, string>} attributes
+   * @returns {SVGElement}
+   */
+  function createSvgElement(tag, attributes) {
+    const element = /** @type {SVGElement} */ (document.createElementNS(BRAND_MARK.NAMESPACE, tag));
+    for (const [name, value] of Object.entries(attributes)) {
+      element.setAttribute(name, value);
+    }
+    return element;
+  }
+
+  /**
+   * The Digrab symbol. Decoration only: the text beside it already names the panel or the button.
+   * @returns {SVGElement}
+   */
+  function createBrandMark() {
+    const mark = createSvgElement('svg', {
+      class: 'mark', viewBox: BRAND_MARK.VIEW_BOX, 'aria-hidden': 'true', focusable: 'false',
+    });
+    mark.append(
+      createSvgElement('path', { class: 'mark-tile', d: BRAND_MARK.TILE_PATH }),
+      createSvgElement('path', {
+        class: 'mark-strands', d: BRAND_MARK.STRANDS_PATH, transform: BRAND_MARK.STRANDS_TRANSFORM,
+        'stroke-width': BRAND_MARK.STRANDS_WIDTH, 'stroke-linecap': BRAND_MARK.STRANDS_LINECAP,
+      }),
+    );
+    return mark;
+  }
+
+  /**
    * null, undefined and false mean "nothing here" (handy in conditional lists).
    * @template T
    * @param {T} value
@@ -744,7 +796,7 @@
       --text: #e7e9ee; --text-2: #c9d1e0; --text-muted: #9aa3b2; --text-faint: #8b93a1; --text-off: #6b7280; --text-max: #fff;
       /* accent and interaction */
       --accent: #2563eb; --accent-hover: #1d4ed8; --on-accent: #fff; /* 5.2:1 */
-      --focus: #93c5fd; --link: #7fb0ff; --scroll: #4b5361;
+      --focus: #93c5fd; --link: #60a5fa; --scroll: #4b5361;
       /* status: the dot/bar colour, plus a background and a foreground for messages */
       --ok: #22c55e;   --ok-bg: #13281b;   --ok-fg: #b8f0c9;   --ok-flash: rgba(34, 197, 94, .18);
       --warn: #f59e0b; --warn-bg: #33270f; --warn-fg: #fcd9a0;
@@ -764,6 +816,7 @@
       --shadow-1: 0 8px 24px rgba(0, 0, 0, .45); --shadow-2: 0 16px 48px rgba(0, 0, 0, .55);
       --ease: cubic-bezier(0.22, 1, 0.36, 1); --t-fast: .25s; --t: .35s; --t-slow: .8s;
       --panel-w: 420px; --edge: 16px;
+      --mark: 20px; /* the brand symbol beside a title */
     }
     * { box-sizing: border-box; }
 
@@ -784,6 +837,11 @@
     .panel.min .body { display: none; }
     .panel.min { width: auto; max-width: min(var(--panel-w), calc(100vw - 2 * var(--edge))); }
     .panel.min .head { cursor: pointer; }
+
+    /* ---- brand symbol (its geometry is BRAND_MARK) ---- */
+    .mark { flex: none; width: var(--mark); height: var(--mark); }
+    .mark-tile { fill: var(--accent); }
+    .mark-strands { fill: none; stroke: var(--on-accent); }
 
     /* ---- badge ---- */
     .badge { font-weight: var(--fw-medium); font-size: var(--fs-xs); color: var(--text-muted); background: var(--surface-2);
@@ -895,7 +953,7 @@
 
     /* ---- pill (the small button on a plain fuckingfast page) ---- */
     .pill { position: fixed; right: var(--edge); bottom: var(--edge); z-index: 2147483647; display: inline-flex; align-items: center;
-      height: var(--h-lg); padding: 0 var(--sp-6); font: var(--fw-bold) var(--fs-md)/1 var(--font);
+      gap: var(--sp-3); height: var(--h-lg); padding: 0 var(--sp-6) 0 var(--sp-4); font: var(--fw-bold) var(--fs-md)/1 var(--font);
       background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-full);
       cursor: pointer; box-shadow: var(--shadow-1); }
     .pill:hover { background: var(--surface-2); }
@@ -1004,7 +1062,8 @@
             this.minimize();
           }
         },
-      }, this.titleElement, this.badge, createElement('span', { class: 'sp' }), this.minimizeButton, closeButton);
+      }, createBrandMark(), this.titleElement, this.badge, createElement('span', { class: 'sp' }),
+      this.minimizeButton, closeButton);
     }
 
     /**
@@ -1239,6 +1298,165 @@
     }
   }
 
+  // One press-and-drag over the part list. Every row between the one it started on and the one under the pointer is
+  // flipped from the state it had when the button went down; a row the drag no longer covers gets that state back.
+  class DragSelection {
+    /** @type {HTMLElement} */
+    list;
+    /** @type {ListItem[]} */
+    items;
+    /** @type {() => void} */
+    onChange;
+    /** @type {boolean[]} */
+    checkedBefore;
+    /** @type {number} */
+    anchorIndex;
+    /** @type {number} */
+    coveredIndex;
+    /** @type {boolean} */
+    hasLeftAnchor;
+    /** @type {number} */
+    pressY;
+    /** @type {number} */
+    pointerY;
+    /** @type {number} */
+    scrollTimer;
+
+    /**
+     * Flips the row the drag starts on and starts watching the edges of the list.
+     * @param {object} options
+     * @param {HTMLElement} options.list The element that holds the rows and scrolls.
+     * @param {ListItem[]} options.items
+     * @param {number} options.anchorIndex The row the button went down on.
+     * @param {number} options.pointerY
+     * @param {() => void} options.onChange Called after the checkboxes change.
+     */
+    constructor({ list, items, anchorIndex, pointerY, onChange }) {
+      this.list = list;
+      this.items = items;
+      this.onChange = onChange;
+      this.checkedBefore = items.map((item) => item.box.checked);
+      this.anchorIndex = anchorIndex;
+      this.coveredIndex = anchorIndex;
+      this.hasLeftAnchor = false;
+      this.pressY = pointerY;
+      this.pointerY = pointerY;
+      this.coverUpTo(anchorIndex);
+      this.scrollTimer = setInterval(() => this.scrollAtEdge(), TIMING.DRAG_SCROLL_TICK_MS);
+    }
+
+    /**
+     * Takes the pointer's new height and covers up to the row there.
+     * @param {number} pointerY
+     */
+    moveTo(pointerY) {
+      this.pointerY = pointerY;
+      this.follow();
+    }
+
+    /**
+     * Covers up to the row now under the pointer, if it is another one.
+     */
+    follow() {
+      const index = this.rowIndexAtPointer();
+      if (index !== this.coveredIndex) {
+        this.hasLeftAnchor = true;
+        this.coverUpTo(index);
+        this.onChange();
+      }
+    }
+
+    /**
+     * Flips the shown rows from the anchor to this one and gives every other row its state from before.
+     * @param {number} toIndex
+     */
+    coverUpTo(toIndex) {
+      this.coveredIndex = toIndex;
+      const first = Math.min(this.anchorIndex, toIndex);
+      const last = Math.max(this.anchorIndex, toIndex);
+      for (const [index, item] of this.items.entries()) {
+        const isCovered = index >= first && index <= last && !item.row.classList.contains('hide');
+        item.box.checked = isCovered ? !this.checkedBefore[index] : this.checkedBefore[index];
+      }
+    }
+
+    /**
+     * The part of the list the window shows, top and bottom.
+     * @returns {{ top: number, bottom: number }}
+     */
+    shownEdges() {
+      const bounds = this.list.getBoundingClientRect();
+      return { top: Math.max(bounds.top, 0), bottom: Math.min(bounds.bottom, window.innerHeight) };
+    }
+
+    /**
+     * The shown row at the pointer's height; beyond an edge of the list, the row at that edge.
+     * @returns {number}
+     */
+    rowIndexAtPointer() {
+      const { top, bottom } = this.shownEdges();
+      const height = Math.min(Math.max(this.pointerY, top), bottom - 1);
+      let lastShownIndex = this.anchorIndex;
+      for (const [index, item] of this.items.entries()) {
+        if (item.row.classList.contains('hide')) {
+          continue;
+        }
+        if (item.row.getBoundingClientRect().bottom > height) {
+          return index;
+        }
+        lastShownIndex = index;
+      }
+      return lastShownIndex;
+    }
+
+    /**
+     * Whether the strip inside an edge may scroll towards it: only once the drag has left its row, so a click on a
+     * row at the edge stays a click, and only on the side of the press the pointer has moved to, so dragging away
+     * from a cut-off row does not scroll back past it.
+     * @param {boolean} isUp
+     * @returns {boolean}
+     */
+    canScrollInside(isUp) {
+      const isTowardsEdge = isUp ? this.pointerY < this.pressY : this.pointerY > this.pressY;
+      return this.hasLeftAnchor && isTowardsEdge;
+    }
+
+    /**
+     * How far to scroll now: negative up, positive down, 0 away from the edges. Outside the list it always scrolls.
+     * @returns {number}
+     */
+    scrollStep() {
+      const { top, bottom } = this.shownEdges();
+      const intoTop = top + DRAG_SCROLL.EDGE_PX - this.pointerY;
+      const intoBottom = this.pointerY - (bottom - DRAG_SCROLL.EDGE_PX);
+      const distance = Math.max(intoTop, intoBottom, 0);
+      const isUp = intoTop > intoBottom;
+      const isOutside = this.pointerY < top || this.pointerY > bottom;
+      if (!isOutside && !this.canScrollInside(isUp)) {
+        return 0;
+      }
+      const step = Math.min(Math.ceil(distance / DRAG_SCROLL.DISTANCE_PER_STEP_PX), DRAG_SCROLL.MAX_STEP_PX);
+      return isUp ? -step : step;
+    }
+
+    /**
+     * Scrolls the list while the pointer is at an edge; the scroll event then covers the rows that came into view.
+     */
+    scrollAtEdge() {
+      const step = this.scrollStep();
+      if (step) {
+        this.list.scrollTop += step;
+      }
+    }
+
+    /**
+     * Stops watching the edges.
+     */
+    stop() {
+      clearInterval(this.scrollTimer);
+    }
+  }
+
   // The list of parts on a FitGirl page or paste: tick the ones to get, then open them on
   // fuckingfast. Recent runs come back from that tab and show up here too.
   class PartList {
@@ -1252,7 +1470,7 @@
     prefix;
     /** @type {number} */
     lastIndex;
-    /** @type {{ value: boolean } | null} */
+    /** @type {DragSelection | null} */
     drag;
     /** @type {boolean} */
     swallowClick;
@@ -1285,7 +1503,7 @@
       this.links = links;
       this.prefix = namePrefix(links.map(fileNameOf));
       this.lastIndex = -1; // the row a Shift+click range starts from
-      this.drag = null; // { value } while a drag ticks or unticks rows
+      this.drag = null; // set while the mouse button is down on a row
       this.swallowClick = false;
       this.sentNonces = new Set();
       this.getLinksButton = createElement('button', { class: 'btn primary big' });
@@ -1307,7 +1525,7 @@
       if (game) {
         this.panel.setTitle(game);
       }
-      this.listenForDragEnd();
+      this.listenForDrag();
       this.items.forEach((item) => this.list.append(item.row));
       this.filter.addEventListener('input', () => this.applyFilter());
       this.getLinksButton.addEventListener('click', () => this.openOnFuckingfast());
@@ -1371,10 +1589,10 @@
     }
 
     /**
-     * Mouse on any part of a row (box or name): click toggles, drag ticks/unticks every row it passes (the first row
-     * decides which), Shift+click applies a range. The mouse path sets the state itself and swallows the click that
-     * follows, because the click a <label> forwards to its box can lose the Shift key in some browsers. Touch and
-     * keyboard keep the native checkbox behaviour.
+     * Mouse on any part of a row (box or name): click toggles, drag flips every row it covers, Shift+click applies a
+     * range. The mouse path sets the state itself and swallows the click that follows, because the click a <label>
+     * forwards to its box can lose the Shift key in some browsers. Touch and keyboard keep the native checkbox
+     * behaviour.
      * @param {string} link
      * @param {number} index
      * @returns {ListItem}
@@ -1386,7 +1604,6 @@
         box, createElement('span', { class: 'name' }, shortName(file, this.prefix)));
       const item = { link, file, checked: true, box, row };
       item.row.addEventListener('pointerdown', (event) => this.onRowPointerDown(event, item, index));
-      item.row.addEventListener('pointerenter', (event) => this.onRowPointerEnter(event, item));
       item.row.addEventListener('click', (event) => {
         if (this.swallowClick) {
           event.preventDefault(); // stops the label from toggling the box again
@@ -1404,7 +1621,7 @@
     }
 
     /**
-     * Mouse down on a row: toggles it, starts a drag, or ticks a range with Shift.
+     * Mouse down on a row: starts a drag from it, or ticks a range with Shift.
      * @param {PointerEvent} event
      * @param {ListItem} item
      * @param {number} index
@@ -1415,16 +1632,26 @@
       }
       event.preventDefault();
       this.swallowClick = true;
-      const value = !item.box.checked;
       if (event.shiftKey && this.lastIndex >= 0) {
-        this.tickRange(this.lastIndex, index, value);
+        this.tickRange(this.lastIndex, index, !item.box.checked);
       } else {
-        item.box.checked = value;
-        this.drag = { value };
-        this.list.classList.add('dragging');
+        this.startDrag(index, event.clientY);
       }
       this.lastIndex = index;
       this.sync();
+    }
+
+    /**
+     * Starts a drag, which flips the row it starts on at once.
+     * @param {number} anchorIndex
+     * @param {number} pointerY
+     */
+    startDrag(anchorIndex, pointerY) {
+      this.drag?.stop();
+      this.drag = new DragSelection({
+        list: this.list, items: this.items, anchorIndex, pointerY, onChange: () => this.sync(),
+      });
+      this.list.classList.add('dragging');
     }
 
     /**
@@ -1443,41 +1670,47 @@
     }
 
     /**
-     * The pointer enters a row during a drag: gives it the drag's value.
-     * @param {PointerEvent} event
-     * @param {ListItem} item
+     * Follows a drag wherever the pointer goes and while the list scrolls under it, and ends it when the button is
+     * released, the window loses focus, a context menu opens (it can swallow the release) or the panel closes.
      */
-    onRowPointerEnter(event, item) {
-      if (this.drag && !(event.buttons & 1)) {
-        this.endDrag(); // released outside the window
-        return;
-      }
-      if (!this.drag || item.box.checked === this.drag.value) {
-        return;
-      }
-      item.box.checked = this.drag.value;
-      this.sync();
-    }
-
-    /**
-     * Ends a drag wherever the pointer is released, or when the window loses focus.
-     */
-    listenForDragEnd() {
+    listenForDrag() {
+      const { signal } = this.panel;
       /**
        * Ends the drag.
        */
       const endDrag = () => {
         this.endDrag();
       };
-      for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
-        window.addEventListener(eventName, endDrag, { signal: this.panel.signal });
+      for (const eventName of ['pointerup', 'pointercancel', 'blur', 'contextmenu']) {
+        window.addEventListener(eventName, endDrag, { signal });
       }
+      signal.addEventListener('abort', endDrag);
+      window.addEventListener('pointermove', (event) => this.onDragMove(event), { signal });
+      this.list.addEventListener('scroll', () => this.drag?.follow(), { signal });
+    }
+
+    /**
+     * The pointer moves during a drag.
+     * @param {PointerEvent} event
+     */
+    onDragMove(event) {
+      if (!this.drag || event.pointerType === 'touch') {
+        return;
+      }
+      const isReleased = !(event.buttons & 1); // released outside the window
+      const isListHidden = !this.list.getClientRects().length; // minimized: no row has a place any more
+      if (isReleased || isListHidden) {
+        this.endDrag();
+        return;
+      }
+      this.drag.moveTo(event.clientY);
     }
 
     /**
      * Ends a drag; the click that follows it is ignored just this once.
      */
     endDrag() {
+      this.drag?.stop();
       this.drag = null;
       this.list.classList.remove('dragging');
       setTimeout(() => {
@@ -2439,7 +2672,7 @@
     }
 
     /**
-     * Whether parts are being resolved, including while Stop is cancelling them.
+     * Whether parts are being resolved, including while Pause is cancelling them.
      * @returns {boolean}
      */
     isRunning() {
@@ -2447,7 +2680,7 @@
     }
 
     /**
-     * Whether Stop was pressed and the run has not been started again.
+     * Whether Pause was pressed and the run has not been started again.
      * @returns {boolean}
      */
     isStopRequested() {
@@ -2471,7 +2704,7 @@
       this.list = createElement('div', { class: 'list' });
       this.buildControls();
       // Two fixed rows: controls, then what to do with the links. The selector is always
-      // there, so it anchors the left; Start/Stop/Resume and Retry come and go beside it.
+      // there, so it anchors the left; Start/Pause/Resume and Retry come and go beside it.
       // Nothing jumps between states, and each row fits the longest Portuguese labels.
       this.runView = createElement('div', { class: 'body flat' },
         this.note, this.progress, this.stats, this.framesBox, this.list,
@@ -2801,7 +3034,7 @@
     }
 
     /**
-     * Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
+     * Pause while running; after a pause (the note says "Resume") or with parts left, Resume.
      * @param {number} left
      * @returns {string}
      */
@@ -2834,7 +3067,7 @@
      * Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the cooldown ends, the pause doubles
      * while it keeps happening (or follows Retry-After), and the number of parts at a time is halved. A rate-limited
      * part goes back to the queue instead of failing (until it has been limited CFG.rateRetries times). The pause
-     * survives Stop/Resume: resuming never cuts it short.
+     * survives Pause/Resume: resuming never cuts it short.
      */
     cooldownTicker() {
       clearInterval(this.cooldownTimer);
@@ -3017,7 +3250,7 @@
     async runQueue(queue, workerCount) {
       let next = 0;
       /**
-       * One worker: takes the next part until the queue is empty or Stop is pressed.
+       * One worker: takes the next part until the queue is empty or Pause is pressed.
        * @returns {Promise<void>}
        */
       const worker = async () => {
@@ -3053,7 +3286,7 @@
       const run = this.state.run = (this.state.run || 0) + 1;
       this.refresh();
       if (Date.now() < this.state.cooldownUntil) {
-        this.cooldownTicker(); // still inside a pause from before Stop
+        this.cooldownTicker(); // still inside a rate-limit pause from before Pause
       } else {
         this.runningNote();
       }
@@ -3330,7 +3563,7 @@
       ffMode();
     };
     applyCss(root);
-    root.append(createElement('button', { class: 'pill', onclick: open }, 'Digrab'));
+    root.append(createElement('button', { class: 'pill', onclick: open }, createBrandMark(), 'Digrab'));
     document.body.append(pillHost);
     window.__digrab = { show: open };
   }

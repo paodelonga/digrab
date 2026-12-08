@@ -17,14 +17,14 @@ npm run verify
 
 That runs the same checks CI runs (plus `npm run test:unit`, the unit tests of the scripts):
 
-- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `TEXT.key` the code uses exists), and that no file uses the project's old name (the changelog, `tests/legacy-names.mjs` and `assets/` excepted).
+- `npm run check`: userscript header (required keys, `@version` equal in the script, `package.json` and `package-lock.json`, `@match` and `@include`, install URLs, `@icon` and `@icon64`, and that the shape of the symbol the panel draws matches `@icon`) and the translations (`STRINGS` is evaluated: every key in English and Portuguese, with the same parameters, and every `TEXT.key` the code uses exists), and that no file uses the project's old name (the changelog and `tests/legacy-names.mjs` excepted).
 - `npm run lint`: ESLint, with the code style below (names, constants, function size, JSDoc).
 - `npm run typecheck`: TypeScript checks the script's JSDoc types without building anything (`tsconfig.json`, strict).
 - `npm test`: Playwright in Chromium and Firefox. The FitGirl paste, a game page and fuckingfast part pages are served from local fixtures (`tests/fixtures.mjs`), so the tests never reach the real sites or Cloudflare. The part pages copy the real flow: the first click opens an ad, the second answers with `HX-Redirect`.
 
 Every test also fails if any panel, in any tab, shows `null`, `undefined`, `NaN` or `[object`, hidden parts, tooltips, accessible names and the tab title included. In CI a test that only passes on its retry fails the build.
 
-Before a release, look at the panels too: `npm run screens -- screens pt-BR firefox` (locale `pt-BR` or `en-US`, engine `chromium` or `firefox`) saves a screenshot of each of its 13 states into `screens/`: the minimized bar with a long title, the game page, the paste with Recent, a list waiting for Start, running, stopped and finished with a failure (the widest footer), the rate-limit pause, finished, a Cloudflare check, the demo captcha, the input view with Recent, and a 360 px window. Check both languages in both engines. `npm run demo-video` records the demo mode (`#digrab-demo`) to check motion: transitions should be smooth, with no jumps in the panel height.
+Before a release, look at the panels too: `npm run screens -- screens pt-BR firefox` (locale `pt-BR` or `en-US`, engine `chromium` or `firefox`) saves a screenshot of each of its 13 states into `screens/`: the minimized bar with a long title, the game page, the paste with Recent, a list waiting for Start, running, paused and finished with a failure (the widest footer), the rate-limit pause, finished, a Cloudflare check, the demo captcha, the input view with Recent, and a 360 px window. Check both languages in both engines. `npm run demo-video` records the demo mode (`#digrab-demo`) to check motion: transitions should be smooth, with no jumps in the panel height.
 
 A test for a fix should fail without the fix. `DIGRAB_SCRIPT` runs the tests against another copy of the script, for example a release (needs `gh` signed in):
 

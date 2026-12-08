@@ -1,17 +1,15 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Digrab" width="100%">
+  <img src="assets/hero.png" alt="Digrab: ready for any download manager" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-3b82f6?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/paodelonga/digrab/releases"><img alt="Version" src="https://img.shields.io/github/v/release/paodelonga/digrab?style=flat-square&label=version&color=22c55e"></a>
   <a href="https://github.com/paodelonga/digrab/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/paodelonga/digrab/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/paodelonga/digrab?style=flat-square&color=blue"></a>
-  <img alt="Script size" src="https://img.shields.io/github/size/paodelonga/digrab/digrab.user.js?style=flat-square&label=size">
-  <a href="https://github.com/paodelonga/digrab/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/paodelonga/digrab?style=flat-square"></a>
   <br>
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-supported-4285F4?style=flat-square&logo=googlechrome&logoColor=white">
   <img alt="Firefox" src="https://img.shields.io/badge/Firefox-supported-FF7139?style=flat-square&logo=firefoxbrowser&logoColor=white">
@@ -36,10 +34,6 @@ Digrab gets the direct download links (`dl.fuckingfast.co/dl/...`) for every par
 
 It runs in your own browser, as a userscript or pasted into the console. No Python, Selenium or driver.
 
-<p align="center">
-  <img src="assets/demo.gif" alt="Digrab demo: pick parts on the paste, the fuckingfast tab resolves them and the links get copied" width="100%">
-</p>
-
 ## Install
 
 ### Userscript (recommended)
@@ -52,10 +46,6 @@ It runs in your own browser, as a userscript or pasted into the console. No Pyth
 
 Updates come through the same link.
 
-<p align="center">
-  <img src="assets/install.gif" alt="Installing Digrab: open the install link and click Install in Tampermonkey" width="80%">
-</p>
-
 ### Console (no extension)
 
 1. Download [digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js) from the latest release, open it in a text editor, select everything and copy.
@@ -67,14 +57,14 @@ Updates come through the same link.
 ## Usage
 
 1. Open the game page on FitGirl's site. With the userscript, the panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
-2. The panel lists the parts. Untick the ones you don't want. Click anywhere on a row, drag over the list to tick or untick several at once, or <kbd>Shift</kbd>+click to tick a range. The filter box helps with long lists.
+2. The panel lists the parts. Untick the ones you don't want. Click a row to tick or untick it, or drag over several to flip them all; the list scrolls at its edges. <kbd>Shift</kbd>+click ticks a range, and the filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
    - Userscript: it starts on its own (the FitGirl tab confirms the list it sent). If the browser blocked the new tab, use the *Open it here* link; that tab shows the list and waits for **Start**, as does any `#digrab=` link that did not come from your FitGirl tab.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save as .txt** writes them to a file.
 
-Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#digrab-demo` at the end of the address, for example `https://fuckingfast.co/#digrab-demo` (if the page was already open, reload it), and Digrab plays a full simulated run with the real panel: sample links, a captcha moment and a rate-limit pause. Nothing is downloaded and no part page is opened. On fuckingfast.co the captcha moment shows Cloudflare's real Turnstile widget with Cloudflare's official test key (it carries Cloudflare's "testing only" mark). If the widget can't load, the demo goes on without it.
+Want to see it first? Open any fuckingfast.co page (or the FitGirl site) with `#digrab-demo` at the end of the address, for example `https://fuckingfast.co/#digrab-demo` (if the page was already open, reload it), and Digrab plays a full simulated run with the real panel: sample links, a captcha moment and a rate-limit wait. Nothing is downloaded and no part page is opened. On fuckingfast.co the captcha moment shows Cloudflare's real Turnstile widget with Cloudflare's official test key (it carries Cloudflare's "testing only" mark). If the widget can't load, the demo goes on without it.
 
 You can also open any fuckingfast.co page, open the panel (the *Digrab* button in the corner, or the console) and paste a list of links by hand.
 
@@ -89,7 +79,7 @@ Each part loads in a small frame inside the panel, shown scaled down. If Cloudfl
 | Button | What it does |
 | --- | --- |
 | 1 to 8 parts at a time | Parts resolved in parallel (1, 2, 3, 4, 6 or 8). Default is 2. Higher values finish sooner but may hit rate limits or bring more captchas. |
-| Start / Stop / Resume | Starts the queue, stops it, and continues with the parts still missing. |
+| Start / Pause / Resume | Starts the queue, pauses it, and continues with the parts still missing. Parts cut off by the pause start over. |
 | Retry failed (N) | Runs only the parts that failed. Failed parts also get one automatic retry at the end, except removed files. |
 | Copy N links | Copies only the links that worked. |
 | Save as .txt | Saves the links. Failed parts go at the end as `#` comments. |
@@ -101,12 +91,10 @@ Click a finished part, or press <kbd>Enter</kbd> on it, to copy its link. Double
 <table>
   <tr>
     <td align="center" width="33%"><img src="assets/paste-panel.en.png" alt="Picking parts on the paste"><br><sub>Picking parts on the paste</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-progress.png" alt="Resolving, 2 at a time"><br><sub>Resolving, 2 at a time</sub></td>
-    <td align="center" width="33%"><img src="assets/panel-finished.png" alt="Done, ready to copy"><br><sub>Done, ready to copy</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-progress.en.png" alt="Resolving, 2 at a time"><br><sub>Resolving, 2 at a time</sub></td>
+    <td align="center" width="33%"><img src="assets/panel-finished.en.png" alt="Done, ready to copy"><br><sub>Done, ready to copy</sub></td>
   </tr>
 </table>
-
-<sub>Recorded on Firefox with Tampermonkey: 9 parts resolved in about 9 seconds.</sub>
 
 ## What you get
 
@@ -172,7 +160,7 @@ Open one part page by hand and see whether Cloudflare shows a challenge. Pass it
 <details>
 <summary><b>HTTP 429</b></summary>
 
-FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Stop and Resume does not shorten the pause. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
+FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Pause and Resume does not shorten the wait. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
 </details>
 
 <details>

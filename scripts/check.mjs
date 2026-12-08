@@ -13,6 +13,52 @@ const lock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.m
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
+// ---- icons ------------------------------------------------------------------
+// Both are the Digrab symbol and travel inside the file, so installing needs no extra request.
+// Managers without @icon64 scale @icon, hence a vector there and a 64 px bitmap in @icon64.
+function checkIcons(meta) {
+  const ICON64_SIDE_PX = 64;
+  // A PNG starts with its signature and the IHDR chunk header; width and height follow.
+  const PNG_WIDTH_OFFSET = 16;
+  const PNG_HEIGHT_OFFSET = 20;
+  const PNG_DIMENSION_BYTES = 4;
+  const icon = decodeDataUri(meta.icon?.[0], 'image/svg+xml');
+  if (!icon?.toString('utf8').includes('<title>Digrab</title>')) {
+    fail('@icon should be the Digrab symbol as a base64 SVG data URI');
+  }
+  const icon64 = decodeDataUri(meta.icon64?.[0], 'image/png');
+  const isExpectedSize = icon64?.length >= PNG_HEIGHT_OFFSET + PNG_DIMENSION_BYTES
+    && icon64.readUInt32BE(PNG_WIDTH_OFFSET) === ICON64_SIDE_PX
+    && icon64.readUInt32BE(PNG_HEIGHT_OFFSET) === ICON64_SIDE_PX;
+  if (!isExpectedSize) {
+    fail(`@icon64 should be a ${ICON64_SIDE_PX}x${ICON64_SIDE_PX} base64 PNG data URI`);
+  }
+}
+
+// The panel draws the symbol itself; a change to the shape of one drawing must reach the other.
+// Colours are not compared: the panel paints the symbol from its design tokens.
+function checkPanelSymbol(meta) {
+  const iconSvg = decodeDataUri(meta.icon?.[0], 'image/svg+xml')?.toString('utf8') ?? '';
+  const SVG_ATTRIBUTE_BY_NAME = {
+    TILE_PATH: 'd',
+    STRANDS_PATH: 'd',
+    STRANDS_TRANSFORM: 'transform',
+    STRANDS_WIDTH: 'stroke-width',
+    STRANDS_LINECAP: 'stroke-linecap',
+  };
+  for (const [name, attribute] of Object.entries(SVG_ATTRIBUTE_BY_NAME)) {
+    const value = SRC.match(new RegExp(`\\b${name}: '([^']+)'`))?.[1];
+    if (!value || !iconSvg.includes(`${attribute}="${value}"`)) {
+      fail(`BRAND_MARK.${name} differs from the drawing in @icon`);
+    }
+  }
+}
+
+function decodeDataUri(uri, mediaType) {
+  const prefix = `data:${mediaType};base64,`;
+  return uri?.startsWith(prefix) ? Buffer.from(uri.slice(prefix.length), 'base64') : null;
+}
+
 // ---- header -----------------------------------------------------------------
 const header = SRC.match(/^\/\/ ==UserScript==\n([\s\S]*?)\n\/\/ ==\/UserScript==/);
 if (!header) {
@@ -50,6 +96,8 @@ if (!header) {
   if (meta.grant?.[0] !== 'none') fail('@grant should be none (the script uses no GM_* APIs)');
   // Some managers read @include, others @match: both lists must say the same.
   if ((meta.include || []).join() !== (meta.match || []).join()) fail('@include and @match should list the same sites');
+  checkIcons(meta);
+  checkPanelSymbol(meta);
   console.log(`header ok: ${meta.name?.[0] ?? '(no @name)'} ${version}`);
 }
 
@@ -95,11 +143,9 @@ if (STRINGS) {
 // ---- old project name ------------------------------------------------------
 // Digrab had another name before 3.0.0 (tests/legacy-names.mjs), with no compatibility left
 // behind. The old names may appear only in the changelog (history) and in the one test module
-// that proves they are ignored. assets/ holds the media still waiting for the new brand; remove
-// that exception when the new banner, GIFs and screenshots land.
+// that proves they are ignored.
 {
   const FILES_ALLOWED_OLD_NAMES = new Set(['CHANGELOG.md', 'tests/legacy-names.mjs']);
-  const FOLDERS_ALLOWED_OLD_NAMES = ['assets/'];
   const NUL_CHARACTER = '\0';
   const LINE_PREVIEW_LENGTH = 100;
   const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -112,8 +158,7 @@ if (STRINGS) {
   } catch (error) {
     fail(`could not list the repository files to look for old names: ${error.message}`);
   }
-  const filesToScan = trackedFiles.filter((file) => !FILES_ALLOWED_OLD_NAMES.has(file)
-    && !FOLDERS_ALLOWED_OLD_NAMES.some((folder) => file.startsWith(folder)));
+  const filesToScan = trackedFiles.filter((file) => !FILES_ALLOWED_OLD_NAMES.has(file));
   for (const file of filesToScan) {
     if (LEGACY_NAME_PATTERN.test(file)) {
       fail(`old project name in a file name: ${file}`);

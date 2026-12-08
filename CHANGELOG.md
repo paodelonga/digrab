@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- New Digrab icon in the userscript manager, with a 64 px version for the places that show it larger.
+- The panel title bar and the small button on fuckingfast show the Digrab symbol.
+- Links in the panel use the brand's light blue.
+- The Stop button is now **Pause** ("Pausar"), since Resume continues from where it was; the interrupted parts and the note read "Paused". The rate-limit countdown on each part now reads "Waiting", so it is not mistaken for a pause you asked for.
+- Dragging over the part list now flips every row it covers: ticked rows get unticked and unticked rows get ticked. Coming back before releasing the button restores the rows you leave. Before, the first row decided between ticking and unticking, and undoing took another click.
+
+### Fixed
+- A drag now scrolls the part list when it reaches the top or bottom edge, so one drag can go through a long list.
+- A fast drag no longer skips rows.
+
 ## [3.0.0] - 2026-12-06
 
 ### Added
