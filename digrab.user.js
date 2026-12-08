@@ -2,7 +2,7 @@
 // @name              Digrab
 // @name:pt-BR        Digrab
 // @namespace         https://github.com/paodelonga/digrab
-// @version           3.0.0
+// @version           3.1.0
 // @description       Gets the direct download links (dl.fuckingfast.co) for the parts listed on a FitGirl game page or paste.
 // @description:pt-BR Pega os links diretos de download (dl.fuckingfast.co) das partes listadas na página do jogo ou na paste da FitGirl.
 // @author            paodelonga
