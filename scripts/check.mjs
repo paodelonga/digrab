@@ -25,12 +25,23 @@ function checkIcons(meta) {
   if (!icon?.toString('utf8').includes('<title>Digrab</title>')) {
     fail('@icon should be the Digrab symbol as a base64 SVG data URI');
   }
+  checkPanelSymbol(icon?.toString('utf8') ?? '');
   const icon64 = decodeDataUri(meta.icon64?.[0], 'image/png');
   const isExpectedSize = icon64?.length > PNG_HEIGHT_OFFSET
     && icon64.readUInt32BE(PNG_WIDTH_OFFSET) === ICON64_SIDE_PX
     && icon64.readUInt32BE(PNG_HEIGHT_OFFSET) === ICON64_SIDE_PX;
   if (!isExpectedSize) {
     fail(`@icon64 should be a ${ICON64_SIDE_PX}x${ICON64_SIDE_PX} base64 PNG data URI`);
+  }
+}
+
+// The panel draws the symbol itself; a change to one drawing must reach the other.
+function checkPanelSymbol(iconSvg) {
+  for (const name of ['TILE_PATH', 'STRANDS_PATH', 'STRANDS_TRANSFORM']) {
+    const drawing = SRC.match(new RegExp(`\\b${name}: '([^']+)'`))?.[1];
+    if (!drawing || !iconSvg.includes(`"${drawing}"`)) {
+      fail(`BRAND_MARK.${name} differs from the drawing in @icon`);
+    }
   }
 }
 

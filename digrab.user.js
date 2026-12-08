@@ -283,6 +283,16 @@
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
   const SOURCE = `(${digrab.toString()})();`;
 
+  // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
+  // The strands sit a little higher than their construction so that their box is centred in the tile.
+  const BRAND_MARK = Object.freeze({
+    NAMESPACE: 'http://www.w3.org/2000/svg',
+    VIEW_BOX: '0 0 48 48',
+    TILE_PATH: 'M0 19.4C0 2.91 2.91 0 19.4 0L28.6 0C45.09 0 48 2.91 48 19.4L48 28.6C48 45.09 45.09 48 28.6 48L19.4 48C2.91 48 0 45.09 0 28.6Z',
+    STRANDS_PATH: 'M12 10.5L12 23.77A6 6 0 0 0 13.76 28.01L24 38.25M24 16.5L24 38.25M36 22.5L36 23.77A6 6 0 0 1 34.24 28.01L24 38.25',
+    STRANDS_TRANSFORM: 'translate(0 -0.375)',
+  });
+
   // ------------------------------------------------------------------- i18n
   const STRINGS = {
     pt: {
@@ -690,6 +700,37 @@
   }
 
   /**
+   * An SVG element: it needs its namespace, and its attributes are all plain attributes.
+   * @param {string} tag
+   * @param {Record<string, string>} attributes
+   * @returns {SVGElement}
+   */
+  function createSvgElement(tag, attributes) {
+    const element = /** @type {SVGElement} */ (document.createElementNS(BRAND_MARK.NAMESPACE, tag));
+    for (const [name, value] of Object.entries(attributes)) {
+      element.setAttribute(name, value);
+    }
+    return element;
+  }
+
+  /**
+   * The Digrab symbol. Decoration only: the text beside it already names the panel or the button.
+   * @returns {SVGElement}
+   */
+  function createBrandMark() {
+    const mark = createSvgElement('svg', {
+      class: 'mark', viewBox: BRAND_MARK.VIEW_BOX, 'aria-hidden': 'true', focusable: 'false',
+    });
+    mark.append(
+      createSvgElement('path', { class: 'mark-tile', d: BRAND_MARK.TILE_PATH }),
+      createSvgElement('path', {
+        class: 'mark-strands', d: BRAND_MARK.STRANDS_PATH, transform: BRAND_MARK.STRANDS_TRANSFORM,
+      }),
+    );
+    return mark;
+  }
+
+  /**
    * null, undefined and false mean "nothing here" (handy in conditional lists).
    * @template T
    * @param {T} value
@@ -765,6 +806,7 @@
       --shadow-1: 0 8px 24px rgba(0, 0, 0, .45); --shadow-2: 0 16px 48px rgba(0, 0, 0, .55);
       --ease: cubic-bezier(0.22, 1, 0.36, 1); --t-fast: .25s; --t: .35s; --t-slow: .8s;
       --panel-w: 420px; --edge: 16px;
+      --mark: 20px; /* the brand symbol beside a title */
     }
     * { box-sizing: border-box; }
 
@@ -785,6 +827,11 @@
     .panel.min .body { display: none; }
     .panel.min { width: auto; max-width: min(var(--panel-w), calc(100vw - 2 * var(--edge))); }
     .panel.min .head { cursor: pointer; }
+
+    /* ---- brand symbol (its geometry is BRAND_MARK) ---- */
+    .mark { flex: none; width: var(--mark); height: var(--mark); }
+    .mark-tile { fill: var(--accent); }
+    .mark-strands { fill: none; stroke: var(--on-accent); stroke-width: 5.8; stroke-linecap: round; }
 
     /* ---- badge ---- */
     .badge { font-weight: var(--fw-medium); font-size: var(--fs-xs); color: var(--text-muted); background: var(--surface-2);
@@ -896,7 +943,7 @@
 
     /* ---- pill (the small button on a plain fuckingfast page) ---- */
     .pill { position: fixed; right: var(--edge); bottom: var(--edge); z-index: 2147483647; display: inline-flex; align-items: center;
-      height: var(--h-lg); padding: 0 var(--sp-6); font: var(--fw-bold) var(--fs-md)/1 var(--font);
+      gap: var(--sp-3); height: var(--h-lg); padding: 0 var(--sp-6) 0 var(--sp-4); font: var(--fw-bold) var(--fs-md)/1 var(--font);
       background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-full);
       cursor: pointer; box-shadow: var(--shadow-1); }
     .pill:hover { background: var(--surface-2); }
@@ -1005,7 +1052,8 @@
             this.minimize();
           }
         },
-      }, this.titleElement, this.badge, createElement('span', { class: 'sp' }), this.minimizeButton, closeButton);
+      }, createBrandMark(), this.titleElement, this.badge, createElement('span', { class: 'sp' }),
+      this.minimizeButton, closeButton);
     }
 
     /**
@@ -3331,7 +3379,7 @@
       ffMode();
     };
     applyCss(root);
-    root.append(createElement('button', { class: 'pill', onclick: open }, 'Digrab'));
+    root.append(createElement('button', { class: 'pill', onclick: open }, createBrandMark(), 'Digrab'));
     document.body.append(pillHost);
     window.__digrab = { show: open };
   }
