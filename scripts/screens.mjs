@@ -69,7 +69,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.waitForTimeout(200);
   await shot(page, '05-ff-running');
   await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
-  await btn(page, 'Stop', 'Parar').click();
+  await btn(page, 'Pause', 'Pausar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
   await shot(page, '06-ff-stopped-with-failure');
   await btn(page, 'Resume', 'Continuar').click();
@@ -122,7 +122,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1, firstClick: 700, secondClick: 700 } });
   await pressStart(page);
   await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
-  await btn(page, 'Stop', 'Parar').click();
+  await btn(page, 'Pause', 'Pausar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
   await shot(page, '13-narrow-stopped-with-failure');
   await context.close();

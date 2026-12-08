@@ -81,7 +81,7 @@ Each part loads in a small frame inside the panel, shown scaled down. If Cloudfl
 | Button | What it does |
 | --- | --- |
 | 1 to 8 parts at a time | Parts resolved in parallel (1, 2, 3, 4, 6 or 8). Default is 2. Higher values finish sooner but may hit rate limits or bring more captchas. |
-| Start / Stop / Resume | Starts the queue, stops it, and continues with the parts still missing. |
+| Start / Pause / Resume | Starts the queue, pauses it, and continues with the parts still missing. Parts cut off by the pause start over. |
 | Retry failed (N) | Runs only the parts that failed. Failed parts also get one automatic retry at the end, except removed files. |
 | Copy N links | Copies only the links that worked. |
 | Save as .txt | Saves the links. Failed parts go at the end as `#` comments. |
@@ -162,7 +162,7 @@ Open one part page by hand and see whether Cloudflare shows a challenge. Pass it
 <details>
 <summary><b>HTTP 429</b></summary>
 
-FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Stop and Resume does not shorten the pause. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
+FuckingFast limits how many requests you can make in a row (often after about 100 parts). When that happens the panel says so, every part waits (15 s, doubling while it keeps happening, or as long as the server asks for, up to 15 minutes), the number of parts at a time is halved, and the run continues on its own. Pressing Pause and Resume does not shorten the pause. Nothing is marked as failed because of it unless a part is limited 8 times. The default of 2 at a time avoids most of it.
 </details>
 
 <details>

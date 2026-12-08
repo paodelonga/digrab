@@ -261,8 +261,8 @@
   const RUN_PHASE = Object.freeze({
     IDLE: 'idle', // nothing started yet
     RUNNING: 'running',
-    STOPPING: 'stopping', // Stop was pressed; the parts in progress are being cancelled
-    STOPPED: 'stopped', // stopped by the user (or by a site change); Start resumes
+    STOPPING: 'stopping', // Pause was pressed; the parts in progress are being cancelled
+    STOPPED: 'stopped', // paused by the user (or stopped by a site change); Resume continues
     FINISHED: 'finished', // every part went through the queue
   });
   // The status of one part. The values double as the CSS class of its status dot.
@@ -328,7 +328,7 @@
       queued: 'Na fila', queuedRetry: 'Na fila (nova tentativa)',
       opening: 'Abrindo', checking: 'Verificando',
       retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Nova tentativa (${attempt}/${maxAttempts})`,
-      requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Parada',
+      requesting: 'Obtendo o link', ready: 'Pronta', stopped: 'Pausada',
       timeout: 'Tempo esgotado',
       leftSite: 'A página da parte abriu outro site (pode ser o download ou um anúncio). Tente de novo.',
       removed: 'Arquivo removido',
@@ -349,14 +349,14 @@
       perTime: (/** @type {number} */ count) => `${count} parte${count === 1 ? '' : 's'} por vez`,
       perTimeTitle: 'Quantas partes ao mesmo tempo',
       statOk: 'prontas', statFail: 'falhas', statLeft: 'restantes', statEta: 'faltando',
-      start: 'Iniciar', stop: 'Parar', resume: 'Continuar',
+      start: 'Iniciar', stop: 'Pausar', resume: 'Continuar',
       retryFails: (/** @type {number} */ count) => `Tentar de novo (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copiar ${count} link${count === 1 ? '' : 's'}`,
       save: 'Salvar como .txt',
       working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
       background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
       retryPass: (/** @type {number} */ count) => `Tentando de novo ${count} parte${count === 1 ? '' : 's'}, uma de cada vez.`,
-      stoppedNote: 'Parado. "Continuar" retoma de onde parou.',
+      stoppedNote: 'Pausado. "Continuar" retoma de onde parou.',
       allDone: 'Terminou. ',
       someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} de ${total} prontas. `,
       linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copiado${count === 1 ? '' : 's'}, agora é só colar no seu gerenciador de downloads :)`,
@@ -397,7 +397,7 @@
       queued: 'Queued', queuedRetry: 'Queued (retry)',
       opening: 'Opening', checking: 'Checking',
       retrying: (/** @type {number} */ attempt, /** @type {number} */ maxAttempts) => `Retrying (${attempt}/${maxAttempts})`,
-      requesting: 'Asking for the link', ready: 'Done', stopped: 'Stopped',
+      requesting: 'Asking for the link', ready: 'Done', stopped: 'Paused',
       timeout: 'Timed out',
       leftSite: 'The part page went to another site (the download or an ad). Try again.',
       removed: 'File removed',
@@ -418,14 +418,14 @@
       perTime: (/** @type {number} */ count) => `${count} part${count === 1 ? '' : 's'} at a time`,
       perTimeTitle: 'How many parts at the same time',
       statOk: 'done', statFail: 'failed', statLeft: 'left', statEta: 'remaining',
-      start: 'Start', stop: 'Stop', resume: 'Resume',
+      start: 'Start', stop: 'Pause', resume: 'Resume',
       retryFails: (/** @type {number} */ count) => `Retry failed (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copy ${count} link${count === 1 ? '' : 's'}`,
       save: 'Save as .txt',
       working: 'Working. Keep this tab open (you can minimize the panel). A purple frame needs a click from you.',
       background: 'This tab is in the background and the browser may slow it down.',
       retryPass: (/** @type {number} */ count) => `Retrying ${count} part${count === 1 ? '' : 's'}, one at a time.`,
-      stoppedNote: 'Stopped. "Resume" picks up where it left off.',
+      stoppedNote: 'Paused. "Resume" picks up where it left off.',
       allDone: 'Finished. ',
       someFailed: (/** @type {number} */ readyCount, /** @type {number} */ total) => `${readyCount} of ${total} done. `,
       linksCopied: (/** @type {number} */ count) => `${count} link${count === 1 ? '' : 's'} copied, paste ${count === 1 ? 'it' : 'them'} into your download manager.`,
@@ -2491,7 +2491,7 @@
     }
 
     /**
-     * Whether parts are being resolved, including while Stop is cancelling them.
+     * Whether parts are being resolved, including while Pause is cancelling them.
      * @returns {boolean}
      */
     isRunning() {
@@ -2499,7 +2499,7 @@
     }
 
     /**
-     * Whether Stop was pressed and the run has not been started again.
+     * Whether Pause was pressed and the run has not been started again.
      * @returns {boolean}
      */
     isStopRequested() {
@@ -2523,7 +2523,7 @@
       this.list = createElement('div', { class: 'list' });
       this.buildControls();
       // Two fixed rows: controls, then what to do with the links. The selector is always
-      // there, so it anchors the left; Start/Stop/Resume and Retry come and go beside it.
+      // there, so it anchors the left; Start/Pause/Resume and Retry come and go beside it.
       // Nothing jumps between states, and each row fits the longest Portuguese labels.
       this.runView = createElement('div', { class: 'body flat' },
         this.note, this.progress, this.stats, this.framesBox, this.list,
@@ -2853,7 +2853,7 @@
     }
 
     /**
-     * Stop while running; after a stop (the note says "Resume") or with parts left, Resume.
+     * Pause while running; after a pause (the note says "Resume") or with parts left, Resume.
      * @param {number} left
      * @returns {string}
      */
@@ -2886,7 +2886,7 @@
      * Rate limit: when FuckingFast answers HTTP 429, every worker pauses until the cooldown ends, the pause doubles
      * while it keeps happening (or follows Retry-After), and the number of parts at a time is halved. A rate-limited
      * part goes back to the queue instead of failing (until it has been limited CFG.rateRetries times). The pause
-     * survives Stop/Resume: resuming never cuts it short.
+     * survives Pause/Resume: resuming never cuts it short.
      */
     cooldownTicker() {
       clearInterval(this.cooldownTimer);
@@ -3069,7 +3069,7 @@
     async runQueue(queue, workerCount) {
       let next = 0;
       /**
-       * One worker: takes the next part until the queue is empty or Stop is pressed.
+       * One worker: takes the next part until the queue is empty or Pause is pressed.
        * @returns {Promise<void>}
        */
       const worker = async () => {
@@ -3105,7 +3105,7 @@
       const run = this.state.run = (this.state.run || 0) + 1;
       this.refresh();
       if (Date.now() < this.state.cooldownUntil) {
-        this.cooldownTicker(); // still inside a pause from before Stop
+        this.cooldownTicker(); // still inside a rate-limit pause from before Pause
       } else {
         this.runningNote();
       }

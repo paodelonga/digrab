@@ -81,7 +81,7 @@ Cada parte carrega num quadrinho dentro do painel, mostrado em tamanho reduzido.
 | Botão | O que faz |
 | --- | --- |
 | 1 a 8 partes por vez | Partes resolvidas ao mesmo tempo (1, 2, 3, 4, 6 ou 8). O padrão é 2. Valores altos terminam antes, mas podem esbarrar no limite do servidor ou trazer mais captchas. |
-| Iniciar / Parar / Continuar | Começa a fila, para a fila e segue com as partes que faltam. |
+| Iniciar / Pausar / Continuar | Começa a fila, pausa a fila e segue com as partes que faltam. As partes interrompidas pela pausa recomeçam do zero. |
 | Tentar de novo (N) | Roda só as partes que falharam. No fim, as falhas também têm uma nova tentativa automática, menos os arquivos removidos. |
 | Copiar N links | Copia só os links que deram certo. |
 | Salvar como .txt | Salva os links. As falhas vão no fim como comentários `#`. |
@@ -162,7 +162,7 @@ Abra uma parte na mão e veja se o Cloudflare mostra um desafio. Passe por ele e
 <details>
 <summary><b>HTTP 429</b></summary>
 
-O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes depois de umas 100 partes). Quando isso acontece, o painel avisa, todas as partes esperam (15 s, dobrando enquanto continuar, ou o tempo que o servidor pedir, até 15 minutos), o número de partes por vez cai pela metade e a fila continua sozinha. Parar e Continuar não encurta a pausa. Nenhuma parte é marcada como falha por isso, a não ser que seja limitada 8 vezes. O padrão de 2 por vez evita a maior parte.
+O FuckingFast limita quantas requisições dá para fazer seguidas (muitas vezes depois de umas 100 partes). Quando isso acontece, o painel avisa, todas as partes esperam (15 s, dobrando enquanto continuar, ou o tempo que o servidor pedir, até 15 minutos), o número de partes por vez cai pela metade e a fila continua sozinha. Pausar e Continuar não encurta a espera. Nenhuma parte é marcada como falha por isso, a não ser que seja limitada 8 vezes. O padrão de 2 por vez evita a maior parte.
 </details>
 
 <details>

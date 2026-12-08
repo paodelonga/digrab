@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New Digrab icon in the userscript manager, with a 64 px version for the places that show it larger.
 - The panel title bar and the small button on fuckingfast show the Digrab symbol.
 - Links in the panel use the brand's light blue.
+- The Stop button is now **Pause** ("Pausar"), since Resume continues from where it was; the interrupted parts and the note read "Paused".
 
 ## [3.0.0] - 2026-12-06
 
