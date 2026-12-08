@@ -1,7 +1,7 @@
 // Screenshots of every panel state, against the local fixtures, for a visual check.
 // Usage: node scripts/screens.mjs [outDir] [locale] [engine]
 //   defaults: screens/, en-US, chromium (engine: chromium or firefox)
-// Look at every image before calling UI work done: the widest states (stopped with a
+// Look at every image before calling UI work done: the widest states (paused with a
 // failure, Portuguese, a 360 px window) are where layouts break.
 import { chromium, firefox } from '@playwright/test';
 import fs from 'node:fs';
@@ -60,7 +60,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await shot(page, '03-paste-recent-filled');
   await context.close();
 }
-{ // fuckingfast: list from a link waiting for Start, running, stopped with a failure, finished with a failure
+{ // fuckingfast: list from a link waiting for Start, running, paused with a failure, finished with a failure
   const { context, page } = await fresh();
   await page.goto(hashUrl(withFail));
   await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1, firstClick: 700, secondClick: 700 } });
@@ -71,7 +71,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
   await btn(page, 'Pause', 'Pausar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
-  await shot(page, '06-ff-stopped-with-failure');
+  await shot(page, '06-ff-paused-with-failure');
   await btn(page, 'Resume', 'Continuar').click();
   await page.locator('#digrab .note.warn:has(b), #digrab .note.err:has(b)').waitFor({ timeout: 60_000 });
   await shot(page, '07-ff-finished-with-failure');
@@ -116,7 +116,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await shot(page, '12-ff-input-recent');
   await context.close();
 }
-{ // 360 px window: stopped with a failure, the tightest footer
+{ // 360 px window: paused with a failure, the tightest footer
   const { context, page } = await fresh({}, { width: 360, height: 740 });
   await page.goto(hashUrl(withFail));
   await runScript(page, { userscript: true, config: { ...FAST, concurrency: 1, firstClick: 700, secondClick: 700 } });
@@ -124,7 +124,7 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await page.locator('#digrab .dot.fail').waitFor({ timeout: 15_000 });
   await btn(page, 'Pause', 'Pausar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
-  await shot(page, '13-narrow-stopped-with-failure');
+  await shot(page, '13-narrow-paused-with-failure');
   await context.close();
 }
 await browser.close();
