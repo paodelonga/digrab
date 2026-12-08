@@ -13,6 +13,32 @@ const lock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.m
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
+// ---- icons ------------------------------------------------------------------
+// Both come from the brand kit and travel inside the file, so installing needs no extra request.
+// Managers without @icon64 scale @icon, hence a vector there and a 64 px bitmap in @icon64.
+function checkIcons(meta) {
+  const ICON64_SIDE_PX = 64;
+  // A PNG starts with its signature and the IHDR chunk header; width and height follow.
+  const PNG_WIDTH_OFFSET = 16;
+  const PNG_HEIGHT_OFFSET = 20;
+  const icon = decodeDataUri(meta.icon?.[0], 'image/svg+xml');
+  if (!icon?.toString('utf8').includes('<title>Digrab</title>')) {
+    fail('@icon should be the Digrab symbol as a base64 SVG data URI');
+  }
+  const icon64 = decodeDataUri(meta.icon64?.[0], 'image/png');
+  const isExpectedSize = icon64?.length > PNG_HEIGHT_OFFSET
+    && icon64.readUInt32BE(PNG_WIDTH_OFFSET) === ICON64_SIDE_PX
+    && icon64.readUInt32BE(PNG_HEIGHT_OFFSET) === ICON64_SIDE_PX;
+  if (!isExpectedSize) {
+    fail(`@icon64 should be a ${ICON64_SIDE_PX}x${ICON64_SIDE_PX} base64 PNG data URI`);
+  }
+}
+
+function decodeDataUri(uri, mediaType) {
+  const prefix = `data:${mediaType};base64,`;
+  return uri?.startsWith(prefix) ? Buffer.from(uri.slice(prefix.length), 'base64') : null;
+}
+
 // ---- header -----------------------------------------------------------------
 const header = SRC.match(/^\/\/ ==UserScript==\n([\s\S]*?)\n\/\/ ==\/UserScript==/);
 if (!header) {
@@ -50,6 +76,7 @@ if (!header) {
   if (meta.grant?.[0] !== 'none') fail('@grant should be none (the script uses no GM_* APIs)');
   // Some managers read @include, others @match: both lists must say the same.
   if ((meta.include || []).join() !== (meta.match || []).join()) fail('@include and @match should list the same sites');
+  checkIcons(meta);
   console.log(`header ok: ${meta.name?.[0] ?? '(no @name)'} ${version}`);
 }
 
