@@ -133,11 +133,9 @@ if (STRINGS) {
 // ---- old project name ------------------------------------------------------
 // Digrab had another name before 3.0.0 (tests/legacy-names.mjs), with no compatibility left
 // behind. The old names may appear only in the changelog (history) and in the one test module
-// that proves they are ignored. assets/ holds the media still waiting for the new brand; remove
-// that exception when the new banner, GIFs and screenshots land.
+// that proves they are ignored.
 {
   const FILES_ALLOWED_OLD_NAMES = new Set(['CHANGELOG.md', 'tests/legacy-names.mjs']);
-  const FOLDERS_ALLOWED_OLD_NAMES = ['assets/'];
   const NUL_CHARACTER = '\0';
   const LINE_PREVIEW_LENGTH = 100;
   const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -150,8 +148,7 @@ if (STRINGS) {
   } catch (error) {
     fail(`could not list the repository files to look for old names: ${error.message}`);
   }
-  const filesToScan = trackedFiles.filter((file) => !FILES_ALLOWED_OLD_NAMES.has(file)
-    && !FOLDERS_ALLOWED_OLD_NAMES.some((folder) => file.startsWith(folder)));
+  const filesToScan = trackedFiles.filter((file) => !FILES_ALLOWED_OLD_NAMES.has(file));
   for (const file of filesToScan) {
     if (LEGACY_NAME_PATTERN.test(file)) {
       fail(`old project name in a file name: ${file}`);
