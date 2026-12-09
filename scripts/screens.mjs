@@ -23,6 +23,18 @@ const shot = async (page, name) => {
   await page.locator(panelSel).screenshot({ path: `${out}/${name}.png` });
   console.log(`${out}/${name}.png`);
 };
+// Space kept around an element in its picture, so the shadow it casts is in the picture too.
+const SHADOW_MARGIN_PX = 64;
+async function shotWithShadow(page, locator, name) {
+  const box = await locator.boundingBox();
+  const viewport = page.viewportSize();
+  const left = Math.max(0, box.x - SHADOW_MARGIN_PX);
+  const top = Math.max(0, box.y - SHADOW_MARGIN_PX);
+  const right = Math.min(viewport.width, box.x + box.width + SHADOW_MARGIN_PX);
+  const bottom = Math.min(viewport.height, box.y + box.height + SHADOW_MARGIN_PX);
+  await page.screenshot({ path: `${out}/${name}.png`, clip: { x: left, y: top, width: right - left, height: bottom - top } });
+  console.log(`${out}/${name}.png`);
+}
 const fresh = async (opts = {}, viewport = { width: 1280, height: 900 }) => {
   const context = await browser.newContext({ locale, viewport, ...(engine === 'chromium' ? { deviceScaleFactor: 2 } : {}) });
   await mockSites(context, opts);
@@ -125,6 +137,15 @@ const fakeTurnstile = (r) => r.fulfill({ contentType: 'text/javascript', body: `
   await btn(page, 'Pause', 'Pausar').click();
   await btn(page, 'Resume', 'Continuar').waitFor();
   await shot(page, '13-narrow-paused-with-failure');
+  await context.close();
+}
+{ // a plain fuckingfast page: the floating button, which must have the minimized bar's edge and shadow (state 01)
+  const { context, page } = await fresh();
+  await page.goto('https://fuckingfast.co/');
+  await runScript(page, { userscript: true });
+  const pill = page.getByRole('button', { name: 'Digrab' });
+  await pill.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+  await shotWithShadow(page, pill, '14-ff-pill');
   await context.close();
 }
 await browser.close();
