@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" alt="Digrab: pronto para qualquer gerenciador de downloads" width="100%">
+  <img src="assets/hero.pt-BR.png" alt="Digrab: transforme downloads multi-partes em uma fila só" width="100%">
 </p>
 
 <p align="center">
