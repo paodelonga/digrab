@@ -339,6 +339,49 @@ test.describe('fuckingfast side', () => {
     await expect(panel(page).getByRole('textbox')).toBeVisible();
   });
 
+  // The floating button of a plain fuckingfast page, started the way a userscript manager does.
+  async function openPill(page) {
+    await page.goto('https://fuckingfast.co/');
+    await runScript(page, { userscript: true });
+    return page.getByRole('button', { name: 'Digrab' });
+  }
+
+  // A game page starts minimized for userscript users: its panel is the bar the pill must match.
+  async function openMinimizedPanel(context) {
+    const gamePage = await context.newPage();
+    await gamePage.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(gamePage, { userscript: true });
+    return panel(gamePage).locator('.panel.min');
+  }
+
+  function readEdge(locator) {
+    return locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { radius: style.borderTopLeftRadius, shadow: style.boxShadow, border: style.borderTopColor };
+    });
+  }
+
+  test('the pill has the same edge and shadow as the minimized panel', async ({ page, context }) => {
+    const pillEdge = await readEdge(await openPill(page));
+    expect(pillEdge).toEqual(await readEdge(await openMinimizedPanel(context)));
+    expect(pillEdge.radius).toBe('12px'); // the panel's radius, not a capsule
+  });
+
+  test('the pill enters with the panel entrance', async ({ page }) => {
+    const pill = await openPill(page);
+    expect(await pill.evaluate((node) => getComputedStyle(node).animationName)).toBe('panel-in');
+  });
+
+  test('the pill still scales on hover after its entrance', async ({ page }) => {
+    const pill = await openPill(page);
+    await pill.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+    await pill.hover();
+    // An animation that holds its end state keeps the transform at the identity matrix, so the
+    // scale factor is what is measured, not whether the transform is "none".
+    await expect.poll(() => pill.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a))
+      .toBeGreaterThan(1);
+  });
+
   test('pasted text: links with ( ) in the name are kept whole, prose punctuation is not', async ({ page }) => {
     await page.goto('https://fuckingfast.co/');
     await runScript(page);

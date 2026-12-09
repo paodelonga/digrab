@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- The small button on fuckingfast now has the same rounded edge and shadow as the minimized panel bar (it was a capsule), and appears with the same entrance motion.
+
 ## [3.1.0] - 2026-12-08
 
 ### Changed
