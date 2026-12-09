@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" alt="Digrab: ready for any download manager" width="100%">
+  <img src="assets/hero.png" alt="Digrab: turn multi-part downloads into one queue" width="100%">
 </p>
 
 <p align="center">
