@@ -954,8 +954,8 @@
     /* ---- pill (the small button on a plain fuckingfast page) ---- */
     .pill { position: fixed; right: var(--edge); bottom: var(--edge); z-index: 2147483647; display: inline-flex; align-items: center;
       gap: var(--sp-3); height: var(--h-lg); padding: 0 var(--sp-6) 0 var(--sp-4); font: var(--fw-bold) var(--fs-md)/1 var(--font);
-      background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-full);
-      cursor: pointer; box-shadow: var(--shadow-1); }
+      background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-lg);
+      cursor: pointer; box-shadow: var(--shadow-2); } /* the edge and shadow of the panel and its minimized bar */
     .pill:hover { background: var(--surface-2); }
 
     /* ---- motion ---- */
@@ -964,6 +964,9 @@
     @keyframes note-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
     @keyframes done-flash { from { background: var(--ok-flash); } to { background: transparent; } }
     .panel { animation: panel-in var(--t-slow) var(--ease) both; }
+    /* Same entrance as the panel, but no forwards fill: an end state held by the animation
+       would override the hover scale below. */
+    .pill { animation: panel-in var(--t-slow) var(--ease) backwards; }
     .note.pop { animation: note-in var(--t) var(--ease) both; }
     .item.just-done { animation: done-flash var(--t-slow) var(--ease); }
     details.recent[open] .hist { animation: note-in var(--t) var(--ease) both; }
