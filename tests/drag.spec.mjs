@@ -208,7 +208,7 @@ for (const { edge, direction, inward } of [{ edge: 'top', direction: 'down', inw
 }
 
 test('a panel minimized during a drag ends it', async ({ page }) => {
-  await panel(page).getByRole('button', { name: 'Minimize' }).focus();
+  await panel(page).getByRole('button', { name: 'Collapse' }).focus();
   await pressOn(page, 8);
   await moveTo(page, 10);
   const point = await pointOn(page, 10);

@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- The button that collapses the panel is named "Collapse" ("Recolher" in Portuguese) instead of "Minimize", and its name says what the next click does ("Expand" / "Expandir" once the panel is collapsed). The same word is used in the status note and the README.
+
 ### Fixed
 - In Firefox with Tampermonkey, one click on the button that collapses the panel did not collapse it (only a double click on the title did). The title bar can no longer undo a click on that button.
 

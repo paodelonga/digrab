@@ -37,12 +37,26 @@ test.describe('part list', () => {
   test('the collapse button keeps the panel collapsed even when the bar cannot tell which button was clicked', async ({ page }) => {
     await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
     await runScript(page);
-    const collapseButton = panel(page).getByRole('button', { name: 'Minimize' });
+    const collapseButton = panel(page).getByRole('button', { name: 'Collapse' });
     // The bar opens a collapsed panel on any click that is not on a button: make this button invisible to it.
     await collapseButton.evaluate((node) => { node.closest = () => null; });
     await collapseButton.click();
     await expect(panel(page).locator('.panel.min')).toHaveCount(1);
   });
+
+  for (const [locale, collapse, expand] of [['en-US', 'Collapse', 'Expand'], ['pt-BR', 'Recolher', 'Expandir']]) {
+    test.describe(`in ${locale}`, () => {
+      test.use({ locale });
+
+      test('the collapse button is named for what it does next', async ({ page }) => {
+        await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+        await runScript(page);
+        await panel(page).getByRole('button', { name: collapse }).click();
+        await panel(page).getByRole('button', { name: expand }).click();
+        await expect(panel(page).getByRole('button', { name: collapse })).toBeVisible();
+      });
+    });
+  }
 
   test('game page starts minimized for userscript users', async ({ page }) => {
     await page.goto('https://fitgirl-repacks.site/example-game/');

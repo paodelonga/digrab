@@ -72,7 +72,7 @@ As últimas 15 execuções ficam em **Recentes**, para copiar os links ou salvar
 
 ### Se um quadro ficar roxo
 
-Cada parte carrega num quadrinho dentro do painel, mostrado em tamanho reduzido. Se o Cloudflare mostrar uma verificação, ou uma parte passar de 15 segundos, o quadro dela fica roxo e aparece em tamanho real, na largura do painel (um painel minimizado abre sozinho). Clique no captcha e o script continua; a parte espera por você até 5 minutos.
+Cada parte carrega num quadrinho dentro do painel, mostrado em tamanho reduzido. Se o Cloudflare mostrar uma verificação, ou uma parte passar de 15 segundos, o quadro dela fica roxo e aparece em tamanho real, na largura do painel (um painel recolhido abre sozinho). Clique no captcha e o script continua; a parte espera por você até 5 minutos.
 
 ### Botões do painel
 
@@ -84,7 +84,7 @@ Cada parte carrega num quadrinho dentro do painel, mostrado em tamanho reduzido.
 | Copiar N links | Copia só os links que deram certo. |
 | Salvar como .txt | Salva os links. As falhas vão no fim como comentários `#`. |
 
-Clique numa parte pronta, ou aperte <kbd>Enter</kbd> nela, para copiar o link dela. Duplo clique no título do painel minimiza. Na lista de partes, **Todas** e **Nenhuma** marcam ou desmarcam o que o filtro mostra, e **Copiar lista de partes** copia os links das páginas das partes (não os diretos). Uma lista vai até 500 partes.
+Clique numa parte pronta, ou aperte <kbd>Enter</kbd> nela, para copiar o link dela. Duplo clique no título do painel recolhe. Na lista de partes, **Todas** e **Nenhuma** marcam ou desmarcam o que o filtro mostra, e **Copiar lista de partes** copia os links das páginas das partes (não os diretos). Uma lista vai até 500 partes.
 
 ## Capturas de tela
 
