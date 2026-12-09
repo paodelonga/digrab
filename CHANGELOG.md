@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- In Firefox with Tampermonkey, one click on the button that collapses the panel did not collapse it (only a double click on the title did). The title bar can no longer undo a click on that button.
+
 ## [3.1.0] - 2026-12-08
 
 ### Changed

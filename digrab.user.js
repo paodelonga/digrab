@@ -1029,7 +1029,12 @@
       this.openedAt = 0;
       this.minimizeButton = createElement('button', {
         class: 'iconbtn', title: TEXT.minimize, 'aria-label': TEXT.minimize, 'aria-expanded': 'true',
-        onclick: () => this.toggle(),
+        // The bar's own click handler opens a collapsed panel: this click must never reach it, so the bar
+        // can not undo it, whatever the browser reports as the clicked element.
+        onclick: (/** @type {MouseEvent} */ event) => {
+          event.stopPropagation();
+          this.toggle();
+        },
       }, '–');
       this.element = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
         this.buildHead(), this.body);
