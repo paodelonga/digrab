@@ -305,7 +305,7 @@
   // ------------------------------------------------------------------- i18n
   const STRINGS = {
     pt: {
-      minimize: 'Minimizar', close: 'Fechar',
+      collapse: 'Recolher', expand: 'Expandir', close: 'Fechar',
       reading: 'Procurando os links...',
       noLinks: 'Nenhum link do fuckingfast.co nesta página.',
       found: (/** @type {number} */ count) => `${count} parte${count === 1 ? '' : 's'} do FuckingFast. Marque as que você quer baixar.`,
@@ -360,7 +360,7 @@
       retryFails: (/** @type {number} */ count) => `Tentar de novo (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copiar ${count} link${count === 1 ? '' : 's'}`,
       save: 'Salvar como .txt',
-      working: 'Processando. Deixe esta aba aberta (o painel pode ser minimizado). Quadro roxo precisa de um clique seu.',
+      working: 'Processando. Deixe esta aba aberta (o painel pode ser recolhido). Quadro roxo precisa de um clique seu.',
       background: 'A aba está em segundo plano e o navegador pode ficar um pouco lento.',
       retryPass: (/** @type {number} */ count) => `Tentando de novo ${count} parte${count === 1 ? '' : 's'}, uma de cada vez.`,
       stoppedNote: 'Pausado. "Continuar" retoma de onde parou.',
@@ -374,7 +374,7 @@
       failedLine: 'FALHOU', notProcessed: 'não processada',
     },
     en: {
-      minimize: 'Minimize', close: 'Close',
+      collapse: 'Collapse', expand: 'Expand', close: 'Close',
       reading: 'Looking for links...',
       noLinks: 'No fuckingfast.co links on this page.',
       found: (/** @type {number} */ count) => `${count} FuckingFast part${count === 1 ? '' : 's'}. Tick the ones you want.`,
@@ -429,7 +429,7 @@
       retryFails: (/** @type {number} */ count) => `Retry failed (${count})`,
       copyLinks: (/** @type {number} */ count) => `Copy ${count} link${count === 1 ? '' : 's'}`,
       save: 'Save as .txt',
-      working: 'Working. Keep this tab open (you can minimize the panel). A purple frame needs a click from you.',
+      working: 'Working. Keep this tab open (you can collapse the panel). A purple frame needs a click from you.',
       background: 'This tab is in the background and the browser may slow it down.',
       retryPass: (/** @type {number} */ count) => `Retrying ${count} part${count === 1 ? '' : 's'}, one at a time.`,
       stoppedNote: 'Paused. "Resume" picks up where it left off.',
@@ -1028,8 +1028,13 @@
       this.signal = this.life.signal;
       this.openedAt = 0;
       this.minimizeButton = createElement('button', {
-        class: 'iconbtn', title: TEXT.minimize, 'aria-label': TEXT.minimize, 'aria-expanded': 'true',
-        onclick: () => this.toggle(),
+        class: 'iconbtn', title: TEXT.collapse, 'aria-label': TEXT.collapse,
+        // The bar's own click handler opens a collapsed panel: this click must never reach it, so the bar
+        // can not undo it, whatever the browser reports as the clicked element.
+        onclick: (/** @type {MouseEvent} */ event) => {
+          event.stopPropagation();
+          this.toggle();
+        },
       }, '–');
       this.element = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
         this.buildHead(), this.body);
@@ -1080,7 +1085,7 @@
      */
     minimize() {
       this.element.classList.add('min');
-      this.minimizeButton.setAttribute('aria-expanded', 'false');
+      this.labelCollapseButton(TEXT.expand);
     }
 
     /**
@@ -1092,6 +1097,15 @@
     }
 
     /**
+     * Names the button after what its next click does. The name says it, so there is no aria-expanded.
+     * @param {string} label
+     */
+    labelCollapseButton(label) {
+      this.minimizeButton.title = label;
+      this.minimizeButton.setAttribute('aria-label', label);
+    }
+
+    /**
      * Opens a collapsed panel.
      */
     restore() {
@@ -1099,7 +1113,7 @@
         return;
       }
       this.element.classList.remove('min');
-      this.minimizeButton.setAttribute('aria-expanded', 'true');
+      this.labelCollapseButton(TEXT.collapse);
       this.openedAt = Date.now();
     }
 

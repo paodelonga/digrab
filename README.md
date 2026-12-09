@@ -72,7 +72,7 @@ Your last 15 runs are kept under **Recent**, to copy the links or save the `.txt
 
 ### If a frame turns purple
 
-Each part loads in a small frame inside the panel, shown scaled down. If Cloudflare shows a check, or a part takes more than 15 seconds, its frame turns purple and is shown at full size across the panel (a minimized panel opens by itself). Click the captcha and the script carries on; the part waits up to 5 minutes for you.
+Each part loads in a small frame inside the panel, shown scaled down. If Cloudflare shows a check, or a part takes more than 15 seconds, its frame turns purple and is shown at full size across the panel (a collapsed panel opens by itself). Click the captcha and the script carries on; the part waits up to 5 minutes for you.
 
 ### Panel buttons
 
@@ -84,7 +84,7 @@ Each part loads in a small frame inside the panel, shown scaled down. If Cloudfl
 | Copy N links | Copies only the links that worked. |
 | Save as .txt | Saves the links. Failed parts go at the end as `#` comments. |
 
-Click a finished part, or press <kbd>Enter</kbd> on it, to copy its link. Double-click the panel title to minimize it. On the part list, **All** and **None** tick or untick what the filter shows, and **Copy part list** copies the part page links (not the direct ones). A list is capped at 500 parts.
+Click a finished part, or press <kbd>Enter</kbd> on it, to copy its link. Double-click the panel title to collapse it. On the part list, **All** and **None** tick or untick what the filter shows, and **Copy part list** copies the part page links (not the direct ones). A list is capped at 500 parts.
 
 ## Screenshots
 
