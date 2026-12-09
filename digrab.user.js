@@ -292,6 +292,9 @@
 
   // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
   // The strands sit a little higher than their construction so that their box is centred in the tile.
+  // The symbol on the button of the title bar: a minus collapses the panel, a plus expands it again.
+  const COLLAPSE_GLYPH = Object.freeze({ COLLAPSE: '–', EXPAND: '+' });
+
   const BRAND_MARK = Object.freeze({
     NAMESPACE: 'http://www.w3.org/2000/svg',
     VIEW_BOX: '0 0 48 48',
@@ -1038,7 +1041,7 @@
           event.stopPropagation();
           this.toggle();
         },
-      }, '–');
+      }, COLLAPSE_GLYPH.COLLAPSE);
       this.element = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
         this.buildHead(), this.body);
       const root = this.host.attachShadow({ mode: 'open' });
@@ -1088,7 +1091,7 @@
      */
     minimize() {
       this.element.classList.add('min');
-      this.labelCollapseButton(TEXT.expand);
+      this.showCollapseButton(true);
     }
 
     /**
@@ -1100,10 +1103,13 @@
     }
 
     /**
-     * Names the button after what its next click does. The name says it, so there is no aria-expanded.
-     * @param {string} label
+     * Shows the button as what its next click does: a minus and "Collapse" while the panel is open, a plus and
+     * "Expand" once it is collapsed. The name says it, so there is no aria-expanded.
+     * @param {boolean} isCollapsed
      */
-    labelCollapseButton(label) {
+    showCollapseButton(isCollapsed) {
+      const label = isCollapsed ? TEXT.expand : TEXT.collapse;
+      this.minimizeButton.textContent = isCollapsed ? COLLAPSE_GLYPH.EXPAND : COLLAPSE_GLYPH.COLLAPSE;
       this.minimizeButton.title = label;
       this.minimizeButton.setAttribute('aria-label', label);
     }
@@ -1116,7 +1122,7 @@
         return;
       }
       this.element.classList.remove('min');
-      this.labelCollapseButton(TEXT.collapse);
+      this.showCollapseButton(false);
       this.openedAt = Date.now();
     }
 
