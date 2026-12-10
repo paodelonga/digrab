@@ -5,9 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-09
+
 ### Changed
 - The button that collapses the panel is named "Collapse" ("Recolher" in Portuguese) instead of "Minimize", and its name says what the next click does ("Expand" / "Expandir" once the panel is collapsed); its symbol changes from a minus to a plus. The same word is used in the status note and the README.
-- The small button on fuckingfast now has the same rounded edge and shadow as the minimized panel bar (it was a capsule), and appears with the same entrance motion.
+- The small button on fuckingfast now has the same rounded edge and shadow as the collapsed panel bar (it was a capsule), and appears with the same entrance motion.
 
 ### Fixed
 - In Firefox with Tampermonkey, one click on the button that collapses the panel did not collapse it (only a double click on the title did). The title bar can no longer undo a click on that button.
@@ -125,7 +127,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Progress, retry, stop/resume, copy and save as `.txt`.
 - Interface in English and Portuguese.
 
-[Unreleased]: https://github.com/paodelonga/digrab/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/paodelonga/digrab/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/paodelonga/digrab/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/paodelonga/digrab/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/paodelonga/digrab/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/paodelonga/digrab/compare/v2.3.1...v2.4.0
