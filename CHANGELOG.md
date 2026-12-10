@@ -6,9 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
-- The button that collapses the panel is named "Collapse" ("Recolher" in Portuguese) instead of "Minimize", and its name says what the next click does ("Expand" / "Expandir" once the panel is collapsed). The same word is used in the status note and the README.
+- The button that collapses the panel is named "Collapse" ("Recolher" in Portuguese) instead of "Minimize", and its name says what the next click does ("Expand" / "Expandir" once the panel is collapsed); its symbol changes from a minus to a plus. The same word is used in the status note and the README.
 - The small button on fuckingfast now has the same rounded edge and shadow as the minimized panel bar (it was a capsule), and appears with the same entrance motion.
-- The button that collapses the panel shows a plus once the panel is collapsed, so its symbol matches its name ("Expand").
 
 ### Fixed
 - In Firefox with Tampermonkey, one click on the button that collapses the panel did not collapse it (only a double click on the title did). The title bar can no longer undo a click on that button.
