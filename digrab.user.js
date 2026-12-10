@@ -290,11 +290,11 @@
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
   const SOURCE = `(${digrab.toString()})();`;
 
-  // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
-  // The strands sit a little higher than their construction so that their box is centred in the tile.
   // The symbol on the button of the title bar: a minus collapses the panel, a plus expands it again.
   const COLLAPSE_GLYPH = Object.freeze({ COLLAPSE: '–', EXPAND: '+' });
 
+  // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
+  // The strands sit a little higher than their construction so that their box is centred in the tile.
   const BRAND_MARK = Object.freeze({
     NAMESPACE: 'http://www.w3.org/2000/svg',
     VIEW_BOX: '0 0 48 48',
