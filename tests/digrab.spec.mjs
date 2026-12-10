@@ -58,6 +58,22 @@ test.describe('part list', () => {
     });
   }
 
+  test('the collapse button shows a minus while the panel is open and a plus once it is collapsed', async ({ page }) => {
+    await page.goto('https://paste.fitgirl-repacks.site/?abc#key');
+    await runScript(page);
+    await expect(panel(page).getByRole('button', { name: 'Collapse' })).toHaveText('–');
+    await panel(page).getByRole('button', { name: 'Collapse' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Expand' })).toHaveText('+');
+    await panel(page).getByRole('button', { name: 'Expand' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Collapse' })).toHaveText('–');
+  });
+
+  test('the collapse button shows a plus when a game page starts collapsed', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(page, { userscript: true });
+    await expect(panel(page).getByRole('button', { name: 'Expand' })).toHaveText('+');
+  });
+
   test('game page starts minimized for userscript users', async ({ page }) => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
     await runScript(page, { userscript: true });

@@ -220,7 +220,7 @@
     LABEL_RESET_MS: 1_500, // a button says "Copied" this long, then shows its label again
     DOUBLE_CLICK_GUARD_MS: 1_500, // a second click on "Get direct links" this soon is ignored
     SAVED_FILE_URL_LIFETIME_MS: 5_000, // the blob URL of a saved .txt is released after this
-    REOPEN_DOUBLE_CLICK_GRACE_MS: 600, // a double click right after opening does not minimize again
+    REOPEN_DOUBLE_CLICK_GRACE_MS: 600, // a double click right after opening does not collapse again
     PASTE_DECRYPT_WAIT_MS: 20_000, // PrivateBin decrypts after load: wait this long for the links
     FRAME_GROW_SETTLE_MS: 350, // the frame grows with a transition; center the captcha after it
     REQUEST_RECHECK_MS: 2_000, // while a request is in flight, look again this much later
@@ -289,6 +289,9 @@
   const DL_RE = /https:\/\/dl\.fuckingfast\.co\/[^\s"'<>\\]+/;
   const IS_USERSCRIPT = typeof GM_info !== 'undefined' || typeof GM !== 'undefined';
   const SOURCE = `(${digrab.toString()})();`;
+
+  // The symbol on the button of the title bar: a minus collapses the panel, a plus expands it again.
+  const COLLAPSE_GLYPH = Object.freeze({ COLLAPSE: '–', EXPAND: '+' });
 
   // The Digrab symbol, drawn on a 48 unit grid: the same geometry as @icon (check compares them).
   // The strands sit a little higher than their construction so that their box is centred in the tile.
@@ -955,7 +958,7 @@
     .pill { position: fixed; right: var(--edge); bottom: var(--edge); z-index: 2147483647; display: inline-flex; align-items: center;
       gap: var(--sp-3); height: var(--h-lg); padding: 0 var(--sp-6) 0 var(--sp-4); font: var(--fw-bold) var(--fs-md)/1 var(--font);
       background: var(--surface-1); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-lg);
-      cursor: pointer; box-shadow: var(--shadow-2); } /* the edge and shadow of the panel and its minimized bar */
+      cursor: pointer; box-shadow: var(--shadow-2); } /* the edge and shadow of the panel and its collapsed bar */
     .pill:hover { background: var(--surface-2); }
 
     /* ---- motion ---- */
@@ -992,7 +995,7 @@
     }
   }
 
-  // The floating panel: a shadow-DOM host with a title bar (title, badge, minimize, close)
+  // The floating panel: a shadow-DOM host with a title bar (title, badge, collapse, close)
   // and a body the modes fill. window.__digrab points at it, so a second paste of the
   // script shows this panel instead of a new one.
   class Panel {
@@ -1013,7 +1016,7 @@
     /** @type {number} */
     openedAt;
     /** @type {HTMLButtonElement} */
-    minimizeButton;
+    collapseButton;
     /** @type {HTMLDivElement} */
     element;
 
@@ -1030,7 +1033,7 @@
       this.life = new AbortController();
       this.signal = this.life.signal;
       this.openedAt = 0;
-      this.minimizeButton = createElement('button', {
+      this.collapseButton = createElement('button', {
         class: 'iconbtn', title: TEXT.collapse, 'aria-label': TEXT.collapse,
         // The bar's own click handler opens a collapsed panel: this click must never reach it, so the bar
         // can not undo it, whatever the browser reports as the clicked element.
@@ -1038,7 +1041,7 @@
           event.stopPropagation();
           this.toggle();
         },
-      }, '–');
+      }, COLLAPSE_GLYPH.COLLAPSE);
       this.element = createElement('div', { class: 'panel', role: 'region', 'aria-label': 'Digrab' },
         this.buildHead(), this.body);
       const root = this.host.attachShadow({ mode: 'open' });
@@ -1049,7 +1052,7 @@
     }
 
     /**
-     * Minimized: one click anywhere on the bar opens it. Open: double-click minimizes, unless that double-click is
+     * Collapsed: one click anywhere on the bar opens it. Open: double-click collapses, unless that double-click is
      * the one whose first click just opened it.
      * @returns {HTMLElement}
      */
@@ -1060,18 +1063,18 @@
       return createElement('div', {
         class: 'head',
         onclick: (/** @type {MouseEvent} */ event) => {
-          if (this.isMin() && !/** @type {Element} */ (event.target).closest('button')) {
-            this.restore();
+          if (this.isCollapsed() && !/** @type {Element} */ (event.target).closest('button')) {
+            this.expand();
           }
         },
         ondblclick: (/** @type {MouseEvent} */ event) => {
           const onButton = /** @type {Element} */ (event.target).closest('button');
           if (!onButton && Date.now() - this.openedAt > TIMING.REOPEN_DOUBLE_CLICK_GRACE_MS) {
-            this.minimize();
+            this.collapse();
           }
         },
       }, createBrandMark(), this.titleElement, this.badge, createElement('span', { class: 'sp' }),
-      this.minimizeButton, closeButton);
+      this.collapseButton, closeButton);
     }
 
     /**
@@ -1086,37 +1089,40 @@
     /**
      * Collapses the panel to its title bar.
      */
-    minimize() {
+    collapse() {
       this.element.classList.add('min');
-      this.labelCollapseButton(TEXT.expand);
+      this.showCollapseButton(true);
     }
 
     /**
      * Whether the panel is collapsed to its title bar.
      * @returns {boolean}
      */
-    isMin() {
+    isCollapsed() {
       return this.element.classList.contains('min');
     }
 
     /**
-     * Names the button after what its next click does. The name says it, so there is no aria-expanded.
-     * @param {string} label
+     * Shows the button as what its next click does: a minus and "Collapse" while the panel is open, a plus and
+     * "Expand" once it is collapsed. The name says it, so there is no aria-expanded.
+     * @param {boolean} isCollapsed
      */
-    labelCollapseButton(label) {
-      this.minimizeButton.title = label;
-      this.minimizeButton.setAttribute('aria-label', label);
+    showCollapseButton(isCollapsed) {
+      const label = isCollapsed ? TEXT.expand : TEXT.collapse;
+      this.collapseButton.textContent = isCollapsed ? COLLAPSE_GLYPH.EXPAND : COLLAPSE_GLYPH.COLLAPSE;
+      this.collapseButton.title = label;
+      this.collapseButton.setAttribute('aria-label', label);
     }
 
     /**
      * Opens a collapsed panel.
      */
-    restore() {
-      if (!this.isMin()) {
+    expand() {
+      if (!this.isCollapsed()) {
         return;
       }
       this.element.classList.remove('min');
-      this.labelCollapseButton(TEXT.collapse);
+      this.showCollapseButton(false);
       this.openedAt = Date.now();
     }
 
@@ -1124,10 +1130,10 @@
      * Opens a collapsed panel and collapses an open one.
      */
     toggle() {
-      if (this.isMin()) {
-        this.restore();
+      if (this.isCollapsed()) {
+        this.expand();
       } else {
-        this.minimize();
+        this.collapse();
       }
     }
 
@@ -1147,7 +1153,7 @@
      * Opens the panel, and puts it back on the page if it was closed.
      */
     show() {
-      this.restore();
+      this.expand();
       if (!this.host.isConnected) {
         document.body.append(this.host);
       }
@@ -1261,15 +1267,15 @@
 
   /**
    * ================================================ part list (paste or game page) `scope`: where to look for links.
-   * `minimized`: start as a small bar (game pages, where people are just browsing). `title`: game name when the page
+   * `collapsed`: start as a small bar (game pages, where people are just browsing). `title`: game name when the page
    * has one.
    * @param {object} [options]
    * @param {ParentNode} [options.scope]
-   * @param {boolean} [options.minimized]
+   * @param {boolean} [options.collapsed]
    * @param {string} [options.title]
    * @returns {Promise<void>}
    */
-  async function listMode({ scope = document, minimized = false, title = '' } = {}) {
+  async function listMode({ scope = document, collapsed = false, title = '' } = {}) {
     /**
      * The part links found in the page, or in the part of it being read.
      * @returns {string[]}
@@ -1279,12 +1285,12 @@
       return parseLinks([...anchors].map((anchor) => anchor.href));
     };
     // A game page is complete at document-idle: no links now means none at all, and no panel.
-    if (minimized && !collect().length) {
+    if (collapsed && !collect().length) {
       return;
     }
     const panel = createPanel();
-    if (minimized) {
-      panel.minimize();
+    if (collapsed) {
+      panel.collapse();
     }
     const note = createElement('div', { class: 'note' }, TEXT.reading);
     panel.body.append(note);
@@ -1293,22 +1299,22 @@
     const links = await waitFor(() => {
       const foundLinks = collect();
       return foundLinks.length ? foundLinks : null;
-    }, minimized ? 0 : TIMING.PASTE_DECRYPT_WAIT_MS);
+    }, collapsed ? 0 : TIMING.PASTE_DECRYPT_WAIT_MS);
     if (links) {
       new PartList(panel, note, links).show(title);
     } else {
-      showNoLinks(panel, note, minimized);
+      showNoLinks(panel, note, collapsed);
     }
   }
 
   /**
-   * A minimized bar on a game page just goes away; an open panel says what happened.
+   * A collapsed bar on a game page just goes away; an open panel says what happened.
    * @param {Panel} panel
    * @param {HTMLElement} note
-   * @param {boolean} minimized
+   * @param {boolean} collapsed
    */
-  function showNoLinks(panel, note, minimized) {
-    if (minimized) {
+  function showNoLinks(panel, note, collapsed) {
+    if (collapsed) {
       panel.close();
     } else {
       setNote(note, 'warn', TEXT.noLinks);
@@ -1715,7 +1721,7 @@
         return;
       }
       const isReleased = !(event.buttons & 1); // released outside the window
-      const isListHidden = !this.list.getClientRects().length; // minimized: no row has a place any more
+      const isListHidden = !this.list.getClientRects().length; // collapsed: no row has a place any more
       if (isReleased || isListHidden) {
         this.endDrag();
         return;
@@ -2886,7 +2892,7 @@
       part.status = status;
       renderPartRow(part, text);
       if (status === PART_STATUS.NEEDS_YOU) {
-        this.panel.restore(); // a captcha needs you: a minimized panel opens by itself
+        this.panel.expand(); // a captcha needs you: a collapsed panel opens by itself
       }
     }
 
@@ -3509,7 +3515,7 @@
     const posts = document.querySelectorAll('article');
     if (posts.length === 1) {
       const titleElement = posts[0].querySelector('.entry-title');
-      listMode({ scope: posts[0], minimized: IS_USERSCRIPT, title: titleElement ? titleElement.textContent.trim() : '' });
+      listMode({ scope: posts[0], collapsed: IS_USERSCRIPT, title: titleElement ? titleElement.textContent.trim() : '' });
     } else if (!IS_USERSCRIPT) {
       showWrongSite();
     }
