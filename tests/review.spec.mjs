@@ -106,8 +106,11 @@ test.describe('rate limit', () => {
     await pressStart(page);
     const p = panel(page);
     await expect(p.locator('.note.warn')).toContainText('rate limiting', { timeout: 10_000 });
+    // The other part was already loading and still finishes. Wait for it: when it ends, the frame area above the
+    // buttons closes and moves Pause up, and a click during that move can miss it.
+    await expect(p.locator('.dot.ok')).toHaveCount(1);
     await p.getByRole('button', { name: 'Pause', exact: true }).click();
-    const again = p.getByRole('button', { name: /^(Start|Resume)$/ }); // nothing finished yet: it reads Start
+    const again = p.getByRole('button', { name: 'Resume', exact: true }); // one part is done, two are left
     await expect(again).toBeVisible();
     await waitUntilQuiet(page, hits);
     const requestsBeforeResume = hits.length;
