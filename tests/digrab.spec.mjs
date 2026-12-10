@@ -68,6 +68,12 @@ test.describe('part list', () => {
     await expect(panel(page).getByRole('button', { name: 'Collapse' })).toHaveText('–');
   });
 
+  test('the collapse button shows a plus when a game page starts collapsed', async ({ page }) => {
+    await page.goto('https://fitgirl-repacks.site/example-game/');
+    await runScript(page, { userscript: true });
+    await expect(panel(page).getByRole('button', { name: 'Expand' })).toHaveText('+');
+  });
+
   test('game page starts minimized for userscript users', async ({ page }) => {
     await page.goto('https://fitgirl-repacks.site/example-game/');
     await runScript(page, { userscript: true });
