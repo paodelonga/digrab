@@ -10,6 +10,7 @@ const MOVE_STEPS = 8;
 const SCROLL_PAUSE_MS = 300;
 const SLIVER_PX = 6; // how much of a cut-off row still shows
 const NUDGE_PX = 6; // enough to leave that row, not the strip that scrolls
+const WHEEL_DELTA_PX = 200; // one wheel turn: a few rows
 
 const partNumber = (number) => String(number).padStart(2, '0');
 const longPaste = `<!doctype html><meta charset="utf-8"><div id="prettymessage">${Array.from({ length: PART_COUNT }, (_, index) => {
@@ -33,6 +34,13 @@ test.afterEach(async ({ page }) => {
 const rows = (page) => panel(page).locator('label.item');
 const list = (page) => panel(page).locator('.list');
 const scrollTop = (page) => list(page).evaluate((element) => element.scrollTop);
+
+// Turns the wheel over the pointer. Chromium applies the scroll when it draws the next frame, and a busy headless
+// Chromium can leave that frame undrawn until something asks for one, so this asks for one.
+async function turnWheel(page, deltaY) {
+  await page.mouse.wheel(0, deltaY);
+  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => resolve()); }));
+}
 
 // The numbers of the ticked parts, as "1-6,14-20".
 async function ticked(page) {
@@ -154,7 +162,7 @@ test('resting on the bottom edge of the list scrolls it too', async ({ page }) =
 test('scrolling with the wheel during a drag covers the new rows', async ({ page }) => {
   await pressOn(page, 2);
   await moveTo(page, 5);
-  await page.mouse.wheel(0, 200);
+  await turnWheel(page, WHEEL_DELTA_PX);
   await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
   await expect.poll(() => ticked(page)).toMatch(/^2-(1\d)$/);
   await page.mouse.up();
