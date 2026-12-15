@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar userscript" src="https://img.shields.io/badge/instalar-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Instalar pela release do GitHub" src="https://img.shields.io/badge/instalar-GitHub_release-2563eb?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://greasyfork.org/pt-BR/scripts/610198-digrab"><img alt="Instalar pelo Greasy Fork" src="https://img.shields.io/badge/instalar-Greasy_Fork-2563eb?style=for-the-badge&logo=greasyfork&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -39,12 +40,12 @@ Roda no seu próprio navegador, como userscript ou colado no console. Sem Python
 ### Userscript (recomendado)
 
 1. Instale um gerenciador de userscripts: [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Brave, Opera, Firefox) ou [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Edge, Firefox).
-2. Abra o **[digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js)** (ou clique no badge *instalar userscript* acima). O gerenciador mostra a tela de instalação. Clique em *Instalar*.
+2. Abra o **[digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js)** da release do GitHub, ou a **[página do Digrab no Greasy Fork](https://greasyfork.org/pt-BR/scripts/610198-digrab)**. No Greasy Fork, clique em *Instalar o script*. O gerenciador mostra a tela de instalação. Clique em *Instalar*. Você também pode usar os badges *instalar* acima.
 
 > [!IMPORTANT]
 > No Chrome e nos outros navegadores Chromium, o Tampermonkey e o Violentmonkey só rodam scripts com a opção **Permitir scripts de usuário** (*Allow User Scripts*) ligada. Clique com o botão direito no ícone da extensão, *Gerenciar extensão*, e ative a opção. Em versões mais antigas do Chrome, ative o *Modo do desenvolvedor* em `chrome://extensions`.
 
-As atualizações chegam pelo mesmo link.
+As atualizações vêm da fonte pela qual você instalou: a release do GitHub ou o Greasy Fork, que acompanha cada release.
 
 ### Console (sem extensão)
 
