@@ -1,0 +1,80 @@
+name: Bug report
+description: Digrab does something it should not, or does not do what it should.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Troubleshooting](https://github.com/paodelonga/digrab#troubleshooting) first: rate limits (HTTP 429), timeouts and captchas are covered there.
+        Direct links carry a token. Shorten them or leave them out.
+  - type: input
+    id: version
+    attributes:
+      label: Digrab version
+      description: Shown in the userscript manager, or in the `@version` line of the script.
+      placeholder: "3.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed from
+      options:
+        - GitHub release
+        - Greasy Fork
+        - Pasted in the console
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and userscript manager
+      placeholder: "Firefox 150, Tampermonkey 5.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where it happened
+      options:
+        - FitGirl game page
+        - FitGirl paste
+        - A fuckingfast part page
+        - The panel on fuckingfast.co (Recent, pasted list)
+        - The demo (#digrab-demo)
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including the text of any message in the panel.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include how many parts were in the list and how many ran at a time.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: Errors from the browser console (F12), if there are any.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drop images here. Hide anything that is not part of the problem.

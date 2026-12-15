@@ -1,0 +1,58 @@
+name: New host
+description: Ask for support for another file host.
+title: "host: "
+labels: [host, needs-plan]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A new host starts with a plan: how its download flow works, what it asks of a person, and which limits it enforces. The plan is reviewed before any code is written.
+        Digrab does not solve captchas or get around bot checks. When one appears, it is handed to you.
+  - type: input
+    id: host
+    attributes:
+      label: Host name and address
+      placeholder: "example-host.com"
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: A public page that lists parts for this host
+      description: A game page or a paste. Do not paste a direct link, because it carries a token.
+    validations:
+      required: true
+  - type: textarea
+    id: flow
+    attributes:
+      label: How a download starts in the browser
+      description: Each step you take by hand, with any wait, ad, captcha or login on the way.
+      placeholder: |
+        1. Open the part link
+        2. Wait 5 seconds
+        3. Click Download ...
+    validations:
+      required: true
+  - type: dropdown
+    id: account
+    attributes:
+      label: Account needed
+      options:
+        - No account
+        - Free account
+        - Premium account
+        - I am not sure
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Limits you have seen
+      description: Rate limits, one download at a time, links that expire, daily quotas.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the existing issues for this host.
+          required: true

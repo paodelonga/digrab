@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/paodelonga/digrab/security/advisories/new
+    about: Report it privately. Do not open a public issue for it.
+  - name: Troubleshooting
+    url: https://github.com/paodelonga/digrab#troubleshooting
+    about: Rate limits, timeouts, captchas and a panel that does not show up are covered there.
