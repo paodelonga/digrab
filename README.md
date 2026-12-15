@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install userscript" src="https://img.shields.io/badge/install-userscript-2563eb?style=for-the-badge&logo=tampermonkey&logoColor=white"></a>
+  <a href="https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js"><img alt="Install from the GitHub release" src="https://img.shields.io/badge/install-GitHub_release-2563eb?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://greasyfork.org/en/scripts/610198-digrab"><img alt="Install from Greasy Fork" src="https://img.shields.io/badge/install-Greasy_Fork-2563eb?style=for-the-badge&logo=greasyfork&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -39,12 +40,12 @@ It runs in your own browser, as a userscript or pasted into the console. No Pyth
 ### Userscript (recommended)
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Brave, Opera, Firefox) or [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Edge, Firefox).
-2. Open **[digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js)** (or click the *Install userscript* badge above). The manager shows an install page. Click *Install*.
+2. Open **[digrab.user.js](https://github.com/paodelonga/digrab/releases/latest/download/digrab.user.js)** from the GitHub release, or the **[Digrab page on Greasy Fork](https://greasyfork.org/en/scripts/610198-digrab)**. On Greasy Fork, click *Install this script*. The manager shows an install page. Click *Install*. You can also use the *Install* badges above.
 
 > [!IMPORTANT]
 > On Chrome and other Chromium browsers, Tampermonkey and Violentmonkey only run scripts with **Allow User Scripts** turned on. Right-click the extension icon, choose *Manage extension* and turn it on. On older Chrome versions, turn on *Developer mode* in `chrome://extensions` instead.
 
-Updates come through the same link.
+Updates come from wherever you installed it: the GitHub release, or Greasy Fork, which follows every release.
 
 ### Console (no extension)
 
