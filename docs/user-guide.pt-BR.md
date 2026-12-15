@@ -33,7 +33,7 @@ Na primeira vez, o Chrome e o Firefox pedem para digitar `allow pasting` antes d
    - <kbd>Shift</kbd>+clique marca um intervalo;
    - o filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
-   - Userscript: ela começa sozinha, e a aba da FitGirl confirma a lista que mandou. Se o navegador bloquear a aba nova, use o link *Abra ela aqui*. Um link `#digrab=` que não veio da sua aba da FitGirl mostra a lista e espera **Iniciar**.
+   - Userscript: ela começa sozinha, e a aba da FitGirl confirma a lista que mandou. Se o navegador bloquear a aba nova, use o link *Abra ela aqui*: essa aba começa do mesmo jeito. Um link `#digrab=` que não veio da sua aba da FitGirl mostra a lista e espera **Iniciar**.
    - Console: o script já está na área de transferência. Na aba nova, aperte <kbd>F12</kbd>, abra o Console, aperte <kbd>Ctrl</kbd>+<kbd>V</kbd> e <kbd>Enter</kbd>.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar como .txt** grava num arquivo.

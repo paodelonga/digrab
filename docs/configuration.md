@@ -18,7 +18,7 @@ The interface language follows the browser: Portuguese for `pt-*`, English for e
 
 | Address | What it does |
 | --- | --- |
-| `https://fuckingfast.co/<id>#digrab=<list>` | A list handed to the fuckingfast tab. `<list>` is URL-encoded JSON with the part links and a nonce. Digrab makes this address when you click **Get direct links**. A list that did not come from your FitGirl tab waits for **Start**. Only fuckingfast part pages are kept, at most 500. |
+| `https://fuckingfast.co/<id>#digrab=<list>` | A list handed to the fuckingfast tab. `<list>` is URL-encoded JSON with the part links and a nonce. Digrab makes this address when you click **Get direct links**. A list that did not come from your FitGirl tab waits for **Start**; the *Open it here* link counts as coming from it. Only fuckingfast part pages are kept, at most 500. |
 | Any supported page with `#digrab-demo` | A simulated run with sample links, a captcha moment and a rate-limit wait. Nothing is downloaded. |
 
 ## Timing and limits

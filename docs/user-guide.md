@@ -33,7 +33,7 @@ The first time, Chrome and Firefox ask you to type `allow pasting` before they a
    - <kbd>Shift</kbd>+click ticks a range;
    - the filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
-   - Userscript: it starts on its own, and the FitGirl tab confirms the list it sent. If the browser blocked the new tab, use the *Open it here* link. A `#digrab=` link that did not come from your FitGirl tab shows the list and waits for **Start**.
+   - Userscript: it starts on its own, and the FitGirl tab confirms the list it sent. If the browser blocked the new tab, use the *Open it here* link: that tab starts the same way. A `#digrab=` link that did not come from your FitGirl tab shows the list and waits for **Start**.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, open Console, press <kbd>Ctrl</kbd>+<kbd>V</kbd> and <kbd>Enter</kbd>.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save as .txt** writes them to a file.

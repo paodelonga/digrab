@@ -18,7 +18,7 @@ O idioma da interface segue o do navegador: português para `pt-*`, inglês para
 
 | Endereço | O que faz |
 | --- | --- |
-| `https://fuckingfast.co/<id>#digrab=<lista>` | Uma lista entregue à aba do fuckingfast. `<lista>` é JSON codificado na URL, com os links das partes e um nonce. O Digrab monta esse endereço quando você clica em **Obter links diretos**. Uma lista que não veio da sua aba da FitGirl espera **Iniciar**. Só páginas de parte do fuckingfast são mantidas, até 500. |
+| `https://fuckingfast.co/<id>#digrab=<lista>` | Uma lista entregue à aba do fuckingfast. `<lista>` é JSON codificado na URL, com os links das partes e um nonce. O Digrab monta esse endereço quando você clica em **Obter links diretos**. Uma lista que não veio da sua aba da FitGirl espera **Iniciar**; o link *Abra ela aqui* conta como vindo dela. Só páginas de parte do fuckingfast são mantidas, até 500. |
 | Qualquer página suportada com `#digrab-demo` | Uma execução simulada com links de exemplo, um momento de captcha e uma espera por limite de requisições. Nada é baixado. |
 
 ## Tempos e limites
