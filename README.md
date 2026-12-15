@@ -190,7 +190,7 @@ Browsers only allow clipboard access while the tab has focus. Use **Copy N links
 
 ## Contributing
 
-Checks, tests and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
+Guides and how the script works: [docs/](docs/README.md). Checks, tests and the code style are in [CONTRIBUTING.md](CONTRIBUTING.md), and everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Need help? See [SUPPORT.md](SUPPORT.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

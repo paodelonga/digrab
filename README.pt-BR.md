@@ -190,7 +190,7 @@ O navegador só libera a área de transferência com a aba em foco. Use **Copiar
 
 ## Contribuindo
 
-Checagens, testes e o processo de release estão no [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês). Mudanças de cada versão: [CHANGELOG.md](CHANGELOG.md).
+Guias e como o script funciona: [docs/](docs/README.md) (o desenvolvimento é em inglês). Checagens, testes e o estilo de código estão no [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês), e todos seguem o [Código de Conduta](CODE_OF_CONDUCT.md) (em inglês). Precisa de ajuda? Veja o [SUPPORT.md](SUPPORT.md). Mudanças de cada versão: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licença
 
