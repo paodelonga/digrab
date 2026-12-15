@@ -29,7 +29,7 @@ body:
   - type: input
     id: browser
     attributes:
-      label: Browser and userscript manager
+      label: Browser and userscript manager (or console)
       placeholder: "Firefox 150, Tampermonkey 5.4"
     validations:
       required: true

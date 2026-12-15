@@ -16,7 +16,8 @@ flowchart TD
   D -->|tag, schedule, manual, unknown event| F[full]
   D -->|push to main, commit already passed| V[verified]
   D -->|only docs or images| S[docs]
-  D -->|any other file, git or API error| F
+  S --> C2[checks, lint, types, unit]
+  D -->|any other file, no base commit, git error| F
   F --> C[checks, lint, types, unit] -->|passed| B[install browsers, Playwright]
 ```
 
@@ -32,7 +33,7 @@ The docs mode takes these paths (`DOCS_ONLY` in `scripts/ci-changes.mjs`): any `
 - **Cheap steps first.** A lint or translation error stops the job before the browsers are installed.
 - **No browser cache.** Restoring takes about as long as downloading, and the system libraries are installed either way. A stuck download once held a run for 15 minutes, so each attempt gets 4 minutes and there are two.
 - **A weekly full run** (Mondays, 06:17 UTC) catches changes in the runner image or the system libraries that no commit would trigger.
-- **Superseded runs are cancelled** on pull requests only. Runs on `main`, tags and the schedule always finish.
+- **Superseded runs are canceled** on pull requests only. Runs on `main`, tags and the schedule always finish.
 
 ## Not used
 

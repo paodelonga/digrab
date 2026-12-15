@@ -1,6 +1,6 @@
 # Configuração
 
-Hoje o Digrab tem uma única opção no painel, e o resto é fixo no script. Abaixo: o que dá para mudar e os números por trás do que o painel faz.
+O Digrab tem uma única opção no painel, e o resto é fixo no script. Abaixo: o que dá para mudar e os números por trás do que o painel faz.
 
 English: [configuration](configuration.md).
 

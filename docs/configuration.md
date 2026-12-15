@@ -1,6 +1,6 @@
 # Configuration
 
-Digrab has one setting in the panel today, and everything else is fixed in the script. Below: what you can change, and the numbers behind what the panel does.
+Digrab has one setting in the panel, and everything else is fixed in the script. Below: what you can change, and the numbers behind what the panel does.
 
 Português: [configuração](configuration.pt-BR.md).
 

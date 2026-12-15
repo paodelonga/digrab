@@ -24,6 +24,7 @@ Static checks that the type checker and the linter cannot make:
 - `@icon` is the Digrab symbol as a base64 SVG, `@icon64` a 64 × 64 base64 PNG, and the shape the panel draws matches `@icon`.
 - The translations: `STRINGS` is evaluated, every key exists in English and Portuguese with the same parameters, and every `TEXT.key` the code uses exists.
 - The design system: colors live only in the token block at the top of the panel's CSS, and a raw color anywhere else fails the check.
+- That the script has no `debugger`, `console.log` or second `replaceChildren`.
 - That no file uses the project's old name (the changelog and `tests/legacy-names.mjs` are excepted).
 - With `--tag vX.Y.Z` (the Release workflow): the tag equals `@version` and `package.json`.
 

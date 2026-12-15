@@ -26,14 +26,14 @@ Na primeira vez, o Chrome e o Firefox pedem para digitar `allow pasting` antes d
 
 ## A primeira execução
 
-1. Abra a página de um jogo no site da FitGirl, ou a paste dele (`paste.fitgirl-repacks.site/?...#...`). Com o userscript, o painel começa como uma barrinha no canto superior direito, com o número de partes do FuckingFast. Clique para abrir.
+1. Abra a página de um jogo no site da FitGirl. Com o userscript, o painel começa ali como uma barrinha no canto superior direito, com o número de partes do FuckingFast. Clique para abrir. Na paste (`paste.fitgirl-repacks.site/?...#...`) o painel já abre por inteiro.
 2. O painel lista as partes. Desmarque as que você não quer:
    - clique numa linha para marcar ou desmarcar;
    - arraste sobre várias linhas para inverter todas (a lista rola nas bordas);
    - <kbd>Shift</kbd>+clique marca um intervalo;
    - o filtro ajuda em listas grandes.
 3. Clique em **Obter links diretos**. Uma aba do fuckingfast abre.
-   - Userscript: ela começa sozinha, e a aba da FitGirl confirma a lista que mandou. Se o navegador bloquear a aba nova, use o link *Abra ela aqui*. Essa aba mostra a lista e espera **Iniciar**, assim como qualquer link `#digrab=` que não veio da sua aba da FitGirl.
+   - Userscript: ela começa sozinha, e a aba da FitGirl confirma a lista que mandou. Se o navegador bloquear a aba nova, use o link *Abra ela aqui*. Um link `#digrab=` que não veio da sua aba da FitGirl mostra a lista e espera **Iniciar**.
    - Console: o script já está na área de transferência. Na aba nova, aperte <kbd>F12</kbd>, abra o Console, aperte <kbd>Ctrl</kbd>+<kbd>V</kbd> e <kbd>Enter</kbd>.
 4. Espere. Cada parte mostra o próprio status, e o painel mostra o progresso e o tempo que falta.
 5. No fim, os links estão na área de transferência. **Salvar como .txt** grava num arquivo.

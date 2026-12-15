@@ -61,7 +61,7 @@ The script is being brought up to this standard. New code follows it now; existi
 ### Tests
 
 - A new test checks one behaviour, runs fast and on its own, and gives the same result every time.
-- A test for a fix fails without the fix (see above).
+- A test for a fix fails without the fix ([how](docs/development/testing.md#a-test-for-a-fix-fails-without-the-fix)).
 
 ### Refactoring and review
 
@@ -75,12 +75,12 @@ The script is being brought up to this standard. New code follows it now; existi
 - Keep each commit reviewable: the reviewer must be able to tell exactly what changed in behaviour. A mechanical rename can be large; new logic mixed with a refactor cannot. The message says what changed and why, never just "phase 2" or "move code".
 - Say a check passed only after running it and reading its output.
 
-## Pull requests and releases
+## Pull requests
 
-Changes go through a branch and a pull request. Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and are signed. The pull request template lists what a reviewer expects.
+Changes go through a branch and a pull request. Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and are signed. The pull request template lists what a reviewer expects. The rules on `main` and the merge method are in [Repository rules](docs/development/repository-rules.md). The rest of the documentation, including how the script works, is in [docs/](docs/README.md).
 
-- The rules on `main` and the merge method: [Repository rules](docs/development/repository-rules.md).
-- Merging with a signed merge commit, cutting a release, and the Greasy Fork check: [Releasing](docs/development/releasing.md).
-- The rest of the documentation, including how the script works: [docs/](docs/README.md).
+## Releasing
+
+Merging with a signed merge commit, cutting a release and checking Greasy Fork afterwards are described in [Releasing](docs/development/releasing.md).
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through [private reporting](SECURITY.md). Questions: [SUPPORT.md](SUPPORT.md).

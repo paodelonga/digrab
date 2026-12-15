@@ -35,9 +35,9 @@ Fixture parts with special behavior cover the error paths: a request that ends w
 | `tests/review.spec.mjs` | Defects found in review: Pause and Resume, rate limits, odd pages, crafted file names. |
 | `tests/drag.spec.mjs` | Dragging over the part list to tick and untick rows. |
 | `tests/brand.spec.mjs` | The Digrab symbol in the panel and the floating button. |
-| `tests/legacy-names.spec.mjs` | That no old name is left in the repository. |
+| `tests/legacy-names.spec.mjs` | That the script ignores every name from before 3.0: storage key, address key, demo address and message type. |
 
-Every test also fails if any panel, in any tab, shows `null`, `undefined`, `NaN` or `[object`: hidden parts, tooltips, accessible names and the tab title included.
+The main suites (`digrab.spec.mjs`, `review.spec.mjs`, `legacy-names.spec.mjs`) also fail if any panel, in any tab, shows `null`, `undefined`, `NaN` or `[object`: hidden parts, tooltips, accessible names and the tab title included. The other two check the panel of the page they test.
 
 ### The test hook
 

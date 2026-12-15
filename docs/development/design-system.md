@@ -24,6 +24,8 @@ Colors, type, spacing, radii, heights, shadows and motion are custom properties 
 | Motion | `--ease`, `--t-fast`, `--t`, `--t-slow` |
 | Layout | `--panel-w` (420 px), `--edge`, `--mark` (the symbol beside a title) |
 
+A few more tokens cover scrollbars, the info note, idle dots, flashes and the error line (`--scroll`, `--info-bg`, `--idle`, `--ok-flash`, `--err-line`, `--fs-icon`). The block at the top of the CSS in the script is the full list.
+
 ## Motion
 
 One curve for everything: `cubic-bezier(0.22, 1, 0.36, 1)`, in three durations (0.25 s, 0.35 s, 0.8 s). `prefers-reduced-motion: reduce` turns transitions off. Check motion with `npm run demo-video`: there should be no jumps in the panel height.

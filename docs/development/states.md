@@ -8,19 +8,20 @@ A run on the fuckingfast tab is in exactly one phase, and each part is in exactl
 | --- | --- | --- |
 | `idle` | Nothing started yet. | Start |
 | `running` | Parts are being resolved. | Pause |
-| `stopping` | Pause was pressed. The parts in progress are being cancelled. | Disabled |
+| `stopping` | Pause was pressed. The parts in progress are being canceled. | Disabled |
 | `stopped` | Paused by the user, or stopped by a site change. | Resume |
-| `finished` | Every part went through the queue. | Start, or Resume when parts are left |
+| `finished` | Every part went through the queue. | Hidden, or Resume when parts are left |
 
 ```mermaid
 stateDiagram-v2
   [*] --> idle
-  idle --> running: Start
+  idle --> running: Start, or a list the FitGirl tab confirmed
   running --> stopping: Pause
-  stopping --> stopped: parts cancelled
+  stopping --> stopped: parts canceled
   stopped --> running: Resume
   running --> finished: queue empty
-  running --> stopped: several odd pages in a row
+  running --> stopping: several odd pages in a row
+  finished --> running: Retry failed, Resume
 ```
 
 Resume continues a rate-limit countdown that was running, so the wait lasts as long as it would have.

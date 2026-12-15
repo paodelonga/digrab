@@ -7,7 +7,7 @@ A part is one fuckingfast page, `https://fuckingfast.co/<id>`, optionally follow
 - The part page has a DOWNLOAD button. It is an htmx button: `hx-post="/f/<id>/go"`, sent with a Cloudflare Turnstile token.
 - The first click opens an ad with `window.open`. The second click sends the POST.
 - The answer carries the direct link in the `HX-Redirect` header. The page would follow it and start the download.
-- Too many requests in a row end in HTTP 429 with a short "rate limited" page. It was seen after about 95 parts.
+- Too many requests in a row end in HTTP 429 with a short "rate limited" page. It is often seen after about 100 parts.
 - A page titled "Just a moment" is a Cloudflare check. It is for the user to pass.
 
 ## What Digrab does
@@ -19,7 +19,7 @@ Each part is opened in an iframe of the same origin, on the fuckingfast tab. The
 3. **Read.** On `htmx:beforeOnLoad` (capture phase) the script reads `HX-Redirect`. If it is a direct link, `take()` keeps it and `preventDefault()` cancels the redirect, so no download starts.
 4. **Click.** `scheduleClicks()` clicks DOWNLOAD: first after `firstClick` (0.6 s), the second `secondClick` (1.5 s) later, then again every `clickEvery` (8 s) if nothing happened, up to `maxClicks` (6).
 5. **Safety net.** `installSafetyNet()` replaces `window.open` and `fetch` in the frame, so a link that comes through either is taken too, and the ad popup never opens. An old layout that carries the link in the HTML is handled by `takeOldLayoutLink()`.
-6. **Finish.** `take()` accepts only an `https` link on a `fuckingfast.co` host with `dl.` or `/dl/` in it. `finish()` ends the part with `{ url }` or `{ error }`.
+6. **Finish.** `take()` accepts only an `https` link on a `fuckingfast.co` host that starts with `dl.` or whose path starts with `/dl/`. `finish()` ends the part with `{ url }` or `{ error }`.
 
 ## When it does not go through
 

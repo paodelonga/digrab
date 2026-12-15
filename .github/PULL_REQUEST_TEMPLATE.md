@@ -13,7 +13,7 @@
 - [ ] New interface text is in `STRINGS`, in `en` and `pt`.
 - [ ] Interface changes were checked with `npm run screens` in `pt-BR` and `en-US`, in Chromium and Firefox.
 - [ ] `CHANGELOG.md` has an entry under `## [Unreleased]`, if users notice the change.
-- [ ] New code follows the [code style](../CONTRIBUTING.md#code-style): descriptive names, named constants with units, short functions.
-- [ ] A refactor changes no behaviour, and no test was edited to make it pass.
+- [ ] New code follows the [code style](https://github.com/paodelonga/digrab/blob/main/CONTRIBUTING.md#code-style): descriptive names, named constants with units, short functions.
+- [ ] A refactor changes no behavior, and no test was edited to make it pass.
 - [ ] Commits are signed and follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - [ ] Documentation that the change affects is updated, in English and Portuguese where both exist.

@@ -12,6 +12,7 @@ Digrab is one file, `digrab.user.js`, of about 3,600 lines. It has no runtime de
 | named values | `TIMING`, `LIMITS`, `HTTP_STATUS`, `RUN_PHASE`, `PART_STATUS` and the other frozen groups. |
 | i18n | `STRINGS.en` and `STRINGS.pt`, and `TEXT`. See [i18n.md](i18n.md). |
 | UI | The panel: tokens and CSS, the shadow root, buttons, the part list. See [design-system.md](design-system.md). |
+| list mode | The FitGirl panel: reading the part links, the list, and the hand-off to the fuckingfast tab. |
 | Recent | Saving and reading the last runs, and the messages between tabs. |
 | one part | `PartAttempt`: resolving one part. See [resolving-a-part.md](resolving-a-part.md). |
 | demo | The simulated run behind `#digrab-demo`. |
@@ -53,7 +54,7 @@ The messages go through `postMessage` and only between the FitGirl origins and f
 
 ## Why one file
 
-An install is one URL and one file, nothing is fetched at run time, and every change reaches users only through a release that passed CI. The size has a cost: new hosts and settings will not fit well in it. A split into modules with a build step is tracked in the backlog, with the constraint that the released file stays readable and unminified.
+An install is one URL and one file, nothing is fetched at run time, and every change reaches users only through a release that passed CI. The size has a cost: new hosts and settings will not fit well in it. A split into modules with a build step has to keep the released file readable and unminified.
 
 ## Constraints that explain odd-looking code
 

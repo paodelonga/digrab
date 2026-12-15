@@ -14,7 +14,7 @@ To report a problem, follow [SECURITY.md](../../SECURITY.md). Below: what the sc
 | --- | --- |
 | The part list in the address (`#digrab=`) | Only fuckingfast part pages are kept, at most 500, whoever made the link. The list is removed from the address so a reload does not start over. |
 | The hand-off between tabs | `postMessage` only between the FitGirl origins and fuckingfast.co. The fuckingfast tab asks (`digrab:hello` with a nonce) and the FitGirl tab confirms (`digrab:go` with the same nonce). A list that did not come from the FitGirl tab waits for the user to press Start. |
-| Links read from a part page | `take()` accepts only an `https` link on a `fuckingfast.co` host with `dl.` or `/dl/`. |
+| Links read from a part page | `take()` accepts only an `https` link on a `fuckingfast.co` host that starts with `dl.` or whose path starts with `/dl/`. |
 | Recent entries read from storage | Each entry is cleaned and validated (`cleanEntry`): the shape, the links and the lengths. |
 | File names | Length-limited, and the saved `.txt` cannot be given extra lines by a crafted name (a test covers it). |
 | The test hook | Known keys only, numbers inside a range. A page script cannot use it to cause a click storm. |
