@@ -60,7 +60,7 @@ Updates come from wherever you installed it: the GitHub release, or Greasy Fork,
 1. Open the game page on FitGirl's site. With the userscript, the panel starts as a small bar at the top right with the number of FuckingFast parts; click it to open. The paste (`paste.fitgirl-repacks.site/?...#...`) works too.
 2. The panel lists the parts. Untick the ones you don't want. Click a row to tick or untick it, or drag over several to flip them all; the list scrolls at its edges. <kbd>Shift</kbd>+click ticks a range, and the filter box helps with long lists.
 3. Click **Get direct links**. A fuckingfast tab opens.
-   - Userscript: it starts on its own (the FitGirl tab confirms the list it sent). If the browser blocked the new tab, use the *Open it here* link; that tab shows the list and waits for **Start**, as does any `#digrab=` link that did not come from your FitGirl tab.
+   - Userscript: it starts on its own (the FitGirl tab confirms the list it sent). If the browser blocked the new tab, use the *Open it here* link; that tab starts the same way. A `#digrab=` link that did not come from your FitGirl tab shows the list and waits for **Start**.
    - Console: the script is already in your clipboard. In the new tab press <kbd>F12</kbd>, Console, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>.
 4. Wait. Each part shows its status, and the panel shows progress and the time left.
 5. When it finishes, the links are in your clipboard. **Save as .txt** writes them to a file.
@@ -190,7 +190,7 @@ Browsers only allow clipboard access while the tab has focus. Use **Copy N links
 
 ## Contributing
 
-Checks, tests and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
+Guides and how the script works: [docs/](docs/README.md). Checks, tests and the code style are in [CONTRIBUTING.md](CONTRIBUTING.md), and everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Need help? See [SUPPORT.md](SUPPORT.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

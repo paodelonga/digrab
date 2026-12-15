@@ -1,0 +1,36 @@
+name: Idea
+description: Suggest a feature or a change to how Digrab works.
+title: "idea: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Panel and interface
+        - Resolving parts
+        - Hosts
+        - Download managers and queue
+        - Settings
+        - Documentation
+        - Something else
+    validations:
+      required: true
